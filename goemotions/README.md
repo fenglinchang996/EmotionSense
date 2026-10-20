@@ -39,7 +39,7 @@ Macro-F1 是逐類 F1 的平均，不能由表中的 Macro-Precision 與 Macro-R
 
 ## 六類情緒＋中性（Ekman）
 
-依[官方映射](../data/raw/goemotions/ekman_mapping.json)把 28 類真值與模型預測各自以「同組任一類為正」合併，中性獨立保留；門檻仍是 0.5，**沒有重新訓練**。以下為官方測試集結果：
+依[官方映射](../data/sources/goemotions/raw/ekman_mapping.json)把 28 類真值與模型預測各自以「同組任一類為正」合併，中性獨立保留；門檻仍是 0.5，**沒有重新訓練**。以下為官方測試集結果：
 
 | 保留權重       | Micro-Precision ↑ | Micro-Recall ↑ | Micro-F1 ↑ | Macro-Precision ↑ | Macro-Recall ↑ | Macro-F1 ↑ |
 | -------------- | ----------------: | -------------: | ---------: | ----------------: | -------------: | ---------: |
@@ -57,4 +57,4 @@ uv run python -m goemotions train --run baseline-768
 uv run python -m goemotions evaluate --run baseline-768
 ```
 
-可用名稱：`baseline-256`、`baseline-512`、`baseline-768`、`deep-768`、`epoch40-512`、`epoch40-768`。目前保留前三個基準及 `deep-768` 的權重；兩個第 40 輪實驗只保留上表數字，重新評估前須先重新訓練。嵌入快取只保存 768 維，較低維由其前綴重新正規化取得。原始資料位於 `data/raw/goemotions/`，方法與資料限制見 [METHODS.md](METHODS.md)。
+可用名稱：`baseline-256`、`baseline-512`、`baseline-768`、`deep-768`、`epoch40-512`、`epoch40-768`。目前保留前三個基準及 `deep-768` 的權重；兩個第 40 輪實驗只保留上表數字，重新評估前須先重新訓練。嵌入快取只保存 768 維，較低維由其前綴重新正規化取得。原始資料位於 `data/sources/goemotions/raw/`，方法與資料限制見 [METHODS.md](METHODS.md)。
