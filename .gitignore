@@ -2,5 +2,10 @@
 .cache/
 artifacts/
 __pycache__/
-data/raw/
+.DS_Store
+data/sources/*/raw/
+data/sources/*/structured/
+data/sources/*/state/
+data/sources/*/previews/
+data/sources/*/download_manifest.json
 
