@@ -1,0 +1,1 @@
+"""GoEmotions source data access."""
