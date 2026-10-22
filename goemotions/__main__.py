@@ -53,7 +53,7 @@ def print_score(split: str, metrics: dict) -> None:
 def train(run_name: str) -> None:
     run = RUNS[run_name]
     labels, splits = load_splits("train", "dev")
-    vectors = get_vectors(splits, run.dim)
+    vectors = get_vectors(splits, run.dim, run.prompt)
     train_y = targets(splits["train"], len(labels))
     dev_y = targets(splits["dev"], len(labels))
     head, history = train_head(run, vectors["train"], train_y, vectors["dev"], dev_y)
@@ -72,6 +72,7 @@ def train(run_name: str) -> None:
             "last_epoch": history["last_epoch"],
             "checkpoint_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "model_revision": MODEL_REVISION,
+            "prompt": run.prompt,
             "dev": aggregate(dev),
         },
     )
@@ -87,7 +88,9 @@ def evaluate(run_name: str) -> None:
         raise SystemExit(f"Missing checkpoint {path}; run train --run {run_name} first")
     labels, splits = load_splits("train", "dev", "test")
     head = load_head(path, run, labels)
-    vectors = get_vectors({name: splits[name] for name in ("dev", "test")}, run.dim)
+    vectors = get_vectors(
+        {name: splits[name] for name in ("dev", "test")}, run.dim, run.prompt
+    )
     groups = ekman_groups(labels)
     results = {
         name: score(head, vectors[name], targets(splits[name], len(labels)), labels)
@@ -106,6 +109,7 @@ def evaluate(run_name: str) -> None:
             "selected_epoch": saved.get("training_epochs"),
             "checkpoint_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "model_revision": MODEL_REVISION,
+            "prompt": run.prompt,
             "source_sha256": {
                 name: source_hash(f"{name}.tsv") for name in ("dev", "test")
             },

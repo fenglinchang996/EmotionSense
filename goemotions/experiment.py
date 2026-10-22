@@ -1,4 +1,4 @@
-"""One classifier and training loop for all six recorded GoEmotions runs."""
+"""Shared classifier and training loop for the GoEmotions runs."""
 
 from dataclasses import dataclass
 
@@ -6,7 +6,7 @@ import torch
 from torch import nn
 
 from .data import SEED
-from .embedding import MAX_LENGTH, MODEL_ID, MODEL_REVISION, PROMPT
+from .embedding import EMOTION_PROMPT, MAX_LENGTH, MODEL_ID, MODEL_REVISION, PROMPT
 
 TRAIN_BATCH = 256
 
@@ -19,6 +19,7 @@ class Run:
     max_epochs: int
     selection: str  # "best_dev_loss" or "last"
     patience: int | None = None
+    prompt: str = PROMPT
 
 
 RUNS = {
@@ -28,6 +29,15 @@ RUNS = {
     "deep-768": Run("deep-768", 768, (128, 64), 40, "best_dev_loss"),
     "epoch40-512": Run("epoch40-512", 512, (64,), 40, "last"),
     "epoch40-768": Run("epoch40-768", 768, (64,), 40, "last"),
+    "emotion-prompt-768": Run(
+        "emotion-prompt-768",
+        768,
+        (64,),
+        15,
+        "best_dev_loss",
+        3,
+        prompt=EMOTION_PROMPT,
+    ),
 }
 
 
@@ -111,7 +121,7 @@ def checkpoint_payload(
         "model_id": MODEL_ID,
         "model_revision": MODEL_REVISION,
         "dim": run.dim,
-        "prompt": PROMPT,
+        "prompt": run.prompt,
         "max_length": MAX_LENGTH,
         "architecture": [run.dim, *run.hidden, len(labels)],
         "training_epochs": epoch,
@@ -126,7 +136,7 @@ def load_head(path, run: Run, labels: list[str]) -> nn.Module:
         "model_id": MODEL_ID,
         "model_revision": MODEL_REVISION,
         "dim": run.dim,
-        "prompt": PROMPT,
+        "prompt": run.prompt,
         "max_length": MAX_LENGTH,
     }
     if any(saved.get(key) != value for key, value in expected.items()):
