@@ -1,6 +1,5 @@
 {
   "language": "en",
-  "unit": "isolated_comment",
   "source": "https://github.com/google-research/google-research/tree/master/goemotions",
   "files": {
     "train.tsv": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/train.tsv",

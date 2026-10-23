@@ -22,7 +22,6 @@ def main() -> None:
         parser.error(f"No downloadable file list in {manifest_path}")
     directory = source_dir / "raw"
     directory.mkdir(parents=True, exist_ok=True)
-    records = {}
     for filename, url in source["files"].items():
         destination = directory / filename
         if not destination.exists():
@@ -40,11 +39,7 @@ def main() -> None:
         expected = source.get("expected_sha256", {}).get(filename)
         if expected is not None and checksum != expected:
             raise ValueError(f"SHA-256 mismatch for {args.source}/{filename}")
-        records[filename] = {"url": url, "bytes": size, "sha256": checksum}
-        print(f"{args.source}/{filename}: {size} bytes")
-    (source_dir / "download_manifest.json").write_text(
-        json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+        print(f"{args.source}/{filename}: {size} bytes, sha256={checksum}")
 
 
 if __name__ == "__main__":

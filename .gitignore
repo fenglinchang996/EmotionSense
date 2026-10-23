@@ -6,6 +6,5 @@ __pycache__/
 data/sources/*/raw/
 data/sources/*/structured/
 data/sources/*/state/
-data/sources/*/previews/
-data/sources/*/download_manifest.json
+data/sources/ptt/exports/
 
