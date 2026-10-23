@@ -7,4 +7,5 @@ data/sources/*/raw/
 data/sources/*/structured/
 data/sources/*/state/
 data/sources/ptt/exports/
+data/annotations/
 
