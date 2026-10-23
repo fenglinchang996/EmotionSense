@@ -8,9 +8,9 @@
 
 | 來源 | 語言／語域 | 型態／範圍 | 原標籤 | 本機狀態 | 階段 | 主要限制／下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
-| [GoEmotions](https://github.com/google-research/google-research/tree/master/goemotions) | 英文 Reddit | 約 54,000 則短留言 | 27 情緒＋中性，多標籤 | **已下載**；[來源清單](sources/goemotions/source.json)的 11 檔齊全 | 1 | 一則留言不一定是一個完整句子；作英文基準，標籤映射另定。 |
-| [Chinese EmoBank](https://github.com/NYCU-NLP/Chinese-EmoBank) | 繁體字，語域待核 | CVAS 約 2,600 筆單句；另有詞、短語及多句文本 | 正負向、喚醒度；無情緒類別 | **已下載**；[來源清單](sources/chinese_emobank/source.json)的 25 檔齊全 | 1；CVAT 可供 2 | CVAS 沿用原句界，情緒類別需重新標註；公開檔筆數與編碼問題見[來源說明](sources/chinese_emobank/README.md)。詞與短語不作句級真值。 |
-| [BRIGHTER `chn`](https://huggingface.co/datasets/brighter-dataset/BRIGHTER-emotion-categories) | 簡中微博 | 8,326 則文本，已有 train／dev／test | 六類情緒可複選；皆無為中性 | 未下載 | 1 | 部分貼文含多句；若嚴格做單句，僅保留原本完整的單句文本，不拆句繼承標籤。 |
+| [GoEmotions](https://github.com/google-research/google-research/tree/master/goemotions) | 英文 Reddit | 約 54,000 則短留言 | 27 情緒＋中性，多標籤 | **已下載**；[來源清單](sources/goemotions/source.json)的 11 檔齊全 | 1 | 按短文本範圍取用；作英文基準，標籤映射另定。 |
+| [Chinese EmoBank](https://github.com/NYCU-NLP/Chinese-EmoBank) | 繁體字，語域待核 | CVAS 約 2,600 筆單句；CVAT 為多句文本，另有詞及短語 | 正負向、喚醒度；無情緒類別 | **已下載**；[來源清單](sources/chinese_emobank/source.json)的 25 檔齊全 | 1（CVAS、CVAT 中符合範圍者） | 以原資料列重新標註情緒；公開檔筆數與編碼問題見[來源說明](sources/chinese_emobank/README.md)。詞與短語不作短文本真值。 |
+| [BRIGHTER `chn`](https://huggingface.co/datasets/brighter-dataset/BRIGHTER-emotion-categories) | 簡中微博 | 8,326 則文本，已有 train／dev／test | 六類情緒可複選；皆無為中性 | 未下載 | 1 | 部分貼文含多句；按短文本範圍取用原貼文，不拆句繼承整篇標籤。 |
 | [Ren-CECps](https://aclanthology.org/D09-1150/) | 中文部落格 | 論文記載 35,096 句，附篇章結構 | 八類情緒及強度 | 未下載 | 1、2 | 先確認原始語料可取得與使用條件；按原篇切分，標籤需映射。 |
 | [PTT](https://www.ptt.cc/) | 臺灣繁中論壇 | 文章與回覆串；本機已有 3,020 篇原始 HTML | 無 | **已試抓**；爬取程式及結構化樣本在本機，見[來源說明](sources/ptt/README.md) | 2、3；短文可補 1 | 需篩原創、主題、個資與使用條件；保留主文、回覆和原串關係。 |
 | [Project Gutenberg](https://www.gutenberg.org/policy/robot_access.html) | 英文、偏舊 | 長篇小說、散文、詩詞 | 無 | 未下載 | 2 | 按作品挑選並保留章節；與當代口語分開評估。 |

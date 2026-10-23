@@ -18,12 +18,12 @@
 | excitement／興奮 | 熱切、雀躍或激動。 | **Go** |
 | contentment／滿足 | 安穩、知足的正向感受。 | W |
 | relief／如釋重負 | 壓力解除後安心。 | W、**Go** |
-| love／愛 | 對人或對象有愛與情感依附，不限浪漫。 | P 組合（joy＋acceptance）、S、W、**Go** |
+| love／愛、喜愛 | 對人或對象有愛與情感依附，不限浪漫。 | P 組合（joy＋acceptance）、S、W、**Go** |
 | caring／關懷 | 關心他人福祉。 | **Go** |
 | compassion／同情、憐憫 | 體恤他人痛苦。 | W |
 | gratitude／感激 | 因受惠而感謝。 | **Go** |
 | admiration／欽佩 | 覺得他人值得尊敬。 | W、**Go** |
-| pride／自豪 | 因自己或親近者的成就而驕傲。 | P 組合（anger＋joy）、W、**Go** |
+| pride／自豪 | 因自己或認同對象的成就而驕傲。 | P 組合（anger＋joy）、W、**Go** |
 | approval／認同 | 對某事持正面評價。 | **Go** |
 | acceptance／接納 | 接受某人或事，不必然喜歡。 | P |
 | trust／信任 | 相信某人或某事可靠。 | S |
@@ -48,4 +48,4 @@
 | contempt／輕蔑 | 看低、鄙視或不屑某人。 | E（後增）、P 組合（disgust＋anger）、W |
 | disapproval／不贊同（否定） | 對某事持負面評價；純事實否定不算。 | **Go** |
 
-中性不是上表的情緒詞：SemEval、GEW、GoEmotions 各有「無情緒／其他／中性」選項。本分類另將「難以判斷」與中性分開；[分類表](taxonomy-map.md)列出目前採用的家族與輔助類。
+中性不是上表的情緒詞：SemEval、GEW、GoEmotions 各有「無情緒／其他／中性」選項。本分類另以 unknown 表示「難以判斷／資訊不足」，與中性分開；[分類表](taxonomy-map.md)列出目前採用的家族與輔助類。
