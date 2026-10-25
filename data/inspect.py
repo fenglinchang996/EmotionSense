@@ -3,14 +3,19 @@
 Run from the project root: uv run python -m data.inspect
 """
 
+import argparse
 import json
 from collections import Counter
 from pathlib import Path
+
+from taxonomy.encoding import check_mapping, map_labels, multi_hot
 
 ROOT = Path(__file__).resolve().parent.parent
 ANNOTATIONS = ROOT / "data" / "annotations" / "short-text.jsonl"
 TAXONOMY = ROOT / "taxonomy" / "taxonomy-v1.jsonl"
 MAPPING = ROOT / "taxonomy" / "taxonomy-v1-mapping-v1.json"
+GO_MAPPING = ROOT / "taxonomy" / "taxonomy-v1-mapping-go.json"
+GO_TAXONOMY = ROOT / "taxonomy" / "taxonomy-go.jsonl"
 TAXONOMY_VERSION = "v1"
 
 
@@ -56,69 +61,37 @@ def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
             raise ValueError(f"{location}: taxonomy_version must be {TAXONOMY_VERSION}")
 
 
-def check_mapping(mapping: dict, label_ids: list[str]) -> None:
-    """Check mapping coverage and the fixed order of model outputs."""
-    location = str(MAPPING)
-    if mapping.get("taxonomy_version") != TAXONOMY_VERSION:
-        raise ValueError(f"{location}: taxonomy_version must be {TAXONOMY_VERSION}")
-    if not isinstance(mapping.get("mapping_id"), str) or not mapping["mapping_id"]:
-        raise ValueError(f"{location}: mapping_id must be a nonempty string")
-    target_ids = mapping.get("target_labels")
-    if (
-        not isinstance(target_ids, list)
-        or not target_ids
-        or any(not isinstance(item, str) or not item for item in target_ids)
-        or len(target_ids) != len(set(target_ids))
-    ):
-        raise ValueError(f"{location}: target_labels must be a nonempty list of unique strings")
-    source_to_target = mapping.get("source_to_target")
-    if not isinstance(source_to_target, dict):
-        raise TypeError(f"{location}: source_to_target must be an object")
-    source_ids = set(label_ids)
-    if set(source_to_target) != source_ids:
-        raise ValueError(
-            f"{location}: missing source labels {sorted(source_ids - set(source_to_target))}; "
-            f"extra source labels {sorted(set(source_to_target) - source_ids)}"
-        )
-    if any(not isinstance(target, str) for target in source_to_target.values()):
-        raise ValueError(f"{location}: output class IDs must be strings")
-    invalid_targets = set(source_to_target.values()) - set(target_ids)
-    if invalid_targets:
-        raise ValueError(f"{location}: undefined output classes {sorted(invalid_targets)}")
-    unused_targets = set(target_ids) - set(source_to_target.values())
-    if unused_targets:
-        raise ValueError(f"{location}: output classes without source labels {sorted(unused_targets)}")
-
-
-def encode_targets(rows: list[dict], mapping: dict) -> list[list[int]]:
-    """Map source labels to model outputs and build multi-hot target rows."""
-    target_ids = mapping["target_labels"]
-    source_to_target = mapping["source_to_target"]
-    target_index = {label: index for index, label in enumerate(target_ids)}
-    targets = []
-    for row in rows:
-        target = [0] * len(target_ids)
-        for label in row["labels"]:
-            target[target_index[source_to_target[label]]] = 1
-        targets.append(target)
-    return targets
-
-
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Inspect V1 annotations with a selected mapping.")
+    parser.add_argument("--mapping", choices=("v1", "go"), default="v1")
+    args = parser.parse_args()
+    mapping_path = MAPPING if args.mapping == "v1" else GO_MAPPING
+
     rows = read_jsonl(ANNOTATIONS)
     taxonomy = read_jsonl(TAXONOMY)
-    mapping = json.loads(MAPPING.read_text(encoding="utf-8"))
+    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    check_mapping(mapping, label_ids)
+    source_to_target = check_mapping(mapping, label_ids, TAXONOMY_VERSION, mapping_path)
     check_labels(rows, taxonomy)
+    if args.mapping == "go":
+        if mapping.get("target_taxonomy_version") != "go":
+            raise ValueError(f"{mapping_path}: target_taxonomy_version must be go")
+        go_ids = [item["id"] for item in read_jsonl(GO_TAXONOMY)]
+        if mapping["target_labels"] != go_ids:
+            raise ValueError(f"{mapping_path}: target_labels must match {GO_TAXONOMY}")
+    mappable_rows = [
+        row for row in rows if set(row["labels"]).issubset(source_to_target)
+    ]
+    excluded_rows = len(rows) - len(mappable_rows)
 
     print(
         f"Rows: {len(rows)}; taxonomy labels: {len(label_ids)}; "
         f"output classes: {len(mapping['target_labels'])}"
     )
     print("Mapping ID:", mapping["mapping_id"])
+    print("Mappable rows:", len(mappable_rows), "Excluded rows:", excluded_rows)
     print("Verification status:", dict(Counter(row["verified"] for row in rows)))
     print(
         "Labels per row:",
@@ -134,8 +107,14 @@ def main() -> None:
     ).most_common():
         print(f"  {label}: {count}")
 
-    targets = encode_targets(rows, mapping)
-    print("Target matrix shape:", len(targets), len(targets[0]))
+    targets = [
+        multi_hot(
+            map_labels(row["labels"], source_to_target, mapping["target_labels"]),
+            mapping["target_labels"],
+        )
+        for row in mappable_rows
+    ]
+    print("Target matrix shape:", len(targets), len(mapping["target_labels"]))
 
 
 if __name__ == "__main__":

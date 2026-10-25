@@ -7,12 +7,14 @@ import hashlib
 import json
 from collections import Counter
 
+from taxonomy.encoding import check_mapping, map_labels
+
 from .inspect import (
     ANNOTATIONS,
     MAPPING,
     TAXONOMY,
+    TAXONOMY_VERSION,
     check_labels,
-    check_mapping,
     read_jsonl,
 )
 
@@ -54,7 +56,7 @@ def main() -> None:
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    check_mapping(mapping, label_ids)
+    source_to_target = check_mapping(mapping, label_ids, TAXONOMY_VERSION, MAPPING)
     check_labels(rows, taxonomy)
     splits = make_splits(rows)
     print(f"Rows: {len(rows)}; mapping: {mapping['mapping_id']}")
@@ -69,12 +71,13 @@ def main() -> None:
         ]
         print(f"  {dataset}: {' / '.join(map(str, counts))}")
 
-    source_to_target = mapping["source_to_target"]
     counts_by_split = {
         name: Counter(
             target
             for row in splits[name]
-            for target in {source_to_target[label] for label in row["labels"]}
+            for target in map_labels(
+                row["labels"], source_to_target, mapping["target_labels"]
+            )
         )
         for name in SPLIT_NAMES
     }
