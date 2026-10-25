@@ -1,6 +1,6 @@
 """Inspect short-text annotations before building a training dataset.
 
-Run from the project root: python3 -m data.inspect
+Run from the project root: uv run python -m data.inspect
 """
 
 import json

@@ -18,7 +18,7 @@
 
 ## 來源檔案
 
-在 `source.json` 列出 `files` 的靜態資料可用 `python3 -m data.common.download <source>` 下載或核對；例如 [GoEmotions 來源清單](sources/goemotions/source.json)記錄下載網址及 SHA-256。原始檔存於各來源的 `raw/`，不提交 Git；保存原則見[資料目錄](README.md)。網站試抓與手動取得資料的狀態也記在[來源總表](text-source-acquisition-plan.md)。原始標籤的意義因來源而異，不能直接合併；[GoEmotions 標註方法](../goemotions/METHODS.md)另有說明。
+在 `source.json` 列出 `files` 的靜態資料可用 `uv run python -m data.common.download <source>` 下載或核對；例如 [GoEmotions 來源清單](sources/goemotions/source.json)記錄下載網址及 SHA-256。原始檔存於各來源的 `raw/`，不提交 Git；保存原則見[資料目錄](README.md)。網站試抓與手動取得資料的狀態也記在[來源總表](text-source-acquisition-plan.md)。原始標籤的意義因來源而異，不能直接合併；[GoEmotions 標註方法](../goemotions/METHODS.md)另有說明。
 
 ## 記錄、標註、評估
 

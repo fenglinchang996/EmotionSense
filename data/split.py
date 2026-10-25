@@ -1,6 +1,6 @@
 """Create stable, provisional train/dev/test splits for short texts.
 
-Run from the project root: python3 -m data.split
+Run from the project root: uv run python -m data.split
 """
 
 import hashlib
