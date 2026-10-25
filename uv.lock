@@ -235,7 +235,7 @@ wheels = [
 ]
 
 [[package]]
-name = "loki-emotion-poc"
+name = "emotionsense"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

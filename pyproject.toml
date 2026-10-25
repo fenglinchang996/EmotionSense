@@ -1,7 +1,7 @@
 [project]
-name = "loki-emotion-poc"
+name = "emotionsense"
 version = "0.1.0"
-description = "Traditional Chinese text-to-expression label proof of concept"
+description = "EmotionSense text emotion classification research"
 requires-python = ">=3.12,<3.14"
 dependencies = ["transformers>=5.19,<6", "torch>=2.14,<3"]
 
