@@ -6,7 +6,7 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent.parent
 SOURCES = DATA / "sources"
 OUTPUT = DATA / "annotations" / "short-text.jsonl"
-OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified")
+OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified", "labeler")
 REQUIRED_FIELDS = set(OUTPUT_FIELDS)
 OPTIONAL_FIELDS = {"evidence"}
 
@@ -35,8 +35,23 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
         raise ValueError(f"{location}: taxonomy_version must be a nonempty string")
     if not isinstance(record["verified"], bool):
         raise ValueError(f"{location}: verified must be a boolean")
+    labeler = record["labeler"]
+    if not isinstance(labeler, dict) or set(labeler) != {"kind", "tool", "model", "reasoning", "instruction_version"}:
+        raise ValueError(f"{location}: labeler needs kind, tool, model, reasoning and instruction_version")
+    if labeler["kind"] not in {"llm", "human"}:
+        raise ValueError(f"{location}: labeler.kind must be llm or human")
+    if labeler["kind"] == "llm" and (not isinstance(labeler["tool"], str) or not labeler["tool"].strip()):
+        raise ValueError(f"{location}: LLM labeler.tool must be nonempty")
+    for field in ("tool", "model", "reasoning", "instruction_version"):
+        value = labeler[field]
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{location}: labeler.{field} must be a nonempty string or null")
+    if labeler["kind"] == "human" and (labeler["model"] is not None or labeler["reasoning"] is not None):
+        raise ValueError(f"{location}: human labeler cannot have model or reasoning")
     if "evidence" in record and (not isinstance(record["evidence"], str) or not record["evidence"].strip()):
         raise ValueError(f"{location}: evidence must be a nonempty string when present")
+    if labeler["kind"] == "llm" and "evidence" not in record:
+        raise ValueError(f"{location}: LLM annotations require evidence")
     return text, record_id
 
 

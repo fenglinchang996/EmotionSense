@@ -13,7 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
 
-USER_AGENT = "LokiTextResearch/0.1 (small public-page sample)"
+USER_AGENT = "EmotionSenseTextResearch/0.1 (small public-page sample)"
 MAX_BYTES = 3_000_000
 
 

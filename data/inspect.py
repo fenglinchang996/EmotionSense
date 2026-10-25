@@ -9,8 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ANNOTATIONS = ROOT / "data" / "annotations" / "short-text.jsonl"
-TAXONOMY = ROOT / "docs" / "taxonomy-v1.jsonl"
-MAPPING = ROOT / "docs" / "taxonomy-v1-mapping-v1.json"
+TAXONOMY = ROOT / "taxonomy" / "taxonomy-v1.jsonl"
+MAPPING = ROOT / "taxonomy" / "taxonomy-v1-mapping-v1.json"
 TAXONOMY_VERSION = "v1"
 
 

@@ -15,3 +15,4 @@
 - [文本收集範圍](text-collection-scope.md)：文本結構、文類與主題。
 - [文本資料來源總表](text-source-acquisition-plan.md)：來源、取得狀態、適用階段與限制。
 - [資料與標註計畫](text-data-plan.md)：標註、切分與評估方法。
+- [短文本紀錄與標註格式](short-text-annotation-format.md)：各來源準備程式與標註結果共用的欄位規則。

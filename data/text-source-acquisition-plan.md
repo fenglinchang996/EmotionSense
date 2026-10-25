@@ -1,6 +1,6 @@
 # 文本資料來源總表
 
-本表是專案資料來源的**唯一清單**。任務依序為：**1** 獨立句／短文本情緒辨識、**2** 長文本逐句辨識、**3** 多輪對話逐句／逐發話辨識。[收集範圍](text-collection-scope.md)定義文本結構與文類；[資料與標註計畫](text-data-plan.md)記錄標註、切分及評估方法。
+本表是專案資料來源的**唯一清單**。任務依序為：**1** 獨立句／短文本情緒辨識、**2** 長文本逐句情緒辨識、**3** 多輪對話逐句／逐發話情緒辨識。[收集範圍](text-collection-scope.md)定義文本結構與文類；[資料與標註計畫](text-data-plan.md)記錄標註、切分及評估方法。
 
 「可能採用」表示目前符合至少一個階段的需求，仍須檢查品質與使用條件；「備用」表示任務或語域較不貼近、取得有障礙，或有更適合的來源。**本機狀態只表示資料是否已取得，不代表已決定訓練或授權已核准。**以下狀態依 2026-10-23 的 `data/sources/` 盤點；「未下載」指本機未見該來源的原始資料。
 
@@ -14,7 +14,7 @@
 | [Ren-CECps](https://aclanthology.org/D09-1150/) | 中文部落格 | 論文記載 35,096 句，附篇章結構 | 八類情緒及強度 | 未下載 | 1、2 | 先確認原始語料可取得與使用條件；按原篇切分，標籤需映射。 |
 | [PTT](https://www.ptt.cc/) | 臺灣繁中論壇 | 文章與回覆串；本機已有 3,020 篇原始 HTML | 無 | **已試抓**；爬取程式及結構化樣本在本機，見[來源說明](sources/ptt/README.md) | 2、3；短文可補 1 | 需篩原創、主題、個資與使用條件；保留主文、回覆和原串關係。 |
 | [Project Gutenberg](https://www.gutenberg.org/policy/robot_access.html) | 英文、偏舊 | 長篇小說、散文、詩詞 | 無 | 未下載 | 2 | 按作品挑選並保留章節；與當代口語分開評估。 |
-| [MovieNet](https://movienet.github.io/) | 英文電影 | 本機展開 479 份劇本、815 份字幕，另有影音標註 | 無逐句情緒 | **已下載並展開**；[來源說明](sources/movienet/README.md) | 2、3 | 先核對劇本／字幕對應、角色、句界及使用條件；字幕行不等於句子。 |
+| [MovieNet](https://movienet.github.io/) | 多國電影；釋出文字主要為英文 | 本機展開 479 份劇本、815 份字幕，另有影音標註 | 無逐句情緒 | **已下載並展開**；[來源說明](sources/movienet/README.md) | 2、3（英文） | 片單含中國、香港、臺灣電影，但本機劇本與字幕沒有可用的中文對話文本；先核對劇本／字幕對應、角色、句界及使用條件。字幕行不等於句子。 |
 | [MELD](https://github.com/declare-lab/MELD) | 英文影集 | 13,708 則對話發話 | 七類情緒 | **已下載**；train／dev／test CSV 齊全 | 3 | 影集表演情境與純文字不同；保留說話者、對話和集數。 |
 | [CPED](https://github.com/scutcyr/CPED) | 簡中影劇 | 132,762 則對話發話 | 13 類情緒，另有對話標註 | **已下載**；[來源清單](sources/cped/source.json)的三個切分檔齊全 | 3 | 中國大陸語域，不作臺灣繁中測試集；保留對話結構。 |
 | [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues) | 英文對話 | 約 99,000 則發話、約 23,000 段對話 | 32 種**情境**情緒 | **已下載**；原始封裝檔齊全 | 3 | 情境標籤不是逐句真值，使用前須重新標註；[非商業授權](https://github.com/facebookresearch/EmpatheticDialogues/blob/main/LICENSE)。 |
@@ -28,7 +28,7 @@
 | 來源 | 語言／語域 | 型態／範圍 | 原標籤 | 本機狀態 | 階段 | 主要限制／啟用條件 |
 | --- | --- | --- | --- | --- | --- | --- |
 | [SMP2020-EWECT](https://smp2020ewect.github.io/) | 簡中微博 | 通用集訓練資料 27,768 則 | 六類互斥情緒 | 未下載 | 1 | 整則貼文可能含多句、缺厭惡類；僅作粗類補充基準。 |
-| [MPDD](https://github.com/ntunlplab/Dialogue-MPDD) | 繁體字呈現的中國陸劇 | 25,548 則對話發話 | 七類情緒，另有關係標註 | **未下載** | 3 | 暫不採用；非臺灣語域，公開檔缺作品 ID，使用條件待核對。 |
+| [MPDD](https://github.com/ntunlplab/Dialogue-MPDD) | 繁體字呈現的中國陸劇 | 25,548 則對話發話 | 七類情緒，另有關係標註 | 未下載 | 3 | 暫不採用；非臺灣語域，公開檔缺作品 ID，使用條件待核對。 |
 | [M3ED](https://github.com/AIM3-RUC/RUCM3ED) | 簡中影集 | 24,449 則發話，附場景與時間碼 | 七類主要情緒及多重情緒 | **已下載標註／文本**；[來源清單](sources/m3ed/source.json)的七檔齊全 | 3 | 標註參考影音，純文字任務與原任務不同；使用條件待核對。 |
 | [LCCC-base／large](https://github.com/thu-coai/CDial-GPT) | 簡中短對話 | 微博等來源；large 混合更多來源 | 無 | 未下載 | 3 | 多輪較短；large 來源更混雜，難分出臺灣語域；科研使用條件待核對。 |
 | [MagicData-RAMC](https://www.openslr.org/123/)／[CS-Dialogue](https://huggingface.co/datasets/BAAI/CS-Dialogue) | 中國大陸華語自然對話 | 長會話與逐發話轉寫 | 無 | 未下載 | 3 | 需逐句標註；來源、轉寫品質和非商業／其他使用條件分別核對。 |

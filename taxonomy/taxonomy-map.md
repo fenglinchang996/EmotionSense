@@ -74,9 +74,9 @@
 
 | 版本 | 分類檔 | 變更與回查範圍 |
 | --- | --- | --- |
-| `v1` | `docs/taxonomy-v1.jsonl` | 已定稿；50 個候選標籤。現有映射為 `docs/taxonomy-v1-mapping-v1.json`，將 `shame` 與 `embarrassment` 合併輸出；原始標註不變。 |
-| `v2` | `docs/taxonomy.jsonl`（工作檔） | 新增 `boredom` 獨立家族；23 個家族、51 個候選標籤。舊標註優先回查 `neutral`、`annoyance`、`disapproval` 及其他有無聊感受線索的記錄，不自動轉換。 |
-| `go` | `docs/taxonomy-go.jsonl` | 依 [GoEmotions 官方標籤順序](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/emotions.txt)列出 27 類加 `neutral`；方向取自[官方對照](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/sentiment_mapping.json)，繁中定義譯自[論文附錄 A](https://aclanthology.org/2020.acl-main.372.pdf)。`unknown` 不屬原分類。 |
+| `v1` | `taxonomy/taxonomy-v1.jsonl` | 已定稿；50 個候選標籤。現有映射為 `taxonomy/taxonomy-v1-mapping-v1.json`，將 `shame` 與 `embarrassment` 合併輸出；原始標註不變。 |
+| `v2` | `taxonomy/taxonomy.jsonl`（工作檔） | 新增 `boredom` 獨立家族；23 個家族、51 個候選標籤。舊標註優先回查 `neutral`、`annoyance`、`disapproval` 及其他有無聊感受線索的記錄，不自動轉換。 |
+| `go` | `taxonomy/taxonomy-go.jsonl` | 依 [GoEmotions 官方標籤順序](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/emotions.txt)列出 27 類加 `neutral`；方向取自[官方對照](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/sentiment_mapping.json)，繁中定義譯自[論文附錄 A](https://aclanthology.org/2020.acl-main.372.pdf)。`unknown` 不屬原分類。 |
 
 `go` 的中文名稱沿用本專案譯名。GoEmotions 的 `neutral` 用於無法確定文本表達任何列出情緒的情況；本專案 `v1`／`v2` 另將資訊不足列為 `unknown`，兩者不直接互換。
 

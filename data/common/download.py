@@ -26,7 +26,7 @@ def main() -> None:
         destination = directory / filename
         if not destination.exists():
             destination.parent.mkdir(parents=True, exist_ok=True)
-            request = urllib.request.Request(url, headers={"User-Agent": "Loki-dataset-research"})
+            request = urllib.request.Request(url, headers={"User-Agent": "EmotionSense-dataset-research"})
             with urllib.request.urlopen(request, timeout=60) as response:
                 destination.write_bytes(response.read())
         digest = hashlib.sha256()
