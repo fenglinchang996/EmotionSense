@@ -11,7 +11,7 @@ from taxonomy.encoding import check_mapping, map_labels
 
 from .inspect import (
     ANNOTATIONS,
-    MAPPING,
+    FAMILY_MAPPING,
     TAXONOMY,
     TAXONOMY_VERSION,
     check_labels,
@@ -52,14 +52,16 @@ def make_splits(rows: list[dict]) -> dict[str, list[dict]]:
 def main() -> None:
     rows = read_jsonl(ANNOTATIONS)
     taxonomy = read_jsonl(TAXONOMY)
-    mapping = json.loads(MAPPING.read_text(encoding="utf-8"))
+    mapping = json.loads(FAMILY_MAPPING.read_text(encoding="utf-8"))
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    source_to_target = check_mapping(mapping, label_ids, TAXONOMY_VERSION, MAPPING)
+    source_to_target = check_mapping(
+        mapping, label_ids, TAXONOMY_VERSION, "family", "v1", FAMILY_MAPPING
+    )
     check_labels(rows, taxonomy)
     splits = make_splits(rows)
-    print(f"Rows: {len(rows)}; mapping: {mapping['mapping_id']}")
+    print(f"Rows: {len(rows)}; mapping: {FAMILY_MAPPING.name}")
     print("Rows per split:", {name: len(splits[name]) for name in SPLIT_NAMES})
 
     datasets = sorted({row["source"]["dataset"] for row in rows})
@@ -75,9 +77,7 @@ def main() -> None:
         name: Counter(
             target
             for row in splits[name]
-            for target in map_labels(
-                row["labels"], source_to_target, mapping["target_labels"]
-            )
+            for target in map_labels(row["labels"], source_to_target)
         )
         for name in SPLIT_NAMES
     }

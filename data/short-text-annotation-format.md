@@ -30,7 +30,7 @@
   "text": "這部電影很好看",
   "source": { "dataset": "example_dataset", "record_id": "0001" },
   "labels": ["approval"],
-  "taxonomy_version": "v1",
+  "taxonomy_version": "fine",
   "verified": false,
   "evidence": "「很好看」是說話者對電影的肯定評價。",
   "labeler": {

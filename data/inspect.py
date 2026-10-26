@@ -12,11 +12,11 @@ from taxonomy.encoding import check_mapping, map_labels, multi_hot
 
 ROOT = Path(__file__).resolve().parent.parent
 ANNOTATIONS = ROOT / "data" / "annotations" / "short-text.jsonl"
-TAXONOMY = ROOT / "taxonomy" / "taxonomy-v1.jsonl"
-MAPPING = ROOT / "taxonomy" / "taxonomy-v1-mapping-v1.json"
-GO_MAPPING = ROOT / "taxonomy" / "taxonomy-v1-mapping-go.json"
+TAXONOMY = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
+FAMILY_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
+GO_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
 GO_TAXONOMY = ROOT / "taxonomy" / "taxonomy-go.jsonl"
-TAXONOMY_VERSION = "v1"
+TAXONOMY_VERSION = "fine"
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -62,10 +62,10 @@ def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect V1 annotations with a selected mapping.")
-    parser.add_argument("--mapping", choices=("v1", "go"), default="v1")
+    parser = argparse.ArgumentParser(description="Inspect fine annotations with a selected mapping.")
+    parser.add_argument("--mapping", choices=("family", "go"), default="family")
     args = parser.parse_args()
-    mapping_path = MAPPING if args.mapping == "v1" else GO_MAPPING
+    mapping_path = FAMILY_MAPPING if args.mapping == "family" else GO_MAPPING
 
     rows = read_jsonl(ANNOTATIONS)
     taxonomy = read_jsonl(TAXONOMY)
@@ -73,11 +73,11 @@ def main() -> None:
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    source_to_target = check_mapping(mapping, label_ids, TAXONOMY_VERSION, mapping_path)
+    source_to_target = check_mapping(
+        mapping, label_ids, TAXONOMY_VERSION, args.mapping, "v1", mapping_path
+    )
     check_labels(rows, taxonomy)
     if args.mapping == "go":
-        if mapping.get("target_taxonomy_version") != "go":
-            raise ValueError(f"{mapping_path}: target_taxonomy_version must be go")
         go_ids = [item["id"] for item in read_jsonl(GO_TAXONOMY)]
         if mapping["target_labels"] != go_ids:
             raise ValueError(f"{mapping_path}: target_labels must match {GO_TAXONOMY}")
@@ -90,7 +90,7 @@ def main() -> None:
         f"Rows: {len(rows)}; taxonomy labels: {len(label_ids)}; "
         f"output classes: {len(mapping['target_labels'])}"
     )
-    print("Mapping ID:", mapping["mapping_id"])
+    print("Mapping file:", mapping_path.name)
     print("Mappable rows:", len(mappable_rows), "Excluded rows:", excluded_rows)
     print("Verification status:", dict(Counter(row["verified"] for row in rows)))
     print(
@@ -109,7 +109,7 @@ def main() -> None:
 
     targets = [
         multi_hot(
-            map_labels(row["labels"], source_to_target, mapping["target_labels"]),
+            map_labels(row["labels"], source_to_target),
             mapping["target_labels"],
         )
         for row in mappable_rows

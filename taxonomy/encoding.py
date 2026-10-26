@@ -4,16 +4,18 @@ from pathlib import Path
 
 
 def check_mapping(
-    mapping: dict, label_ids: list[str], taxonomy_version: str, mapping_path: Path
+    mapping: dict, label_ids: list[str], source_version: str,
+    target_version: str, mapping_version: str, mapping_path: Path
 ) -> dict[str, str]:
     """Validate grouped rules and build a source-to-target lookup."""
     location = str(mapping_path)
-    if mapping.get("taxonomy_version") != taxonomy_version:
-        raise ValueError(f"{location}: taxonomy_version must be {taxonomy_version}")
-    if not isinstance(mapping.get("mapping_id"), str) or not mapping["mapping_id"]:
-        raise ValueError(f"{location}: mapping_id must be a nonempty string")
-    if not isinstance(mapping.get("mapping_version"), str) or not mapping["mapping_version"]:
-        raise ValueError(f"{location}: mapping_version must be a nonempty string")
+    for field, expected in (
+        ("source_version", source_version),
+        ("target_version", target_version),
+        ("mapping_version", mapping_version),
+    ):
+        if mapping.get(field) != expected:
+            raise ValueError(f"{location}: {field} must be {expected}")
     target_ids = mapping.get("target_labels")
     if (
         not isinstance(target_ids, list)
@@ -70,25 +72,24 @@ def check_mapping(
     return source_to_target
 
 
-def map_labels(
-    labels: list[str], source_to_target: dict[str, str], target_labels: list[str]
-) -> list[str]:
-    """Map source IDs to unique target IDs in the mapping's fixed order."""
-    mapped = set()
+def map_labels(labels: list[str], source_to_target: dict[str, str]) -> list[str]:
+    """Map source IDs to unique target IDs, preserving their first occurrence."""
+    mapped = []
+    seen = set()
     for label in labels:
         if label not in source_to_target:
             raise ValueError(f"Cannot map source label: {label}")
-        mapped.add(source_to_target[label])
-    unknown = mapped - set(target_labels)
-    if unknown:
-        raise ValueError(f"Unknown target labels: {sorted(unknown)}")
-    return [target for target in target_labels if target in mapped]
+        target = source_to_target[label]
+        if target not in seen:
+            mapped.append(target)
+            seen.add(target)
+    return mapped
 
 
 def multi_hot(mapped_labels: list[str], target_labels: list[str]) -> list[int]:
     """Encode mapped target IDs using the mapping's fixed label order."""
-    selected = set(mapped_labels)
-    unknown = selected - set(target_labels)
-    if unknown:
-        raise ValueError(f"Unknown target labels: {sorted(unknown)}")
-    return [int(target in selected) for target in target_labels]
+    target_index = {label: index for index, label in enumerate(target_labels)}
+    encoded = [0] * len(target_labels)
+    for label in mapped_labels:
+        encoded[target_index[label]] = 1
+    return encoded
