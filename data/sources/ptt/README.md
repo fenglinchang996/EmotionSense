@@ -17,7 +17,7 @@
 
 ## 看板盤點與選板
 
-2026-10-20 沿[PTT 官方分類目錄](https://www.ptt.cc/cls/1)逐層讀取，取得 1,179 個分類頁與 13,285 個不重複看板。[`boards.csv`](boards.csv)記錄板名、站方分類與描述、分類路徑及網址；[`categories.csv`](categories.csv)保留分類樹。執行 `python3 -m data.sources.ptt.list_boards` 可重新盤點，分類頁 HTML 快取於 `state/catalog/`，不另存逐頁 metadata JSON。清單只涵蓋目錄中公開可見的看板；列入目錄不代表仍活躍。
+2026-10-20 沿[PTT 官方分類目錄](https://www.ptt.cc/cls/1)逐層讀取，取得 1,179 個分類頁與 13,285 個不重複看板。[`boards.csv`](boards.csv)記錄板名、站方分類與描述、分類路徑及網址；[`categories.csv`](categories.csv)保留分類樹。執行 `uv run python -m data.sources.ptt.list_boards` 可重新盤點，分類頁 HTML 快取於 `state/catalog/`，不另存逐頁 metadata JSON。清單只涵蓋目錄中公開可見的看板；列入目錄不代表仍活躍。
 
 以下為後續可討論的看板，分組只表示可能涵蓋的題材：
 
@@ -40,10 +40,10 @@
 在專案根目錄執行：
 
 ```bash
-python3 -m data.sources.ptt.crawl --board Diary --direction older --pages 5
-python3 -m data.sources.ptt.crawl --board Diary --direction newer --pages 5
-python3 -m data.sources.ptt.structure
-python3 -m data.sources.ptt.bundle
+uv run python -m data.sources.ptt.crawl --board Diary --direction older --pages 5
+uv run python -m data.sources.ptt.crawl --board Diary --direction newer --pages 5
+uv run python -m data.sources.ptt.structure
+uv run python -m data.sources.ptt.bundle
 ```
 
 新看板先讀一次首頁以取得編號頁。`older` 先補未完成或缺漏的頁，再往舊頁前進；`newer` 重新讀目前最大頁碼，然後檢查較新的頁。`--pages` 是每板本次處理的頁數（1–100 頁），選中的頁會處理所有文章。`--page` 重新讀指定頁；搭配 `--retry-failed` 重試該頁先前 `failed` 或 `raw_only` 的文章。`state/` 內已有的舊頁快取會重用，最新頁則會重新下載；日期不作篩選或續抓條件。

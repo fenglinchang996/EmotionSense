@@ -8,7 +8,12 @@
 - 核心目錄與入口：
   - `docs/`：任務定義與架構決策（見 `docs/target-definition.md`、`docs/adr/`）。
   - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見 `taxonomy/taxonomy-map.md`）。
-  - `data/`：資料來源、準備與標註規範（見 `data/README.md`；原始資料存於各來源 `raw/`，不提交 Git）。
+  - `data/`：語料收集、下載與清洗（見 `data/README.md`；原始資料存於各來源 `raw/`，不提交 Git）。
+  - `tasks/`：各任務（如 `tasks/short_text/`）之情緒標註、合併、檢查、切分與訓練（見 `tasks/short_text/README.md`）。
+- 資料與任務管道原則：
+  - **嚴格遵守分層管線**：資料整理標註一律遵守 `raw/ -> [structured/] -> prepare.py -> prepared/ -> tasks/`，禁止跳過管線硬寫或手造資料。
+  - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認方案（清洗規則、`record_id`、標籤策略）後才執行。
+  - **多任務統一入口**：若來源支援多種任務，統一由該來源的 `prepare.py` 透過 `--task` 參數區分，輸出至對應的 `prepared/<task>.jsonl`。
 
 ## 文件與溝通原則
 

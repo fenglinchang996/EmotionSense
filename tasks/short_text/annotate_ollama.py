@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .merge_annotations import validate
+from .merge import validate
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 DEFAULT_TAXONOMY = Path(__file__).resolve().parent.parent.parent / "taxonomy" / "taxonomy-fine.jsonl"
@@ -145,7 +145,7 @@ def annotate_batch(batch: list[dict], prompt: str, allowed: set[str], exclusive:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Prepared source-only JSONL")
-    parser.add_argument("output", type=Path, help="Separate candidate JSONL; never the canonical short-text.jsonl")
+    parser.add_argument("output", type=Path, help="Target annotations JSONL (e.g. tasks/short_text/annotations/<dataset>.jsonl)")
     parser.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
     parser.add_argument("--taxonomy-version", default="fine")
     parser.add_argument("--model", required=True, help="Ollama model name for this annotation run")
@@ -155,8 +155,6 @@ def main() -> None:
     args = parser.parse_args()
     if args.batch_size < 1 or (args.limit is not None and args.limit < 1):
         parser.error("batch-size and limit must be positive")
-    if args.output.name == "short-text.jsonl" or args.output.resolve() == args.input.resolve():
-        parser.error("output must be a separate candidate file, not short-text.jsonl or the input")
 
     rows = read_prepared(args.input)
     by_key = {(row["source"]["dataset"], row["source"]["record_id"]): row for row in rows}

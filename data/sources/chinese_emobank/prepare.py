@@ -36,7 +36,7 @@ def source_rows() -> list[dict]:
     if any(not row["text"].strip() for row in rows):
         raise ValueError("Source contains an empty text")
     if len({row["text"] for row in rows}) != len(rows):
-        raise ValueError("Source texts are not unique; resolve duplicates before annotation")
+        raise ValueError("Source texts are not unique; resolve duplicates")
     if len({row["source"]["record_id"] for row in rows}) != len(rows):
         raise ValueError("Source record IDs are not unique")
     return rows

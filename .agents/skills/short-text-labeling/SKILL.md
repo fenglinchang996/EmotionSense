@@ -9,11 +9,11 @@ description: Label or review prepared short-text records using the project taxon
 
 ## 執行流程
 
-1. **讀取基準檔案**：直接讀取分類定義（預設為 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)）與格式規範（[`data/short-text-annotation-format.md`](../../../data/short-text-annotation-format.md)）。`taxonomy/taxonomy.jsonl` 為編修用工作檔，正式標註一律使用帶版本名稱的定稿檔（如 `taxonomy-fine.jsonl`）。
+1. **讀取基準檔案**：直接讀取分類定義（預設為 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)）與短文本規範（[`tasks/short_text/README.md`](../../../tasks/short_text/README.md)）。
 2. **確認任務範圍**：開始寫入前，與使用者確認：
    - 目標資料集與筆數範圍（例如全部或指定區間）
    - 使用的 `taxonomy_version`（預設為 `fine`）
-   - 輸出檔案路徑（預設為 `data/sources/<dataset>/annotations/short-text.jsonl` 或指定的候選檔，不覆蓋已人工確認 `verified: true` 的紀錄）
+   - 輸出檔案路徑（預設為 `tasks/short_text/annotations/<dataset>.jsonl` 或指定的候選檔，不覆蓋已人工確認 `verified: true` 的紀錄）
 3. **標註與驗證**：逐筆判讀並輸出符合格式的 JSONL，完成後檢查筆數、原文與來源 ID 是否與 `prepared/short-text.jsonl` 完全一致，且所有標籤皆符合分類定義與 `exclusive` 規則。
 
 ## 判讀規則

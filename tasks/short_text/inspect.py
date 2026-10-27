@@ -1,6 +1,6 @@
-"""Inspect short-text annotations before building a training dataset.
+"""Inspect short-text annotations before building or training a dataset.
 
-Run from the project root: uv run python -m data.inspect
+Run from the project root: uv run python -m tasks.short_text.inspect
 """
 
 import argparse
@@ -10,8 +10,9 @@ from pathlib import Path
 
 from taxonomy.encoding import check_mapping, map_labels, multi_hot
 
-ROOT = Path(__file__).resolve().parent.parent
-ANNOTATIONS = ROOT / "data" / "annotations" / "short-text.jsonl"
+ROOT = Path(__file__).resolve().parent.parent.parent
+TASK_DIR = Path(__file__).resolve().parent
+ANNOTATIONS = TASK_DIR / "dataset.jsonl"
 TAXONOMY = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
 FAMILY_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
 GO_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
@@ -63,11 +64,12 @@ def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Inspect fine annotations with a selected mapping.")
+    parser.add_argument("--dataset", type=Path, default=ANNOTATIONS, help="Annotations JSONL to inspect (default: tasks/short_text/dataset.jsonl)")
     parser.add_argument("--mapping", choices=("family", "go"), default="family")
     args = parser.parse_args()
     mapping_path = FAMILY_MAPPING if args.mapping == "family" else GO_MAPPING
 
-    rows = read_jsonl(ANNOTATIONS)
+    rows = read_jsonl(args.dataset)
     taxonomy = read_jsonl(TAXONOMY)
     mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
     label_ids = [item["id"] for item in taxonomy]

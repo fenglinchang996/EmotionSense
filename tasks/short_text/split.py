@@ -1,11 +1,13 @@
 """Create stable, provisional train/dev/test splits for short texts.
 
-Run from the project root: uv run python -m data.split
+Run from the project root: uv run python -m tasks.short_text.split
 """
 
+import argparse
 import hashlib
 import json
 from collections import Counter
+from pathlib import Path
 
 from taxonomy.encoding import check_mapping, map_labels
 
@@ -50,7 +52,11 @@ def make_splits(rows: list[dict]) -> dict[str, list[dict]]:
 
 
 def main() -> None:
-    rows = read_jsonl(ANNOTATIONS)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", type=Path, default=ANNOTATIONS, help="Annotations JSONL to split (default: tasks/short_text/dataset.jsonl)")
+    args = parser.parse_args()
+
+    rows = read_jsonl(args.dataset)
     taxonomy = read_jsonl(TAXONOMY)
     mapping = json.loads(FAMILY_MAPPING.read_text(encoding="utf-8"))
     label_ids = [item["id"] for item in taxonomy]

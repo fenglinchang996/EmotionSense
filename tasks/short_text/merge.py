@@ -1,11 +1,12 @@
-"""Merge per-source short-text annotations into one derived JSONL file."""
+"""Merge per-source short-text annotations into tasks/short_text/dataset.jsonl."""
 
+import argparse
 import json
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent
-SOURCES = DATA / "sources"
-OUTPUT = DATA / "annotations" / "short-text.jsonl"
+TASK_DIR = Path(__file__).resolve().parent
+SOURCES_DIR = TASK_DIR / "annotations"
+DEFAULT_OUTPUT = TASK_DIR / "dataset.jsonl"
 OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified", "labeler")
 REQUIRED_FIELDS = set(OUTPUT_FIELDS)
 OPTIONAL_FIELDS = {"evidence"}
@@ -55,8 +56,8 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
     return text, record_id
 
 
-def merge_annotations(sources: Path = SOURCES, output: Path = OUTPUT) -> int:
-    inputs = sorted(sources.glob("*/annotations/short-text.jsonl"))
+def merge_annotations(sources: Path = SOURCES_DIR, output: Path = DEFAULT_OUTPUT) -> int:
+    inputs = sorted(set(sources.glob("*.jsonl")) | set(sources.glob("*/short-text.jsonl")))
     if not inputs:
         raise FileNotFoundError(f"No source annotations under {sources}")
 
@@ -64,7 +65,7 @@ def merge_annotations(sources: Path = SOURCES, output: Path = OUTPUT) -> int:
     seen_text = {}
     seen_source = {}
     for path in inputs:
-        dataset = path.parent.parent.name
+        dataset = path.parent.name if path.name == "short-text.jsonl" else path.stem
         with path.open(encoding="utf-8") as stream:
             for line_number, line in enumerate(stream, 1):
                 location = f"{path}:{line_number}"
@@ -92,5 +93,15 @@ def merge_annotations(sources: Path = SOURCES, output: Path = OUTPUT) -> int:
     return len(records)
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", type=Path, default=SOURCES_DIR, help="Directory containing source annotations")
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output canonical merged JSONL")
+    args = parser.parse_args()
+
+    count = merge_annotations(sources=args.sources, output=args.output)
+    print(f"Merged {count} records into {args.output}")
+
+
 if __name__ == "__main__":
-    print(f"Merged {merge_annotations()} records into {OUTPUT}")
+    main()
