@@ -59,6 +59,5 @@ data/sources/<dataset>/
 
 ## 規劃文件
 
-- [文本收集範圍](text-collection-scope.md)：文本結構、文類與主題。
-- [文本資料來源總表](text-source-acquisition-plan.md)：來源、取得狀態、適用階段與限制。
-- [語料規劃與準備計畫](text-data-plan.md)：語料收集與清洗流程。
+- [文本收集範圍](text-collection-scope.md)：文本結構、文類、主題與保留切分原則。
+- [文本資料來源總表](text-source-acquisition-plan.md)：唯一來源清單、取得狀態、適用任務與限制。
