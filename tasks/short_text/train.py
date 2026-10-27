@@ -14,7 +14,7 @@ from sentence_transformers import SentenceTransformer
 from torch import nn, optim
 from torch.utils.data import DataLoader, TensorDataset
 
-from goemotions.experiment import classification_metrics
+from .metrics import classification_metrics
 from taxonomy.encoding import check_mapping, map_labels, multi_hot
 
 from .inspect import (
