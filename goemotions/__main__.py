@@ -13,7 +13,10 @@ Usage:
 """
 
 import argparse
+import hashlib
 import json
+import os
+import time
 from pathlib import Path
 
 import torch
@@ -21,8 +24,9 @@ import torch.nn.functional as F
 from torch import nn, optim
 from torch.utils.data import DataLoader, TensorDataset
 
-from data.sources.goemotions.reader import ekman_groups, load_splits
-from tasks.short_text.metrics import classification_metrics
+from data.sources.goemotions.reader import ekman_groups, load_splits, source_hash
+from utils import classification_metrics
+from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "artifacts" / "goemotions"
@@ -30,8 +34,10 @@ CHECKPOINT_DIR = OUTPUT_DIR / "checkpoints"
 CACHE_DIR = OUTPUT_DIR / "embeddings"
 LOG_FILE = OUTPUT_DIR / "experiments_log.jsonl"
 
-MODEL_ID = "google/embeddinggemma-2"
-DEFAULT_PROMPT = "task: classification | query: "
+DEFAULT_PROMPT = CLASSIFICATION_PROMPT
+MAX_LENGTH = 512
+ENCODE_BATCH = 8
+FULL_DIM = 768
 
 PRESETS: dict[str, dict] = {
     "baseline-256": {"dim": 256, "hidden": (64,), "epochs": 15, "patience": 3},
@@ -48,14 +54,6 @@ PRESETS: dict[str, dict] = {
     "epoch40-512": {"dim": 512, "hidden": (64,), "epochs": 40, "save_last": True},
     "epoch40-768": {"dim": 768, "hidden": (64,), "epochs": 40, "save_last": True},
 }
-
-
-def get_device() -> str:
-    if torch.cuda.is_available():
-        return "cuda"
-    if torch.backends.mps.is_available():
-        return "mps"
-    return "cpu"
 
 
 def make_head(dim: int, hidden: tuple[int, ...], n_labels: int) -> nn.Module:
@@ -75,57 +73,95 @@ def make_targets(rows: list[dict], n_labels: int) -> torch.Tensor:
     return targets
 
 
-def get_vectors(
-    splits: dict[str, list[dict]],
-    dim: int = 768,
-    prompt: str = DEFAULT_PROMPT,
-) -> dict[str, torch.Tensor]:
-    """Load cached 768d vectors (or encode if missing), then truncate to target dim."""
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    res = {}
-    missing = {}
+def cache_path(split: str, prompt: str) -> Path:
+    if prompt == DEFAULT_PROMPT:
+        return CACHE_DIR / f"{split}_768.pt"
+    suffix = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:8]
+    return CACHE_DIR / f"{split}_768_{suffix}.pt"
 
-    for split, rows in splits.items():
-        is_default = (prompt == DEFAULT_PROMPT)
-        cache_path = CACHE_DIR / (f"{split}_768.pt" if is_default else f"{split}_768_custom.pt")
 
-        if cache_path.exists():
-            data = torch.load(cache_path, map_location="cpu", weights_only=True)
-            res[split] = data["vectors"] if isinstance(data, dict) else data
-        else:
-            missing[split] = rows
-
-    if missing:
-        from sentence_transformers import SentenceTransformer
-
-        device = get_device()
-        print(f"Loading {MODEL_ID} on {device} to encode missing splits: {list(missing.keys())}")
-        encoder = SentenceTransformer(
-            MODEL_ID,
-            device=device,
-            config_kwargs={"vision_config": None, "audio_config": None},
-            model_kwargs={"dtype": torch.float32},
-        )
-        for split, rows in missing.items():
-            texts = [r["text"] for r in rows]
-            vecs = encoder.encode(
-                texts,
-                prompt=prompt,
-                batch_size=64,
-                truncate_dim=768,
-                normalize_embeddings=True,
-                convert_to_tensor=True,
-                show_progress_bar=True,
-            ).to("cpu")
-            cache_path = CACHE_DIR / (f"{split}_768.pt" if is_default else f"{split}_768_custom.pt")
-            torch.save({"vectors": vecs}, cache_path)
-            res[split] = vecs
-        del encoder
-
-    # Truncate and re-normalize if dim < 768 (Matryoshka representation)
+def cache_metadata(split: str, rows: list[dict], prompt: str) -> dict:
     return {
-        split: F.normalize(v[:, :dim], p=2, dim=1) if dim < 768 else v
-        for split, v in res.items()
+        "source_sha256": source_hash(f"{split}.tsv"),
+        "model_id": MODEL_ID,
+        "model_revision": MODEL_REVISION,
+        "prompt": prompt,
+        "dim": FULL_DIM,
+        "max_length": MAX_LENGTH,
+        "comment_ids": [row["id"] for row in rows],
+    }
+
+
+def load_encoder():
+    if "HF_HOME" not in os.environ and (ROOT / ".cache" / "huggingface").exists():
+        os.environ["HF_HOME"] = str(ROOT / ".cache" / "huggingface")
+    from transformers import AutoConfig, AutoModel, AutoTokenizer
+
+    config = AutoConfig.from_pretrained(
+        MODEL_ID, revision=MODEL_REVISION, vision_config=None, audio_config=None
+    )
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
+    encoder = AutoModel.from_pretrained(
+        MODEL_ID, revision=MODEL_REVISION, config=config, dtype=torch.float32
+    ).eval()
+    return tokenizer, encoder
+
+
+def embed(rows: list[dict], tokenizer, encoder, split: str, prompt: str) -> torch.Tensor:
+    vectors = []
+    started = time.monotonic()
+    for start in range(0, len(rows), ENCODE_BATCH):
+        batch = [prompt + row["text"] for row in rows[start : start + ENCODE_BATCH]]
+        tokens = tokenizer(batch, padding=True, truncation=True, max_length=MAX_LENGTH, return_tensors="pt")
+        with torch.inference_mode():
+            hidden = encoder(**tokens).last_hidden_state.float()
+            mask = tokens["attention_mask"].unsqueeze(-1)
+            pooled = (hidden * mask).sum(dim=1) / mask.sum(dim=1)
+            vectors.append(F.normalize(pooled, p=2, dim=1))
+        done = min(start + ENCODE_BATCH, len(rows))
+        if done == len(rows) or done % 2000 == 0:
+            print(f"{split}: embedded {done}/{len(rows)} in {time.monotonic() - started:.1f}s", flush=True)
+    result = torch.cat(vectors)
+    if result.shape != (len(rows), FULL_DIM) or not torch.isfinite(result).all():
+        raise ValueError(f"Invalid embeddings for {split}")
+    return result
+
+
+def get_vectors(
+    splits: dict[str, list[dict]], dim: int = FULL_DIM, prompt: str = DEFAULT_PROMPT
+) -> dict[str, torch.Tensor]:
+    """Reuse only vectors matching official source files and encoder settings."""
+    if dim not in (256, 512, FULL_DIM):
+        raise ValueError(f"Unsupported embedding dimension: {dim}")
+    vectors = {}
+    missing = {}
+    for split, rows in splits.items():
+        path = cache_path(split, prompt)
+        metadata = cache_metadata(split, rows, prompt)
+        if path.exists():
+            saved = torch.load(path, map_location="cpu", weights_only=True)
+            cached = saved.get("vectors") if isinstance(saved, dict) else None
+            if (
+                isinstance(saved, dict)
+                and saved.get("metadata") == metadata
+                and isinstance(cached, torch.Tensor)
+                and cached.shape == (len(rows), FULL_DIM)
+                and cached.dtype == torch.float32
+                and torch.isfinite(cached).all()
+            ):
+                vectors[split] = cached
+                continue
+        missing[split] = (rows, path, metadata)
+    if missing:
+        tokenizer, encoder = load_encoder()
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        for split, (rows, path, metadata) in missing.items():
+            vectors[split] = embed(rows, tokenizer, encoder, split, prompt)
+            torch.save({"metadata": metadata, "vectors": vectors[split]}, path)
+        del encoder
+    return {
+        split: F.normalize(vector[:, :dim], p=2, dim=1) if dim < FULL_DIM else vector
+        for split, vector in vectors.items()
     }
 
 
@@ -220,6 +256,11 @@ def run_train(args: argparse.Namespace) -> None:
         "labels": labels,
         "selected_epoch": selected_epoch,
         "prompt": args.prompt,
+        "model_revision": MODEL_REVISION,
+        "training_source_sha256": {
+            "train": source_hash("train.tsv"),
+            "dev": source_hash("dev.tsv"),
+        },
     }
     torch.save(payload, ckpt_path)
     print(f"\nSaved checkpoint to {ckpt_path} (selected epoch {selected_epoch})")
@@ -250,6 +291,11 @@ def run_evaluate(args: argparse.Namespace) -> None:
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    if ckpt.get("model_revision", MODEL_REVISION) != MODEL_REVISION:
+        raise ValueError(f"Checkpoint model revision differs from the encoder: {ckpt_path}")
+    for split, expected in ckpt.get("training_source_sha256", {}).items():
+        if source_hash(f"{split}.tsv") != expected:
+            raise ValueError(f"Checkpoint training source changed: {split}.tsv")
     labels = ckpt["labels"]
     dim = ckpt["dim"]
     arch = ckpt["architecture"]
@@ -262,7 +308,9 @@ def run_evaluate(args: argparse.Namespace) -> None:
     head = make_head(dim, hidden, len(labels))
     head.load_state_dict(ckpt["state_dict"])
 
-    _, splits = load_splits("dev", "test")
+    source_labels, splits = load_splits("dev", "test")
+    if labels != source_labels:
+        raise ValueError(f"Checkpoint labels differ from the current GoEmotions source: {ckpt_path}")
     vectors = get_vectors(splits, dim=dim, prompt=prompt)
     groups = ekman_groups(labels)
 

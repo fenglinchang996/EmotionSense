@@ -10,9 +10,11 @@ from pathlib import Path
 
 from taxonomy.encoding import check_mapping, map_labels, multi_hot
 
+from .merge import FULL_PATH
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 TASK_DIR = Path(__file__).resolve().parent
-ANNOTATIONS = TASK_DIR / "dataset.jsonl"
+ANNOTATIONS = FULL_PATH
 TAXONOMY = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
 FAMILY_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
 GO_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
@@ -32,7 +34,7 @@ def read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
-def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
+def check_labels(rows: list[dict], taxonomy: list[dict], path: Path = ANNOTATIONS) -> None:
     """Check that every annotation uses valid taxonomy labels."""
     label_id_set = {item["id"] for item in taxonomy}
     for item in taxonomy:
@@ -41,7 +43,7 @@ def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
     exclusive_ids = {item["id"] for item in taxonomy if item.get("exclusive", False)}
     for row_number, row in enumerate(rows, 1):
         labels = row["labels"]
-        location = f"{ANNOTATIONS}:{row_number}"
+        location = f"{path}:{row_number}"
         if not isinstance(labels, list) or not labels:
             raise ValueError(f"{location}: labels must be a nonempty list")
         if any(not isinstance(label, str) for label in labels):
@@ -64,7 +66,7 @@ def check_labels(rows: list[dict], taxonomy: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Inspect fine annotations with a selected mapping.")
-    parser.add_argument("--dataset", type=Path, default=ANNOTATIONS, help="Annotations JSONL to inspect (default: tasks/short_text/dataset.jsonl)")
+    parser.add_argument("--dataset", type=Path, default=ANNOTATIONS, help="Annotations JSONL to inspect (default: annotations/short-text.full.jsonl)")
     parser.add_argument("--mapping", choices=("family", "go"), default="family")
     args = parser.parse_args()
     mapping_path = FAMILY_MAPPING if args.mapping == "family" else GO_MAPPING
@@ -78,7 +80,7 @@ def main() -> None:
     source_to_target = check_mapping(
         mapping, label_ids, TAXONOMY_VERSION, args.mapping, "v1", mapping_path
     )
-    check_labels(rows, taxonomy)
+    check_labels(rows, taxonomy, args.dataset)
     if args.mapping == "go":
         go_ids = [item["id"] for item in read_jsonl(GO_TAXONOMY)]
         if mapping["target_labels"] != go_ids:

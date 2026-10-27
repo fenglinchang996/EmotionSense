@@ -49,6 +49,6 @@ description: Onboard, prepare, or adapt a dataset for downstream emotion classif
 
 語料產出完成後，引導使用者進入對應的 `tasks/<task>/` 管道：
 
-1. 標註／映射：產生 `tasks/<task>/annotations/<dataset>.jsonl`。
+1. 標註／映射：短文本產生 `tasks/short_text/annotations/short-text.<dataset>.jsonl`；其他任務依各自的格式規範。
 2. 合併與檢驗：`uv run python -m tasks.<task>.merge` 與 `inspect`。
 3. 切分與訓練：`uv run python -m tasks.<task>.split` 與 `train`。

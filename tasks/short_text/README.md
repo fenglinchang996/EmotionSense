@@ -12,13 +12,19 @@
 ```text
 tasks/short_text/
 ├── README.md               # 任務說明、標註格式與操作指令（本檔）
-├── annotations/<dataset>.jsonl # 各資料集的標註結果
-├── dataset.jsonl           # 合併後的總標註檔（供切分與訓練使用）
+├── annotations/
+│   ├── short-text.<dataset>.jsonl # 各來源的標註結果
+│   ├── short-text.full.jsonl      # 合併後的完整標註
+│   └── splits/
+│       ├── short-text.train.jsonl # 固定的訓練集
+│       ├── short-text.dev.jsonl   # 固定的驗證集
+│       └── short-text.test.jsonl  # 固定的測試集
 ├── annotate_ollama.py      # Ollama 批次標註工具
-├── merge.py                # 合併各來源標註至 dataset.jsonl
+├── merge.py                # 合併各來源標註至 short-text.full.jsonl
 ├── inspect.py              # 檢查標註格式、標籤統計與分類映射覆蓋率
 ├── split.py                # 切分 train / dev / test
-└── train.py                # 訓練多標籤分類模型
+├── train.py                # 訓練多標籤分類模型
+└── predict.py              # 互動與單句推論 CLI
 ```
 
 ## 短文本標註格式
@@ -34,7 +40,7 @@ tasks/short_text/
 }
 ```
 
-### 2. 標註輸出格式（寫入 `tasks/short_text/annotations/<dataset>.jsonl`）
+### 2. 標註輸出格式（寫入 `tasks/short_text/annotations/short-text.<dataset>.jsonl`）
 
 ```json
 {
@@ -67,19 +73,24 @@ tasks/short_text/
 # 1. 使用 Ollama 批次標註指定資料集
 uv run python -m tasks.short_text.annotate_ollama \
   data/sources/<dataset>/prepared/short-text.jsonl \
-  tasks/short_text/annotations/<dataset>.jsonl \
   --model <model-name>
 
-# 2. 合併各來源標註至 dataset.jsonl
+# 2. 合併各來源標註至 annotations/short-text.full.jsonl
 uv run python -m tasks.short_text.merge
 
 # 3. 檢查標註格式、標籤統計與映射覆蓋率
 uv run python -m tasks.short_text.inspect --mapping family
 uv run python -m tasks.short_text.inspect --mapping go
 
-# 4. 產生穩定的 train / dev / test 切分統計
+# 4. 驗證並產生固定的 train / dev / test 檔案
 uv run python -m tasks.short_text.split
 
 # 5. 訓練多標籤分類模型
-uv run python -m tasks.short_text.train
+uv run python -m tasks.short_text.train --mapping family
+
+# 6. 單句或互動式情緒預測
+uv run python -m tasks.short_text.predict --text "這部電影很好看！" --mapping family
+uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 ```
+
+`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類頭；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。

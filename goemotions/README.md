@@ -57,8 +57,8 @@ Macro-F1 是逐類 F1 的平均，不能由表中的 Macro-Precision 與 Macro-R
 ## 使用
 
 ```bash
-uv run python -m goemotions train --run baseline-768
-uv run python -m goemotions evaluate --run baseline-768
+uv run python -m goemotions train --preset baseline-768
+uv run python -m goemotions evaluate --preset baseline-768
 ```
 
 可用名稱：`baseline-256`、`baseline-512`、`baseline-768`、`emotion-prompt-768`、`deep-768`、`epoch40-512`、`epoch40-768`。目前保留前三個基準、前綴對照及 `deep-768` 的權重；兩個第 40 輪實驗只保留上表數字，重新評估前須先重新訓練。兩種前綴的 768 維嵌入快取分開保存，較低維由基準前綴的 768 維向量截取並重新正規化取得。原始資料位於 `data/sources/goemotions/raw/`，方法與資料限制見 [METHODS.md](METHODS.md)。

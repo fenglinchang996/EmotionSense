@@ -1,13 +1,14 @@
-"""Annotate prepared short-text JSONL with Ollama into an explicit candidate file."""
+"""Annotate prepared short-text JSONL with Ollama into a source-named file."""
 
 import argparse
 import json
+import re
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-from .merge import validate
+from .merge import ANNOTATIONS_DIR, validate
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
 DEFAULT_TAXONOMY = Path(__file__).resolve().parent.parent.parent / "taxonomy" / "taxonomy-fine.jsonl"
@@ -145,7 +146,7 @@ def annotate_batch(batch: list[dict], prompt: str, allowed: set[str], exclusive:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Prepared source-only JSONL")
-    parser.add_argument("output", type=Path, help="Target annotations JSONL (e.g. tasks/short_text/annotations/<dataset>.jsonl)")
+    parser.add_argument("output", nargs="?", type=Path, help="Target JSONL; defaults to annotations/short-text.<dataset>.jsonl")
     parser.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
     parser.add_argument("--taxonomy-version", default="fine")
     parser.add_argument("--model", required=True, help="Ollama model name for this annotation run")
@@ -157,6 +158,13 @@ def main() -> None:
         parser.error("batch-size and limit must be positive")
 
     rows = read_prepared(args.input)
+    dataset = rows[0]["source"]["dataset"]
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", dataset) or dataset in {"full", "train", "dev", "test"}:
+        parser.error(f"Invalid dataset name for annotation filename: {dataset}")
+    expected_name = f"short-text.{dataset}.jsonl"
+    output = args.output or ANNOTATIONS_DIR / expected_name
+    if output.parent.resolve() == ANNOTATIONS_DIR.resolve() and output.name != expected_name:
+        parser.error(f"Annotations in {ANNOTATIONS_DIR} must be named {expected_name}")
     by_key = {(row["source"]["dataset"], row["source"]["record_id"]): row for row in rows}
     descriptions, allowed, exclusive = taxonomy_descriptions(args.taxonomy)
     prompt = DEFAULT_PROMPT.replace("{taxonomy}", descriptions)
@@ -166,11 +174,11 @@ def main() -> None:
         "reasoning": f"think={str(args.think).lower()}",
     }
     done = set()
-    if args.output.exists():
-        with args.output.open(encoding="utf-8") as stream:
+    if output.exists():
+        with output.open(encoding="utf-8") as stream:
             for line_number, line in enumerate(stream, 1):
                 record = json.loads(line)
-                location = f"{args.output}:{line_number}"
+                location = f"{output}:{line_number}"
                 key = (record["source"]["dataset"], record["source"]["record_id"])
                 validate(record, key[0], location)
                 if set(record["labels"]) - allowed or (len(record["labels"]) > 1 and set(record["labels"]) & exclusive):
@@ -184,12 +192,12 @@ def main() -> None:
     if not pending:
         print(f"No pending records; {len(done)} already annotated")
         return
-    args.output.parent.mkdir(parents=True, exist_ok=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     for start in range(0, len(pending), args.batch_size):
         batch = pending[start : start + args.batch_size]
         began = time.monotonic()
         annotations = annotate_batch(batch, prompt, allowed, exclusive, args.model, args.think, args.taxonomy_version, labeler)
-        with args.output.open("a", encoding="utf-8") as stream:
+        with output.open("a", encoding="utf-8") as stream:
             for record in annotations:
                 stream.write(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"Annotated {len(done) + start + len(batch)}/{len(done) + len(pending)} ({time.monotonic() - began:.1f}s)", flush=True)

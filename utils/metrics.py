@@ -1,4 +1,4 @@
-"""Classification metrics for multi-label emotion evaluation."""
+"""Multi-label classification metrics for emotion evaluation."""
 
 import torch
 

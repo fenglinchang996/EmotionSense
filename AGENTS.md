@@ -10,6 +10,7 @@
   - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見 `taxonomy/taxonomy-map.md`）。
   - `data/`：語料收集、下載與清洗（見 `data/README.md`；原始資料存於各來源 `raw/`，不提交 Git）。
   - `tasks/`：各任務（如 `tasks/short_text/`）之情緒標註、合併、檢查、切分與訓練（見 `tasks/short_text/README.md`）。
+  - `utils/`：跨任務通用工具（運算裝置偵測、多標籤分類指標計算等）。
 - 資料與任務管道原則：
   - **嚴格遵守分層管線**：資料整理標註一律遵守 `raw/ -> [structured/] -> prepare.py -> prepared/ -> tasks/`，禁止跳過管線硬寫或手造資料。
   - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認方案（清洗規則、`record_id`、標籤策略）後才執行。
