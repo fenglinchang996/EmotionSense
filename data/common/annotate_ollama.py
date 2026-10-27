@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import re
 import time
 import urllib.error
 import urllib.request
@@ -11,7 +10,18 @@ from pathlib import Path
 from .merge_annotations import validate
 
 OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-DEFAULT_INSTRUCTIONS = Path(__file__).resolve().parent.parent / "annotation-instructions" / "short-text-ollama-v1.txt"
+DEFAULT_TAXONOMY = Path(__file__).resolve().parent.parent.parent / "taxonomy" / "taxonomy-fine.jsonl"
+DEFAULT_PROMPT = """你是短文本情緒標註員。每筆輸入是獨立的一筆原文，整筆判斷，不自行拆句。
+- 只標當前說話者或敘述者在文字中表達的情緒或輔助線索；不把被描述人物的感受、讀者的感受或事件本身的好壞算成說話者的情緒。
+- 只選有原文線索支持的標籤；多個標籤各須有獨立線索，不因選了具體細類（如 amusement、excitement、romance）就自動補選同家族較寬的標籤（如 joy、love）。不要補造背景或動機。
+- 無情緒線索的公文或客服套語（如「感謝您的來信」、「期待您的再次光臨」、「很遺憾通知您」）不自動選 gratitude、hope 或 regret；對他人的幫助、分享或善意道謝則可選 gratitude。
+- 中文常見複合感受依原文線索拆解：「期待」視線索選 hope、desire 或 excitement（偏擔憂選 anxiety）；「無奈」選 helplessness，可並列 sadness、disappointment 或 annoyance；「委屈」選 sadness，可並列 anger、annoyance 或 helplessness；「心疼／不捨」選 compassion、caring 或 love，可並列 sadness；「心酸／鼻酸」選 sadness，可並列 gratitude 或 nostalgia。
+- 資訊足夠而無明顯情緒或輔助線索時用 neutral；文字截斷或關鍵語境缺失（含缺乏前後文而無法判斷是字面情緒或反諷）時用 unknown，兩者均單獨使用。
+
+逐筆輸出 record_id、labels、evidence；labels 是非空的標籤 ID 陣列。evidence 用繁體中文直接指出各個已選標籤對應的原文片段與原因（或判為 neutral／unknown 的原因），不寫未選標籤的排除過程或背景推測。只回傳一個含 items 陣列的 JSON 物件，不使用 Markdown。
+
+可用標籤：
+{taxonomy}"""
 
 
 def read_prepared(path: Path) -> list[dict]:
@@ -136,9 +146,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Prepared source-only JSONL")
     parser.add_argument("output", type=Path, help="Separate candidate JSONL; never the canonical short-text.jsonl")
-    parser.add_argument("--taxonomy", required=True, type=Path)
-    parser.add_argument("--taxonomy-version", required=True)
-    parser.add_argument("--prompt-file", type=Path, help="Versioned full prompt or template; defaults to short-text-ollama-v1")
+    parser.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
+    parser.add_argument("--taxonomy-version", default="fine")
     parser.add_argument("--model", required=True, help="Ollama model name for this annotation run")
     parser.add_argument("--think", action="store_true", help="Enable Ollama think mode; default off")
     parser.add_argument("--batch-size", type=int, default=20)
@@ -152,20 +161,11 @@ def main() -> None:
     rows = read_prepared(args.input)
     by_key = {(row["source"]["dataset"], row["source"]["record_id"]): row for row in rows}
     descriptions, allowed, exclusive = taxonomy_descriptions(args.taxonomy)
-    instruction_file = args.prompt_file or DEFAULT_INSTRUCTIONS
-    instruction_version = instruction_file.stem
-    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9][0-9]*", instruction_version):
-        parser.error("prompt file name must end in a readable version such as short-text-ollama-v1.txt")
-    template = instruction_file.read_text(encoding="utf-8")
-    if not template.strip() or template.count("{taxonomy}") > 1:
-        parser.error("prompt file must be nonempty and contain at most one {taxonomy} placeholder")
-    prompt = template.replace("{taxonomy}", descriptions)
+    prompt = DEFAULT_PROMPT.replace("{taxonomy}", descriptions)
     labeler = {
         "kind": "llm",
-        "tool": "ollama",
         "model": args.model,
         "reasoning": f"think={str(args.think).lower()}",
-        "instruction_version": instruction_version,
     }
     done = set()
     if args.output.exists():

@@ -1,14 +1,34 @@
 ---
 name: short-text-labeling
-description: Label or review prepared short-text records with a user-confirmed instruction version, taxonomy, and file list. Use for direct Codex annotation or review; not for source extraction or model training.
+description: Label or review prepared short-text records using the project taxonomy and annotation format. Use for direct LLM annotation or review of short-text datasets.
 ---
 
 # 短文本情緒標註
 
-本 SKILL.md 在技能啟用時載入；以下確認適用於後續主動讀取的任務檔案。每次開始新的標註或複核任務，先依使用者請求選出資料集、`taxonomy_version`、適用的 `data/annotation-instructions/short-text-codex-vN.md`，以及預計讀取的全部任務檔案。向使用者列出每個檔案的路徑與用途，並確認預計寫入的位置；等待使用者明確確認後，才讀取這些檔案或開始標註。即使版本能從上下文推定，仍須確認。若資料集、版本、檔案或輸出位置不明確，先提出具體選項；不得以沉默當作確認。同一任務分批續作可沿用已確認清單；需要讀取清單外檔案或改用其他版本時，先再次確認。
+本技能用於對 `data/sources/<dataset>/prepared/short-text.jsonl` 進行短文本情緒標註或複核。
 
-確認後讀取所選[版本化判讀規則](../../../data/annotation-instructions/)、[短文本格式](../../../data/short-text-annotation-format.md)、對應版本的 taxonomy JSONL，以及 `data/sources/<dataset>/prepared/short-text.jsonl`；其他來源說明或分類文件只有列入已確認清單才讀取。`taxonomy/taxonomy.jsonl` 是工作檔，不得自行視為已定稿版本。若確認後發現檔案不存在、版本互相矛盾或輸入不符格式，先說明差異並請使用者決定，不自行換檔或版本。
+## 執行流程
 
-依已確認的判讀規則標註，按格式文件輸出。`labeler.instruction_version` 填實際使用的指引檔名（不含副檔名），不得固定填 `short-text-codex-v1`。完成後檢查原文、來源、標籤與筆數；不得覆蓋其他候選檔或人類已確認的標籤。
+1. **讀取基準檔案**：直接讀取分類定義（預設為 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)）與格式規範（[`data/short-text-annotation-format.md`](../../../data/short-text-annotation-format.md)）。`taxonomy/taxonomy.jsonl` 為編修用工作檔，正式標註一律使用帶版本名稱的定稿檔（如 `taxonomy-fine.jsonl`）。
+2. **確認任務範圍**：開始寫入前，與使用者確認：
+   - 目標資料集與筆數範圍（例如全部或指定區間）
+   - 使用的 `taxonomy_version`（預設為 `fine`）
+   - 輸出檔案路徑（預設為 `data/sources/<dataset>/annotations/short-text.jsonl` 或指定的候選檔，不覆蓋已人工確認 `verified: true` 的紀錄）
+3. **標註與驗證**：逐筆判讀並輸出符合格式的 JSONL，完成後檢查筆數、原文與來源 ID 是否與 `prepared/short-text.jsonl` 完全一致，且所有標籤皆符合分類定義與 `exclusive` 規則。
 
-若判讀規則改變，新增版本檔，不改寫已使用的舊版。
+## 判讀規則
+
+- **確認表達者**：只標註當前說話者或敘述者在文字中表達的感受與輔助線索。被描述人物的感受、讀者的感受、事件本身好壞或來源原有標籤，都不直接當成說話者的情緒。引述與對白須先釐清表達者。
+- **依原文線索選標，不自動補選廣義標籤**：每筆原文以整筆為單位判斷，不拆句，也不補造背景或動機。可複選多個有獨立線索支持的標籤；但選了具體細類（如 `amusement`、`excitement`、`romance`）時，除非另有獨立線索，否則不自動連帶補選同家族較寬的標籤（如 `joy`、`love`）。
+- **排除純形式與客服套語**：無情緒線索的公文或客套結尾（如「感謝您的來信」、「期待您的再次光臨」、「很遺憾通知您」）不自動選 `gratitude`、`hope` 或 `regret`；對他人的幫助、分享或善意表達謝意則可選 `gratitude`。
+- **中文常見複合感受拆解**：
+  - **期待**：表達期盼、渴望或雀躍時，依線索選 `hope`、`desire` 或 `excitement`；偏擔憂則選 `anxiety`。
+  - **無奈**：覺得無力改變處境選 `helplessness`；若帶難過、期待落空或不耐，可並列 `sadness`、`disappointment` 或 `annoyance`。
+  - **委屈**：因受不公對待或誤解而難過，選 `sadness`，並視語境並列 `anger`、`annoyance` 或 `helplessness`。
+  - **心疼、不捨**：對他人受苦或離別的體恤與牽掛，選 `compassion`、`caring` 或 `love`，同時難過可並列 `sadness`。
+  - **心酸、鼻酸**：偏內心悲傷或被觸動選 `sadness`；涉及感激或回想往事可並列 `gratitude` 或 `nostalgia`。
+- **區分 `neutral` 與 `unknown`**：
+  - `neutral`：資訊足夠，但當前說話者未表達分類中的情緒或輔助線索（如完整的客觀敘述）。
+  - `unknown`：文字截斷或關鍵語境缺失（含缺乏前後文而無法判斷是字面情緒或反諷），以致無法判斷。不因句子短就自動選 `unknown`。
+  - `neutral` 與 `unknown` 均為 `exclusive: true`，必須單獨使用。
+- **提供 `evidence`**：直接指出各個已選標籤對應的原文片段與原因（或判為 `neutral`／`unknown` 的原因），不寫未選標籤的排除過程或背景推測。

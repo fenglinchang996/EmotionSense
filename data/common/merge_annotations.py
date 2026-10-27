@@ -36,13 +36,13 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
     if not isinstance(record["verified"], bool):
         raise ValueError(f"{location}: verified must be a boolean")
     labeler = record["labeler"]
-    if not isinstance(labeler, dict) or set(labeler) != {"kind", "tool", "model", "reasoning", "instruction_version"}:
-        raise ValueError(f"{location}: labeler needs kind, tool, model, reasoning and instruction_version")
+    if not isinstance(labeler, dict) or set(labeler) != {"kind", "model", "reasoning"}:
+        raise ValueError(f"{location}: labeler needs kind, model, and reasoning")
     if labeler["kind"] not in {"llm", "human"}:
         raise ValueError(f"{location}: labeler.kind must be llm or human")
-    if labeler["kind"] == "llm" and (not isinstance(labeler["tool"], str) or not labeler["tool"].strip()):
-        raise ValueError(f"{location}: LLM labeler.tool must be nonempty")
-    for field in ("tool", "model", "reasoning", "instruction_version"):
+    if labeler["kind"] == "llm" and (not isinstance(labeler["model"], str) or not labeler["model"].strip()):
+        raise ValueError(f"{location}: LLM labeler.model must be nonempty")
+    for field in ("model", "reasoning"):
         value = labeler[field]
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise ValueError(f"{location}: labeler.{field} must be a nonempty string or null")
