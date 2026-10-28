@@ -14,7 +14,7 @@ FIELDS = ("formats", "genres", "topics")
 VALID = {
     "formats": {f"F{i:02d}" for i in range(1, 10)},
     "genres": {f"G{i:02d}" for i in range(1, 8)},
-    "topics": {f"T{i:02d}" for i in range(1, 13)},
+    "topics": {f"T{i:02d}" for i in range(1, 15)},
 }
 
 
