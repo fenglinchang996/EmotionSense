@@ -13,7 +13,7 @@
   - `utils/`：跨任務通用工具（運算裝置偵測、多標籤分類指標計算等）。
 - 資料與任務管道原則：
   - **嚴格遵守分層管線**：資料整理標註一律遵守 `raw/ -> [structured/] -> prepare.py -> prepared/ -> tasks/`，禁止跳過管線硬寫或手造資料。
-  - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認方案（清洗規則、`record_id`、[F／G／T 分類](data/text-collection-scope.md)的規則、判定方式與具體模型、無法判定時的處理、下游情緒標籤策略）後才執行。
+  - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認方案（清洗規則、`record_id`、[F／G／T 分類](data/text-collection-scope.md)的規則、判定方式與具體模型、無法判定時的處理）後才執行。
   - **多任務統一入口**：若來源支援多種任務，統一由該來源的 `prepare.py` 透過 `--task` 參數區分，輸出至對應的 `prepared/<task>.jsonl`。
 
 ## 文件與溝通原則
