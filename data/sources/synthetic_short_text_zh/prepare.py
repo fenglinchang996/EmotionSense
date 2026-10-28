@@ -1,28 +1,18 @@
-"""Join synthetic short-text candidates with saved F/G/T decisions."""
+"""Prepare extracted synthetic short texts."""
 
 import json
 
-from data.common.scope_decisions import read_decisions
-
-from .classify_scope import expected_scope
 from .extract import SOURCE, load_candidates
 
 OUTPUT = SOURCE / "prepared" / "short-text.jsonl"
-DECISIONS = SOURCE / "scope-decisions" / "short-text.jsonl"
 
 
 def main() -> None:
     candidates = load_candidates()
-    decisions = read_decisions(DECISIONS, candidates, complete=True)
-    for candidate in candidates:
-        record_id = candidate["source"]["record_id"]
-        if decisions[record_id]["scope"] != expected_scope(candidate):
-            raise ValueError(f"Saved scope differs from blueprint for {record_id}")
     rows = [
         {
             "text": candidate["text"],
             "source": candidate["source"],
-            "scope": decisions[candidate["source"]["record_id"]]["scope"],
         }
         for candidate in candidates
     ]

@@ -1,23 +1,16 @@
-"""Join extracted Chinese EmoBank candidates with saved F/G/T decisions."""
+"""Prepare extracted Chinese EmoBank short texts."""
 
 import json
-
-from data.common.scope_decisions import read_decisions
 
 from .extract import SOURCE, load_candidates
 
 OUTPUT = SOURCE / "prepared" / "short-text.jsonl"
-DECISIONS = SOURCE / "scope-decisions" / "short-text.jsonl"
-
-
 def main() -> None:
     candidates = load_candidates()
-    decisions = read_decisions(DECISIONS, candidates, complete=True)
     rows = [
         {
             "text": candidate["text"],
             "source": candidate["source"],
-            "scope": decisions[candidate["source"]["record_id"]]["scope"],
         }
         for candidate in candidates
     ]

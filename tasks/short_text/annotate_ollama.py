@@ -35,23 +35,15 @@ def read_prepared(path: Path) -> list[dict]:
             location = f"{path}:{line_number}"
             if (
                 not isinstance(row, dict)
-                or not {"text", "source", "scope"} <= set(row)
-                or set(row) - {"text", "source", "scope", "source_split"}
+                or not {"text", "source"} <= set(row)
+                or set(row) - {"text", "source", "source_split"}
             ):
-                raise ValueError(f"{location}: expected text, source, and scope, with optional source_split")
+                raise ValueError(f"{location}: expected text and source, with optional source_split")
             if "source_split" in row and (
                 not isinstance(row["source_split"], str)
                 or row["source_split"] not in {"train", "dev", "test"}
             ):
                 raise ValueError(f"{location}: source_split must be train, dev, or test")
-            scope = row["scope"]
-            if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics", "classified_by"}:
-                raise ValueError(f"{location}: invalid scope fields")
-            for field in ("formats", "genres", "topics"):
-                if not isinstance(scope[field], list):
-                    raise ValueError(f"{location}: scope.{field} must be a list")
-            if not isinstance(scope["classified_by"], dict) or set(scope["classified_by"]) != {"formats", "genres", "topics"}:
-                raise ValueError(f"{location}: invalid scope.classified_by")
             source = row["source"]
             if not isinstance(row["text"], str) or not row["text"].strip():
                 raise ValueError(f"{location}: text must be nonempty")
@@ -206,7 +198,6 @@ def main() -> None:
                     key in done
                     or key not in by_key
                     or record["text"] != by_key[key]["text"]
-                    or record.get("scope") != by_key[key].get("scope")
                     or record.get("source_split") != by_key[key].get("source_split")
                     or record.get("labeler") != labeler
                     or record.get("taxonomy_version") != args.taxonomy_version

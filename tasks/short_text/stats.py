@@ -1,4 +1,4 @@
-"""Report label and scope statistics for annotation files.
+"""Report label statistics for annotation files.
 
 Run from the project root:
     uv run python -m tasks.short_text.stats short-text.full.jsonl
@@ -14,9 +14,6 @@ from taxonomy.encoding import map_labels
 
 from .inspect import TAXONOMY, check_labels, load_mapping, read_jsonl
 from .merge import ANNOTATIONS_DIR, validate
-
-SCOPE_AXES = ("formats", "genres", "topics")
-
 
 def annotation_path(filename: str) -> Path:
     if not re.fullmatch(r"short-text\.[A-Za-z0-9_-]+\.jsonl", filename):
@@ -59,13 +56,6 @@ def summarize(rows: list[dict], source_to_target: dict[str, str]) -> dict:
             for label in map_labels(row["labels"], source_to_target)
         ),
     }
-    for axis in SCOPE_AXES:
-        values = Counter(value for row in rows for value in set(row["scope"][axis]))
-        values["(empty)"] = sum(not row["scope"][axis] for row in rows)
-        counts[f"scope.{axis}"] = values
-        counts[f"scope.{axis}.classified_by"] = Counter(
-            row["scope"]["classified_by"][axis] or "(none)" for row in rows
-        )
     return {"rows": len(rows), "mappable": len(mappable), "counts": counts}
 
 
@@ -139,13 +129,6 @@ def main() -> None:
         mapped=True,
         values=mapping["target_labels"],
     )
-    for axis in SCOPE_AXES:
-        print_counts(f"Scope {axis} (% of file rows)", f"scope.{axis}", reports)
-        print_counts(
-            f"Scope {axis} classified by (% of file rows)",
-            f"scope.{axis}.classified_by",
-            reports,
-        )
 
 
 if __name__ == "__main__":

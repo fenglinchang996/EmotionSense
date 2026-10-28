@@ -29,10 +29,11 @@ CVAS 可見短片段和缺少標點的文本；對 CVAS、CVAT 都以原始資�
 
 ```bash
 uv run python -m data.sources.chinese_emobank.extract
-uv run python -m data.sources.chinese_emobank.classify_scope --model gemma4:31b:cloud
 uv run python -m data.sources.chinese_emobank.prepare
 ```
 
-`extract.py` 從 raw 產生 `candidates/short-text.jsonl`，保留原文、穩定 Id、原始單位與 CVAT `Category`。CVAT 使用完整可解碼的 `all` 記錄，缺漏 Id 由五個編號檔補齊。`classify_scope.py` 只讀 candidates，將每筆的完整輸入、分類結果、提示詞版本與模型名稱依 Id 寫入 `scope-decisions/short-text.jsonl`。已保存且輸入相同的 Id 不重判；文字或來源線索變動會停止並要求檢查。此決策檔包含原文，受 Git 忽略，跨環境重跑前須備份。`prepare.py` 合併並驗證兩份檔案，不呼叫模型。`prepared/short-text.jsonl` 含原文、來源與 `scope`（CVAS 2,583 筆、CVAT 2,969 筆，共 5,552 筆）。
+`extract.py` 從 raw 產生 `candidates/short-text.jsonl`，保留原文與穩定 Id。CVAT 使用完整可解碼的 `all` 記錄，缺漏 Id 由五個編號檔補齊。`prepare.py` 只讀 candidates，不呼叫模型。`prepared/short-text.jsonl` 含原文與來源（CVAS 2,583 筆、CVAT 2,969 筆，共 5,552 筆）。
 
-分類依據是[收集範圍](../../text-collection-scope.md)與 [`classify_scope.py`](classify_scope.py) 的 v2 提示詞。CVAS 原始資料列稱為句子，但仍需判斷是否為未完片段。CVAT 的 `Category` 只提供來源線索，不直接決定每筆的 F／G／T。兩組資料都不因缺乏原篇資訊就推定為摘錄。當模型同時給 F01、F09 時，程式移除沒有來源依據的 F09，並將 F 軸的 `classified_by` 記為 `rule`。單獨標 F09 的片段不受這條規則影響。其餘 F 邊界與 G／T 交由使用者確認的 Ollama `gemma4:31b:cloud` 判斷，原文會送至 Ollama 雲端。無足夠依據的軸保留空陣列及 `null`，不強行填碼。分類程式分批限制輸入長度、驗證回覆並統計各軸結果。原始正負向與喚醒度分數不直接映射為情緒標籤。
+若要獨立評估 F／G／T 分布，先與使用者確認模型，再執行 `uv run python -m data.sources.chinese_emobank.classify_scope --model <model>`。結果依 Id 寫入 `scope/short-text-scope.<model>.jsonl`（模型名稱中的冒號轉為連字號），逐筆不記模型名稱，也不進入 prepared 或後續標註。已保存且輸入相同的 Id 不重判；文字或來源線索變動會停止並要求檢查。此檔包含原文，受 Git 忽略，跨環境重跑前須備份。
+
+分類依據是[收集範圍](../../text-collection-scope.md)與 [`classify_scope.py`](classify_scope.py) 的提示詞。CVAT 的 `Category` 只提供來源線索，不直接決定每筆的 F／G／T。分類程式分批限制輸入長度、驗證回覆並統計各軸結果。原始正負向與喚醒度分數不直接映射為情緒標籤。

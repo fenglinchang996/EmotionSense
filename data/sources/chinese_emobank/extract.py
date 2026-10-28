@@ -1,4 +1,4 @@
-"""Extract Chinese EmoBank text and scope evidence into short-text candidates."""
+"""Extract Chinese EmoBank short-text candidates."""
 
 import csv
 import json
@@ -10,14 +10,14 @@ RAW = SOURCE / "raw"
 OUTPUT = SOURCE / "candidates" / "short-text.jsonl"
 
 
-def source_rows() -> list[dict]:
+def source_rows(*, include_scope_input: bool = False) -> list[dict]:
     rows = []
     with (RAW / "CVAS_SD" / "CVAS_all.csv").open(encoding="utf-8-sig", newline="") as stream:
         for number, row in enumerate(csv.DictReader(stream, delimiter="\t"), 1):
             rows.append({
                 "text": row["Text"],
                 "source": {"dataset": "chinese_emobank", "record_id": f"CVAS-{number:04d}"},
-                "scope_input": {"source_unit": "CVAS sentence dataset", "category": None},
+                **({"scope_input": {"source_unit": "CVAS sentence dataset", "category": None}} if include_scope_input else {}),
             })
 
     cvat = {}
@@ -38,9 +38,9 @@ def source_rows() -> list[dict]:
                     continue
                 key = int(number)
                 category = (row.get("Category") or "").strip().lower()
-                if not category:
+                if include_scope_input and not category:
                     raise ValueError(f"CVAT category missing for No. {key}")
-                if key in cvat and cvat[key] != (value, category):
+                if key in cvat and (cvat[key][0] != value or (include_scope_input and cvat[key][1] != category)):
                     raise ValueError(f"CVAT text or category differs for No. {key}")
                 cvat.setdefault(key, (value, category))
     if set(cvat) != set(range(2969)):
@@ -50,24 +50,24 @@ def source_rows() -> list[dict]:
         rows.append({
             "text": text,
             "source": {"dataset": "chinese_emobank", "record_id": f"CVAT-{number:04d}"},
-            "scope_input": {"source_unit": "CVAT text dataset", "category": category},
+            **({"scope_input": {"source_unit": "CVAT text dataset", "category": category}} if include_scope_input else {}),
         })
-    validate_candidates(rows)
+    validate_candidates(rows, include_scope_input=include_scope_input)
     return rows
 
 
-def validate_candidates(rows: list[dict]) -> None:
+def validate_candidates(rows: list[dict], *, include_scope_input: bool = False) -> None:
     if not rows:
         raise ValueError("No Chinese EmoBank candidates")
     ids = set()
     texts = set()
     for number, row in enumerate(rows, 1):
         location = f"candidate {number}"
-        if not isinstance(row, dict) or set(row) != {"text", "source", "scope_input"}:
+        expected = {"text", "source", "scope_input"} if include_scope_input else {"text", "source"}
+        if not isinstance(row, dict) or set(row) != expected:
             raise ValueError(f"{location}: invalid candidate fields")
         text = row["text"]
         source = row["source"]
-        evidence = row["scope_input"]
         if not isinstance(text, str) or not text.strip() or "\ufffd" in text:
             raise ValueError(f"{location}: invalid text")
         if (
@@ -79,16 +79,10 @@ def validate_candidates(rows: list[dict]) -> None:
         record_id = source["record_id"]
         if not isinstance(record_id, str) or not record_id.startswith(("CVAS-", "CVAT-")):
             raise ValueError(f"{location}: invalid record Id")
-        if not isinstance(evidence, dict) or set(evidence) != {"source_unit", "category"}:
-            raise ValueError(f"{location}: invalid scope input")
-        expected_unit = "CVAS sentence dataset" if record_id.startswith("CVAS-") else "CVAT text dataset"
-        category = evidence["category"]
-        if (
-            evidence["source_unit"] != expected_unit
-            or (record_id.startswith("CVAS-") and category is not None)
-            or (record_id.startswith("CVAT-") and (not isinstance(category, str) or not category))
-        ):
-            raise ValueError(f"{location}: invalid source evidence")
+        if include_scope_input:
+            evidence = row["scope_input"]
+            if not isinstance(evidence, dict) or set(evidence) != {"source_unit", "category"}:
+                raise ValueError(f"{location}: invalid scope input")
         if record_id in ids or text in texts:
             raise ValueError(f"{location}: duplicate record Id or text")
         ids.add(record_id)

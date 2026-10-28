@@ -11,12 +11,10 @@ data/sources/synthetic_short_text_zh/
 ├── README.md                    # 合成方法、欄位契約與擴充流程（本檔）
 ├── blueprint.py                 # 盤點既有資料並產生正交抽樣藍圖
 ├── extract.py                   # 驗證原始批次並產生候選檔
-├── candidates/                  # 文字、Id 與藍圖範圍（不提交 Git）
+├── candidates/                  # 文字與 Id（不提交 Git）
 │   └── short-text.jsonl
-├── classify_scope.py            # 依藍圖規則保存 F／G／T 決定
-├── scope-decisions/             # 按 Id 保存的決定（不提交 Git）
-│   └── short-text.jsonl
-├── prepare.py                   # 合併並驗收標準語料
+├── prepare.py                   # 驗收候選文字並輸出 prepared
+├── export_scope.py              # 從原始生成藍圖匯出獨立 F／G／T 檔
 ├── verify.py                    # 比對原始種子標籤與盲測重標結果
 ├── raw/                         # 原始藍圖與定向生成批次（不提交 Git）
 │   ├── blueprints/
@@ -52,7 +50,7 @@ data/sources/synthetic_short_text_zh/
 
 - **主題（`T01`–`T14`）**：`blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。同一個主題必然同時擁有正向、負向、認知與中性樣本，使分類頭無法靠主題關鍵字作弊。
 - **文類（`G01`–`G07`）**：依語境輪轉分配個人經驗（`G01`）、評價與立場（`G02`）、虛構敘事與台詞（`G03`）、自然交談（`G04`）、討論與辯論（`G05`）、報導與說明（`G06`）及抒情韻文（`G07`）。
-- **判定來源（`scope.classified_by`）**：格式、文類與主題皆由生成藍圖預先指定，`classify_scope.py` 保存為 `"rule"`，不呼叫 LLM。規則版本記為 `blueprint-rules-v1`。
+- **生成藍圖**：格式、文類與主題由藍圖預先指定，用於生成時控制分布；不傳入 prepared 或標註檔。
 
 ### 4. 表達顯隱度（`style`）
 
@@ -82,8 +80,9 @@ data/sources/synthetic_short_text_zh/
 }
 ```
 
-- **`candidates/short-text.jsonl` 格式**：`extract.py` 去除 `seed_label`、`batch_id`、`length_tier` 與 `style`，保留 `text`、`source` 與藍圖指定的 `scope_input`。
-- **`prepared/short-text.jsonl` 格式**：`prepare.py` 按 Id 合併候選與範圍決策，只保留 `text`、`source` 與 `scope`，供下游盲測重標與訓練讀取。
+- **`candidates/short-text.jsonl` 格式**：`extract.py` 去除生成藍圖欄位，只保留 `text` 與 `source`。
+- **`prepared/short-text.jsonl` 格式**：`prepare.py` 保留候選的 `text` 與 `source`，供下游盲測重標與訓練讀取。
+- **`scope/short-text-scope.rule.jsonl` 格式**：需要查看生成藍圖的 F／G／T 分布時，執行 `uv run python -m data.sources.synthetic_short_text_zh.export_scope`。每筆以 `record_id` 對應三軸分類；此檔不進入 prepared 或標註檔。統計與按 Id 查詢使用 [`scope_inspect.py`](../../common/scope_inspect.py)。
 
 ## 定向生成與盲測重標流程
 
@@ -97,15 +96,12 @@ data/sources/synthetic_short_text_zh/
 
 2. **定向生成（寫入 `raw/batches/batch_XX.jsonl`）**：
    依藍圖指定的 `seed_label`、`scope`、`length_tier` 與 `style` 撰寫繁中短文本。生成時以自然語感為優先，允許句子自然帶出其他共現情緒或立場線索。
-3. **提取、保存範圍決策並準備標準語料**：
+3. **提取並準備標準語料**：
 
    ```bash
    uv run python -m data.sources.synthetic_short_text_zh.extract
-   uv run python -m data.sources.synthetic_short_text_zh.classify_scope
    uv run python -m data.sources.synthetic_short_text_zh.prepare
    ```
-
-   範圍決策按 Id 保存候選輸入與藍圖規則，新增資料只追加新 Id。同 Id 的文字或藍圖範圍變動時會停止並要求檢查。決策檔受 Git 忽略，跨環境重跑時須備份，也可從未變動的原始批次重新產生。
 
 4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
    標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `prepared/short-text.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
@@ -115,7 +111,7 @@ data/sources/synthetic_short_text_zh/
    uv run python -m data.sources.synthetic_short_text_zh.verify
    ```
 
-   依 `record_id` 將 `prepared/short-text.jsonl` 的原文、`scope` 與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝為完整標註檔，並檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數、F／G／T 分布與文字唯一性。
+   依 `record_id` 將 `prepared/short-text.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝為完整標註檔，並檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
 
 ## 未來增量擴充方式
 
@@ -126,4 +122,4 @@ data/sources/synthetic_short_text_zh/
    - 自動從各標籤目前最大序號 + 1 接續編配 `record_id`。
    - 統計各標籤目前已涵蓋的 `(T, G, length_tier, style)` 次數，優先挑選出現次數最少的組合。
    - 在新藍圖附上該標籤已生成的既有文本清單（`existing_texts`），供生成時比對，避免重複文字或雷同情境。
-3. 完成新批次的生成後，依序執行 `extract.py`、`classify_scope.py`、`prepare.py`。盲測重標完成後再執行 `verify.py`。
+3. 完成新批次的生成後，依序執行 `extract.py`、`prepare.py`。盲測重標完成後再執行 `verify.py`。

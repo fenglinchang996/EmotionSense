@@ -6,10 +6,9 @@ __pycache__/
 data/sources/*/raw/
 data/sources/*/structured/
 data/sources/*/candidates/
-data/sources/*/scope-decisions/
+data/sources/*/scope/
 data/sources/*/prepared/
 data/sources/*/state/
 data/sources/ptt/exports/
-data/sources/ptt/candidates/
 data/**/annotations/
 

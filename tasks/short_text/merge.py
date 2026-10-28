@@ -12,7 +12,7 @@ SOURCES_DIR = ANNOTATIONS_DIR
 DEFAULT_OUTPUT = FULL_PATH
 SOURCE_FILENAME = re.compile(r"short-text\.([A-Za-z0-9_-]+)\.jsonl$")
 RESERVED_NAMES = {"full", "train", "dev", "test"}
-OUTPUT_FIELDS = ("text", "source", "scope", "labels", "taxonomy_version", "verified", "labeler")
+OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified", "labeler")
 REQUIRED_FIELDS = set(OUTPUT_FIELDS)
 OPTIONAL_FIELDS = {"evidence", "source_split"}
 
@@ -28,15 +28,12 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
         )
     text = record["text"]
     source = record["source"]
-    scope = record["scope"]
     labels = record["labels"]
     version = record["taxonomy_version"]
     if not isinstance(text, str) or not text.strip():
         raise ValueError(f"{location}: text must be a nonempty string")
     if not isinstance(source, dict) or set(source) != {"dataset", "record_id"}:
         raise ValueError(f"{location}: source needs dataset and record_id")
-    if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics", "classified_by"}:
-        raise ValueError(f"{location}: invalid scope fields")
     if "source_split" in record and (
         not isinstance(record["source_split"], str)
         or record["source_split"] not in {"train", "dev", "test"}

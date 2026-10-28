@@ -1,10 +1,8 @@
-"""Extract generated short texts and blueprint scope into candidates."""
+"""Extract generated short texts into candidates."""
 
 import json
 import os
 from pathlib import Path
-
-from data.common.scope_decisions import validate_scope
 
 SOURCE = Path(__file__).resolve().parent
 BATCHES_DIR = SOURCE / "raw" / "batches"
@@ -13,7 +11,7 @@ DATASET_NAME = "synthetic_short_text_zh"
 
 
 def validate_candidate(row: dict, location: str) -> None:
-    if not isinstance(row, dict) or set(row) != {"text", "source", "scope_input"}:
+    if not isinstance(row, dict) or set(row) != {"text", "source"}:
         raise ValueError(f"{location}: invalid candidate fields")
     text = row["text"]
     source = row["source"]
@@ -27,12 +25,6 @@ def validate_candidate(row: dict, location: str) -> None:
         or not source["record_id"].strip()
     ):
         raise ValueError(f"{location}: invalid source")
-    scope = row["scope_input"]
-    if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics"}:
-        raise ValueError(f"{location}: invalid scope input")
-    validate_scope({**scope, "classified_by": {field: "rule" for field in scope}}, location)
-    if any(not scope[field] for field in ("formats", "genres", "topics")):
-        raise ValueError(f"{location}: synthetic scope must be complete")
 
 
 def load_raw_batches() -> list[dict]:
@@ -52,15 +44,9 @@ def load_raw_batches() -> list[dict]:
             entry = json.loads(line)
             record_id = entry.get("record_id")
             text = entry.get("text")
-            raw_scope = validate_scope(entry.get("scope"), location)
-            if any(not raw_scope[field] for field in ("formats", "genres", "topics")) or any(
-                raw_scope["classified_by"][field] != "rule" for field in ("formats", "genres", "topics")
-            ):
-                raise ValueError(f"{location}: blueprint scope must be complete and rule-based")
             row = {
                 "text": text.strip() if isinstance(text, str) else text,
                 "source": {"dataset": DATASET_NAME, "record_id": record_id},
-                "scope_input": {field: raw_scope[field] for field in ("formats", "genres", "topics")},
             }
             validate_candidate(row, location)
             if record_id in seen_ids or row["text"] in seen_texts:

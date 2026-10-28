@@ -2,9 +2,9 @@
 
 Checks:
 1. Annotation schema and taxonomy label validity (including exclusive rules).
-2. Exact 1-to-1 alignment of record_id, text, and scope between raw/prepared and annotations.
+2. Exact 1-to-1 alignment of record_id and text between raw/prepared and annotations.
 3. Blind re-annotation hit rate (whether seed_label is present in annotated labels).
-4. Topic (T01-T14), Genre (G01-G07), Format (F01-F09), and character length distributions.
+4. Character length and label distributions.
 
 Run from the project root:
     uv run python -m data.sources.synthetic_short_text_zh.verify
@@ -73,7 +73,6 @@ def assemble_from_parts(output_path: Path) -> int:
             part_by_id[rid] = {
                 "text": prep["text"],
                 "source": prep["source"],
-                "scope": prep["scope"],
                 "labels": item["labels"],
                 "taxonomy_version": item.get("taxonomy_version", "fine"),
                 "verified": item.get("verified", False),
@@ -168,17 +167,12 @@ def main() -> None:
         raw_entry = raw_map[rid]
         if text != raw_entry["text"].strip():
             raise ValueError(f"{loc}: text mismatch with raw batch for {rid}")
-        if row["scope"] != raw_entry["scope"]:
-            raise ValueError(f"{loc}: scope mismatch with raw batch for {rid}")
 
     check_labels(ann_rows, taxonomy, args.annotations)
 
     # Compare blind annotations with seed_label
     hits = 0
     misses = []
-    topic_counter = Counter()
-    genre_counter = Counter()
-    format_counter = Counter()
     label_counter = Counter()
     seed_counter = Counter()
     lengths = []
@@ -191,12 +185,6 @@ def main() -> None:
         labels = row["labels"]
         for lb in labels:
             label_counter[lb] += 1
-        for f in row["scope"]["formats"]:
-            format_counter[f] += 1
-        for g in row["scope"]["genres"]:
-            genre_counter[g] += 1
-        for t in row["scope"]["topics"]:
-            topic_counter[t] += 1
         lengths.append(len(row["text"]))
 
         if seed in labels:
@@ -210,9 +198,6 @@ def main() -> None:
     print(
         f"Text length (chars): min={min(lengths)}, median={sorted(lengths)[total // 2]}, max={max(lengths)}"
     )
-    print(f"Formats coverage: {dict(sorted(format_counter.items()))}")
-    print(f"Genres coverage:  {dict(sorted(genre_counter.items()))}")
-    print(f"Topics coverage:  {dict(sorted(topic_counter.items()))}")
     print(f"Distinct fine labels present: {len(label_counter)} / {len(taxonomy)}")
     fine_counts = [label_counter[item["id"]] for item in taxonomy]
     print(

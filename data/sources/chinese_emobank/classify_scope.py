@@ -2,16 +2,24 @@
 
 import argparse
 import json
+import re
 from collections import Counter
+from pathlib import Path
 
 from data.common.scope_decisions import append_decisions, read_decisions
 from data.common.scope_ollama import batches, classify_batch
 
-from .extract import SOURCE, load_candidates
+from .extract import SOURCE, load_candidates, source_rows
 
-DECISIONS = SOURCE / "scope-decisions" / "short-text.jsonl"
+SCOPE_DIR = SOURCE / "scope"
 
-PROMPT_VERSION = "v2"
+
+def scope_path(model: str) -> Path:
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-.")
+    if not name:
+        raise ValueError("Invalid model name for scope filename")
+    return SCOPE_DIR / f"short-text-scope.{name}.jsonl"
+
 PROMPT = """依每筆保留的原文與可信的來源資訊判斷收集範圍。
 
 F 文本格式，可複選：F01 完整句；F02 完整短評或短訊；F03 獨白、散文或完整文章；F04 線性對話；F05 主文與回覆串；F06 敘述與對白交錯；F07 分支敘事；F08 詩詞或歌詞；F09 片段或摘錄。F01 的「完整」不表示不需要上下文。已知從較長原文摘出的完整句同時用 F01、F09；未完片段只用 F09。不能僅憑句子內容猜測是否摘錄，也不要因為缺標點就判 F09。CVAS 來源稱為句子，但有未完片段；CVAT 的 category 不能證明每筆都是摘錄。
@@ -29,47 +37,27 @@ def source_item(row: dict) -> dict:
     }
 
 
-def remove_unverified_excerpt(scope: dict) -> bool:
-    """Remove F09 beside F01 when this source has no excerpt provenance."""
-    formats = scope["formats"]
-    if "F01" not in formats or "F09" not in formats:
-        return False
-    scope["formats"] = [code for code in formats if code != "F09"]
-    return True
-
-
-def save_decision(candidate: dict, input_row: dict, model: str) -> dict:
+def save_decision(candidate: dict, input_row: dict) -> dict:
     record_id = candidate["record_id"]
-    scope = {field: candidate[field] for field in ("formats", "genres", "topics")}
-    if remove_unverified_excerpt(scope):
-        format_method = "rule"
+    scope = {field: candidate[field].copy() for field in ("formats", "genres", "topics")}
+    if "F01" in scope["formats"] and "F09" in scope["formats"]:
+        scope["formats"].remove("F09")
     elif record_id.startswith("CVAS-") and scope["formats"] == ["F02"]:
         scope["formats"] = ["F01"]
-        format_method = "rule"
-    else:
-        format_method = f"ollama:{model}"
-    scope["classified_by"] = {
-        field: None if not scope[field] else format_method if field == "formats" else f"ollama:{model}"
-        for field in ("formats", "genres", "topics")
-    }
     return {
         "record_id": record_id,
         "input": input_row,
         "scope": scope,
-        "prompt_version": PROMPT_VERSION,
-        "model": model,
     }
 
 
-def print_summary() -> None:
-    decisions = [json.loads(line) for line in DECISIONS.read_text(encoding="utf-8").splitlines()]
-    print(f"Saved {len(decisions)} classifications in {DECISIONS}")
+def print_summary(path) -> None:
+    decisions = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    print(f"Saved {len(decisions)} classifications in {path}")
     for field in ("formats", "genres", "topics"):
         codes = Counter(code for entry in decisions for code in entry["scope"][field])
-        classifiers = [entry["scope"]["classified_by"][field] for entry in decisions]
-        methods = Counter(value.split(":", 1)[0] if value else "unclassified" for value in classifiers)
-        models = Counter(value for value in classifiers if value and value != "rule")
-        print(f"{field}: codes={dict(sorted(codes.items()))}; methods={dict(methods)}; models={dict(models)}")
+        unclassified = sum(not entry["scope"][field] for entry in decisions)
+        print(f"{field}: codes={dict(sorted(codes.items()))}; unclassified={unclassified}")
 
 
 def main() -> None:
@@ -88,22 +76,28 @@ def main() -> None:
         or (args.limit is not None and args.limit < 1)
     ):
         parser.error("model must be nonempty; batch limits and limit must be positive")
-    rows = load_candidates()
+    decisions_path = scope_path(args.model)
+    prepared_candidates = load_candidates()
+    rows = source_rows(include_scope_input=True)
+    if [(row["text"], row["source"]) for row in rows] != [
+        (row["text"], row["source"]) for row in prepared_candidates
+    ]:
+        raise ValueError("Raw scope inputs differ from extracted candidates")
     by_id = {row["source"]["record_id"]: row for row in rows}
-    done = set(read_decisions(DECISIONS, rows))
-    print(f"Scope prompt {PROMPT_VERSION}; {len(done)} saved decisions", flush=True)
+    done = set(read_decisions(decisions_path, rows))
+    print(f"{len(done)} saved scope decisions", flush=True)
     pending = [source_item(row) for row in rows if row["source"]["record_id"] not in done]
     if args.limit is not None:
         pending = pending[:args.limit]
     processed = len(done)
     for batch in batches(pending, PROMPT, args.batch_size, args.max_batch_chars):
         candidates = classify_batch(batch, PROMPT, args.model)
-        entries = [save_decision(candidate, by_id[candidate["record_id"]], args.model) for candidate in candidates]
-        append_decisions(DECISIONS, entries)
+        entries = [save_decision(candidate, by_id[candidate["record_id"]]) for candidate in candidates]
+        append_decisions(decisions_path, entries)
         processed += len(batch)
         print(f"Classified {processed}/{len(rows)}", flush=True)
-    if DECISIONS.exists():
-        print_summary()
+    if decisions_path.exists():
+        print_summary(decisions_path)
     else:
         print("No classifications saved")
 

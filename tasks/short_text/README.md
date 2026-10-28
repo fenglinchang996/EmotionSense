@@ -37,17 +37,11 @@ tasks/short_text/
 ```json
 {
   "text": "這部電影很好看",
-  "source": { "dataset": "example_dataset", "record_id": "0001" },
-  "scope": {
-    "formats": ["F02"],
-    "genres": ["G02"],
-    "topics": ["T08"],
-    "classified_by": { "formats": "rule", "genres": "ollama:gemma4:26b-mlx", "topics": "ollama:gemma4:26b-mlx" }
-  }
+  "source": { "dataset": "example_dataset", "record_id": "0001" }
 }
 ```
 
-`scope` 記錄[語料收集範圍](../../data/text-collection-scope.md)，欄位格式見 [`data/README.md`](../../data/README.md)。情緒標註模型只依 `text` 判斷；`source` 用來對回紀錄，`scope` 不傳給模型。標註檔、合併檔與切分檔原樣保留 `scope`，也保留來源提供的 `source_split`。
+情緒標註模型只依 `text` 判斷；`source` 用來對回紀錄。標註檔、合併檔與切分檔保留來源提供的 `source_split`。
 
 ### 2. 標註輸出格式（寫入 `tasks/short_text/annotations/short-text.<dataset>.jsonl`）
 
@@ -55,12 +49,6 @@ tasks/short_text/
 {
   "text": "這部電影很好看",
   "source": { "dataset": "example_dataset", "record_id": "0001" },
-  "scope": {
-    "formats": ["F02"],
-    "genres": ["G02"],
-    "topics": ["T08"],
-    "classified_by": { "formats": "rule", "genres": "ollama:gemma4:26b-mlx", "topics": "ollama:gemma4:26b-mlx" }
-  },
   "labels": ["approval"],
   "taxonomy_version": "fine",
   "verified": false,
@@ -75,7 +63,7 @@ tasks/short_text/
 
 | 欄位 | 規則 |
 | --- | --- |
-| `text`、`source`、`scope` | 與來源準備紀錄完全一致；`scope` 不用於情緒判斷。 |
+| `text`、`source` | 與來源準備紀錄完全一致。 |
 | `source_split` | 來源有可用切分時原樣保留，欄位規則見 [`data/README.md`](../../data/README.md)。 |
 | `labels` | 非空、無重複的分類 `id` 陣列，依 `taxonomy_version` 定義判斷。`neutral` 與 `unknown` 必須各自單獨使用。 |
 | `taxonomy_version` | 標註使用的分類識別名稱（如 `"fine"`）。 |
@@ -101,7 +89,7 @@ uv run python -m tasks.short_text.inspect --mapping go
 # 4. 驗證並產生固定的 train / dev / test 檔案
 uv run python -m tasks.short_text.split
 
-# 5. 查看最終切分的標籤與 scope 統計
+# 5. 查看最終切分的標籤統計
 uv run python -m tasks.short_text.stats \
   short-text.train.jsonl short-text.dev.jsonl short-text.test.jsonl \
   --mapping family
@@ -112,13 +100,16 @@ uv run python -m tasks.short_text.stats short-text.full.jsonl
 # 6. 訓練多標籤分類模型
 uv run python -m tasks.short_text.train --mapping family
 
-# 7. 單句或互動式情緒預測
+# 7. 單句或互動式情緒預測（可選 --threshold 與 --top-k）
 uv run python -m tasks.short_text.predict --text "這部電影很好看！" --mapping family
+uv run python -m tasks.short_text.predict --text "這部電影很好看！" --threshold 0.6 --top-k 3
 uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 ```
 
-`stats.py` 接受 `annotations/` 或 `annotations/splits/` 內的檔名，不需輸入路徑。輸入兩個以上檔案時，各檔筆數占比以所有輸入檔案的筆數總和為分母。一般 label 與 scope 占比以各檔總筆數為分母；映射後的 label 占比以可映射筆數為分母。多標籤資料的各項占比可合計超過 100%。
+`stats.py` 接受 `annotations/` 或 `annotations/splits/` 內的檔名，不需輸入路徑。輸入兩個以上檔案時，各檔筆數占比以所有輸入檔案的筆數總和為分母。一般 label 占比以各檔總筆數為分母；映射後的 label 占比以可映射筆數為分母。多標籤資料的各項占比可合計超過 100%。
 
 `split.py` 優先沿用 `source_split`。來源只有 train/test 時，若原 train 至少有兩筆，便依固定雜湊順序取約一成作 dev，原 test 保持不變。沒有 `source_split` 的來源則依來源 ID 固定切為 8:1:1。`source_split` 記錄來源原切分，最後的資料集切分由輸出檔名表示。自動分出的 dev 以單筆紀錄為單位；同作者、作品或討論串的來源須先依[切分互斥原則](../../data/text-collection-scope.md#原文保留與切分原則)確認適用性。
 
-`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類頭；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
+`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練產物包含各切分的特徵向量快取（`artifacts/short_text_<mapping>_<split>_vectors.pt`）與分類器權重（`artifacts/short_text_<mapping>_classifier.pt`）。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類頭；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
+
+`predict.py` 預設判定門檻為 `--threshold 0.5`，並列出機率最高的前 `--top-k 5` 個情緒家族。高於門檻的標籤會在輸出前標記星號（★）。
