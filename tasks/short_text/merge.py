@@ -14,7 +14,7 @@ SOURCE_FILENAME = re.compile(r"short-text\.([A-Za-z0-9_-]+)\.jsonl$")
 RESERVED_NAMES = {"full", "train", "dev", "test"}
 OUTPUT_FIELDS = ("text", "source", "scope", "labels", "taxonomy_version", "verified", "labeler")
 REQUIRED_FIELDS = set(OUTPUT_FIELDS)
-OPTIONAL_FIELDS = {"evidence"}
+OPTIONAL_FIELDS = {"evidence", "source_split"}
 
 
 def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
@@ -37,6 +37,11 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
         raise ValueError(f"{location}: source needs dataset and record_id")
     if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics", "classified_by"}:
         raise ValueError(f"{location}: invalid scope fields")
+    if "source_split" in record and (
+        not isinstance(record["source_split"], str)
+        or record["source_split"] not in {"train", "dev", "test"}
+    ):
+        raise ValueError(f"{location}: source_split must be train, dev, or test")
     if (
         not isinstance(source["dataset"], str)
         or not source["dataset"].strip()
@@ -128,6 +133,8 @@ def merge_annotations(
                 seen_text[text] = location
                 seen_source[source_key] = location
                 merged = {field: record[field] for field in OUTPUT_FIELDS}
+                if "source_split" in record:
+                    merged["source_split"] = record["source_split"]
                 if "evidence" in record:
                     merged["evidence"] = record["evidence"]
                 records.append(merged)

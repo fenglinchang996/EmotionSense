@@ -33,8 +33,17 @@ def read_prepared(path: Path) -> list[dict]:
         for line_number, line in enumerate(stream, 1):
             row = json.loads(line)
             location = f"{path}:{line_number}"
-            if not isinstance(row, dict) or set(row) != {"text", "source", "scope"}:
-                raise ValueError(f"{location}: expected text, source, and scope")
+            if (
+                not isinstance(row, dict)
+                or not {"text", "source", "scope"} <= set(row)
+                or set(row) - {"text", "source", "scope", "source_split"}
+            ):
+                raise ValueError(f"{location}: expected text, source, and scope, with optional source_split")
+            if "source_split" in row and (
+                not isinstance(row["source_split"], str)
+                or row["source_split"] not in {"train", "dev", "test"}
+            ):
+                raise ValueError(f"{location}: source_split must be train, dev, or test")
             scope = row["scope"]
             if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics", "classified_by"}:
                 raise ValueError(f"{location}: invalid scope fields")
@@ -60,6 +69,8 @@ def read_prepared(path: Path) -> list[dict]:
         raise ValueError(f"{path}: no prepared records")
     if len({row["source"]["dataset"] for row in rows}) != 1:
         raise ValueError(f"{path}: one prepared file must contain one dataset")
+    if any("source_split" in row for row in rows) and any("source_split" not in row for row in rows):
+        raise ValueError(f"{path}: source_split must be present for every record when used")
     return rows
 
 
@@ -191,7 +202,15 @@ def main() -> None:
                 validate(record, key[0], location)
                 if set(record["labels"]) - allowed or (len(record["labels"]) > 1 and set(record["labels"]) & exclusive):
                     raise ValueError(f"{location}: labels do not match the selected taxonomy")
-                if key in done or key not in by_key or record["text"] != by_key[key]["text"] or record.get("scope") != by_key[key].get("scope") or record.get("labeler") != labeler or record.get("taxonomy_version") != args.taxonomy_version:
+                if (
+                    key in done
+                    or key not in by_key
+                    or record["text"] != by_key[key]["text"]
+                    or record.get("scope") != by_key[key].get("scope")
+                    or record.get("source_split") != by_key[key].get("source_split")
+                    or record.get("labeler") != labeler
+                    or record.get("taxonomy_version") != args.taxonomy_version
+                ):
                     raise ValueError(f"Existing candidate does not match source or run at {location}")
                 done.add(key)
     pending = [row for row in rows if (row["source"]["dataset"], row["source"]["record_id"]) not in done]

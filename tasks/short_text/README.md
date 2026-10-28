@@ -46,7 +46,7 @@ tasks/short_text/
 }
 ```
 
-`scope` 記錄[語料收集範圍](../../data/text-collection-scope.md)，欄位格式見 [`data/README.md`](../../data/README.md)。情緒標註模型只依 `text` 判斷；`source` 用來對回紀錄，`scope` 不傳給模型。標註檔、合併檔與切分檔原樣保留 `scope`。
+`scope` 記錄[語料收集範圍](../../data/text-collection-scope.md)，欄位格式見 [`data/README.md`](../../data/README.md)。情緒標註模型只依 `text` 判斷；`source` 用來對回紀錄，`scope` 不傳給模型。標註檔、合併檔與切分檔原樣保留 `scope`，也保留來源提供的 `source_split`。
 
 ### 2. 標註輸出格式（寫入 `tasks/short_text/annotations/short-text.<dataset>.jsonl`）
 
@@ -75,6 +75,7 @@ tasks/short_text/
 | 欄位 | 規則 |
 | --- | --- |
 | `text`、`source`、`scope` | 與來源準備紀錄完全一致；`scope` 不用於情緒判斷。 |
+| `source_split` | 來源有可用切分時原樣保留，欄位規則見 [`data/README.md`](../../data/README.md)。 |
 | `labels` | 非空、無重複的分類 `id` 陣列，依 `taxonomy_version` 定義判斷。`neutral` 與 `unknown` 必須各自單獨使用。 |
 | `taxonomy_version` | 標註使用的分類識別名稱（如 `"fine"`）。 |
 | `verified` | 人工檢查並認可整組標籤後設為 `true`；LLM 標註一律為 `false`。 |
@@ -106,5 +107,7 @@ uv run python -m tasks.short_text.train --mapping family
 uv run python -m tasks.short_text.predict --text "這部電影很好看！" --mapping family
 uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 ```
+
+`split.py` 優先沿用 `source_split`。來源只有 train/test 時，若原 train 至少有兩筆，便依固定雜湊順序取約一成作 dev，原 test 保持不變。沒有 `source_split` 的來源則依來源 ID 固定切為 8:1:1。`source_split` 記錄來源原切分，最後的資料集切分由輸出檔名表示。執行時會列出最終三組的筆數與占比。自動分出的 dev 以單筆紀錄為單位；同作者、作品或討論串的來源須先依[切分互斥原則](../../data/text-collection-scope.md#原文保留與切分原則)確認適用性。
 
 `train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類頭；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。

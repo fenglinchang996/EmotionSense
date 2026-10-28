@@ -52,6 +52,8 @@ data/sources/<dataset>/
 
      `text` 保留原始單位的完整文字（非空白字串），不依參考長度拆句；`source.dataset` 與 `source.record_id` 為回查溯源資訊。
 
+     `source_split` 是可選的頂層欄位。來源已有適用於本任務的固定切分時，`prepare.py` 須在每筆紀錄填入 `train`、`dev` 或 `test`，並將來源使用的 `validation` 等名稱統一為 `dev`。沒有可用切分時，整個來源都省略此欄位。來源的 `README.md` 記錄是否沿用既有切分及其切分單位。
+
      `scope.formats` 是不重複的 F 代碼陣列，可複選；`scope.genres` 是不重複的 G 代碼陣列；`scope.topics` 是不重複的 T 代碼陣列，第一個為主要主題。無法判定時用空陣列。`scope.classified_by` 分別記錄三軸最後採用的判定者：規則為 `rule`，模型為 `ollama:<model>`、`codex:<model>` 或 `gemini:<model>`，其中 `<model>` 是實際模型名稱；未分類為 `null`。同一軸若經模型補充或修正，以最後採用的判定者為準。`scope` 不送進情緒標註模型，但會原樣保留到標註與切分檔。短文本的 `prepared`、標註與切分檔皆須包含 `scope`。
 
    - **長文本與對話**：未來依各任務契約輸出至 `prepared/long-text.jsonl` 或 `prepared/dialogue.jsonl`。
