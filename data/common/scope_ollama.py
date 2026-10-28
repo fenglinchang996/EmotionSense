@@ -1,6 +1,7 @@
 """Shared Ollama request, batching, and output validation for F/G/T classification."""
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -16,6 +17,21 @@ VALID = {
     "genres": {f"G{i:02d}" for i in range(1, 8)},
     "topics": {f"T{i:02d}" for i in range(1, 15)},
 }
+
+
+def response_items(content: str) -> list:
+    """Read a JSON response, optionally enclosed by one Markdown code fence."""
+    content = content.strip()
+    if content.startswith("```"):
+        match = re.fullmatch(
+            r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```",
+            content,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        if not match:
+            raise ValueError("Invalid JSON code fence")
+        content = match.group(1)
+    return json.loads(content)["items"]
 
 
 def batches(items: list[dict], prompt: str, max_records: int, max_chars: int):
@@ -67,7 +83,7 @@ def classify_batch(items: list[dict], prompt: str, model: str) -> list[dict]:
         try:
             with urllib.request.urlopen(request, timeout=300) as response:
                 content = json.load(response)["message"]["content"]
-            candidates = json.loads(content)["items"]
+            candidates = response_items(content)
             if not isinstance(candidates, list) or len(candidates) != len(items):
                 raise ValueError("Wrong number of classifications")
             by_id = {}

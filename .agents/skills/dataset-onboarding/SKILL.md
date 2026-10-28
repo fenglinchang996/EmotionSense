@@ -5,7 +5,7 @@ description: Onboard or prepare a dataset for the short-text task through prepar
 
 # 資料集引入與準備規範
 
-本技能規範短文本資料從 `raw/ -> [structured/] -> prepare.py -> prepared/short-text.jsonl` 的準備流程。情緒標註由[短文本情緒標註技能](../short-text-labeling/SKILL.md)處理。
+本技能規範短文本資料從 `raw/ -> [structured/] -> extract.py -> candidates/ -> classify_scope.py -> scope-decisions/ -> prepare.py -> prepared/short-text.jsonl` 的準備流程。各階段格式依 [`data/README.md`](../../../data/README.md)，情緒標註由[短文本情緒標註技能](../short-text-labeling/SKILL.md)處理。
 
 ## 執行流程
 
@@ -26,7 +26,7 @@ description: Onboard or prepare a dataset for the short-text task through prepar
 - `raw/`：原始檔案內容是否齊全。
 - `structured/`：（選用）若原始檔為 HTML、複合封裝檔，評估是否需要透過 `structure.py` 先解析出中間結構。
 - `README.md`：是否已記錄檔案用途、筆數差異與使用限制。
-- 文字轉換與 Id 處理可參考 [`data/sources/chinese_emobank/prepare.py`](../../../data/sources/chinese_emobank/prepare.py)。
+- 文字轉換與 Id 處理可參考 [`data/sources/chinese_emobank/extract.py`](../../../data/sources/chinese_emobank/extract.py)。
 
 用程式掃描全量資料的筆數、欄位值、缺漏與長度分布，只把摘要及分層抽樣的少量原文送入 agent 的工作脈絡。抽查數量與擴充條件依[收集範圍](../../../data/text-collection-scope.md)辦理；不讓 agent 逐筆閱讀全資料集。
 
@@ -39,14 +39,14 @@ description: Onboard or prepare a dataset for the short-text task through prepar
 3. **`record_id` 編碼規則**：確保全資料集唯一且可穩定回溯原始資料列（例如 `CVAS-0001`）。
 4. **F／G／T 規則**：逐項展示來源欄位、抽查樣本、可批次套用的分類、模型所需的輸入與例外處理；執行前與使用者確認判定方式及具體模型，改用其他模型時也先確認。按[收集範圍](../../../data/text-collection-scope.md)先套規則，再由已確認的 Ollama 模型判斷未分類者；模型請求限制每批筆數與輸入長度，程式驗證固定輸出格式、續跑並統計結果，agent 只檢查摘要和少量分層樣本。仍未分類時報告筆數與例子，詢問使用者是否繼續使用 LLM 或人工判斷。
 
-### 4. 撰寫 `prepare.py` 並自動產出
+### 4. 依序實作與執行三階段
 
-編寫 `data/sources/<dataset>/prepare.py`，遵守以下契約：
+在來源 README 寫明三支程式的指令、清洗與 Id 規則、分類依據、指定模型及提示詞版本，並說明無法判定時如何處理。其他清整步驟若需 LLM，也記錄判斷準則、決策檔與續跑方式。之後依序執行：
 
-- **統一執行指令**：`uv run python -m data.sources.<dataset>.prepare`。
+- **提取**：`uv run python -m data.sources.<dataset>.extract` 產生 `candidates/short-text.jsonl`，保留文字、來源 Id 與 F／G／T 判斷所需線索。檢查文字與 Id 唯一、文字非空。
+- **範圍分類**：`uv run python -m data.sources.<dataset>.classify_scope` 依規則及已確認的模型產生 `scope-decisions/short-text.jsonl`。決策按 Id 保存完整候選輸入、scope、提示詞或規則版本與實際模型。相同輸入沿用既有決定，輸入變動時停止，不重判舊資料。決策檔不提交 Git，須保留供重跑使用。
+- **準備**：`uv run python -m data.sources.<dataset>.prepare` 依 Id 合併兩份檔案，驗證完整性與格式，輸出 prepared。不得在此階段重新呼叫模型。
 - **準備資料契約**：輸出至 `prepared/short-text.jsonl`，包含 `text`、`source`（`dataset`, `record_id`）與 `scope`（F／G／T）；格式與未分類值依 [`data/README.md`](../../../data/README.md)。不加入情緒標籤。
-- **分類重現**：確定性的來源或子集規則由程式實作；需要逐筆判斷時，先保存以穩定 Id 對應的決定，再由 `prepare.py` 讀取。每次執行不得重新呼叫模型猜分類。
-- **品質檢核**：腳本內必須檢查「單一文字唯一」、「`record_id` 唯一且無缺漏」、「無空白文字」。
 
 ### 5. 檢查準備結果
 

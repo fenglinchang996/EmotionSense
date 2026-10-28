@@ -5,8 +5,11 @@ __pycache__/
 .DS_Store
 data/sources/*/raw/
 data/sources/*/structured/
+data/sources/*/candidates/
+data/sources/*/scope-decisions/
 data/sources/*/prepared/
 data/sources/*/state/
 data/sources/ptt/exports/
+data/sources/ptt/candidates/
 data/**/annotations/
 

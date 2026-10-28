@@ -12,7 +12,13 @@ data/sources/<dataset>/
 ├── source.json             # 原始檔案下載網址與 SHA-256 校驗碼
 ├── raw/                    # 原始檔案（保留原貌，不提交 Git）
 ├── structured/             # （選用）解析自 raw/ 的結構化中間檔（例如逐篇 JSON，不提交 Git）
-├── prepare.py              # （按需建立）語料清洗與轉換腳本
+├── extract.py              # 擷取文字、穩定 Id 與分類線索
+├── candidates/             # 中間候選檔（不提交 Git）
+│   └── short-text.jsonl
+├── classify_scope.py       # 以規則及必要時的模型決定 F／G／T
+├── scope-decisions/        # 按 Id 保存分類決定（不提交 Git）
+│   └── short-text.jsonl
+├── prepare.py              # 合併、驗收並輸出標準語料
 └── prepared/               # （按需產生）供下游任務讀取的標準語料（不提交 Git）
     ├── short-text.jsonl    # 短文本
     ├── long-text.jsonl     # 長文本（按任務需求擴充）
@@ -23,16 +29,20 @@ data/sources/<dataset>/
 
 當來源原始檔為非結構化或複合格式（如 PTT 原始 HTML、網頁爬蟲、影視劇本字幕串）時，可建立 `structure.py` 將其解析為保留完整原文結構（如發文者、時間、段落、推文串）的中間 JSON 存入 `structured/`。此目錄具備可重建性，不提交 Git。
 
-### `prepare.py` 職責與格式約定
+### 短文本準備流程
 
-`prepare.py` 依任務需求建立。執行指令一律為：`uv run python -m data.sources.<dataset>.prepare`。
+每個要產出短文本 prepared 的來源，依序執行 `extract.py`、`classify_scope.py`、`prepare.py`，指令形式為 `uv run python -m data.sources.<dataset>.<module>`。來源的 README 記錄實際指令、清洗與 Id 規則、F／G／T 的規則依據、模型與提示詞版本，以及無法判定時的處理方式。若其他清整步驟也需 LLM 判斷，來源 README 同樣記錄判斷準則、模型、提示詞版本、決策檔與續跑方式。
 
-腳本從 `raw/`（或 `structured/`）讀取資料並轉換至 `prepared/`，必須遵守以下契約：
+1. `extract.py` 從 `raw/` 或 `structured/` 產生 `candidates/short-text.jsonl`。每筆含 `text`、`source`（`dataset`、`record_id`）及來源專用的 `scope_input` 物件，保留分類所需的原始線索。來源有適用的固定切分時，也帶入 `source_split`。
+2. `classify_scope.py` 讀取 candidates，依已確認的規則與必要時的模型產生 `scope-decisions/short-text.jsonl`。每筆保存 `record_id`、完整的候選 `input`、最後採用的 `scope`、`prompt_version`（純規則來源記規則版本）與實際 `model`（純規則為 `null`）。既有 Id 且輸入相同時跳過；同 Id 的文字或來源線索變動時停止，交由人確認。新增 Id 才追加分類。改變規則或提示詞也不自動重判舊 Id。決策檔含原文且不提交 Git，重新執行前須保留或備份。
+3. `prepare.py` 只讀取 candidates 與決策檔，依 Id 合併並驗收，再輸出 `prepared/short-text.jsonl`。它不重新解析 raw，也不呼叫模型。
+
+三階段遵守以下契約：
 
 1. **單一文字唯一**：相同文字只保留一筆，避免重複。
 2. **穩定唯一的 `record_id`**：每筆文字分配一個能回查原始資料的字串 Id（例如 `CVAS-0001`）。
 3. **過濾無效內容**：剔除空白文字與不可解碼的亂碼。
-4. **可重現的分類**：依[收集範圍](text-collection-scope.md)判定 F／G／T。已確認的來源或子集規則寫入 `prepare.py`；Ollama 或其他模型的判斷以穩定 Id 保存，供 `prepare.py` 讀取。規則依據、適用範圍、所用模型與提示詞版本記在來源的 `README.md`。重跑 `prepare.py` 不重新呼叫模型。
+4. **可重現的分類**：依[收集範圍](text-collection-scope.md)判定 F／G／T。來源或子集規則寫入 `classify_scope.py`。若程式規則無法判定，依來源 README 記錄的決議使用指定模型，無足夠依據的軸保留未分類。
 5. **輸出格式**（UTF-8 JSONL，每行一個 JSON 物件）：
 
    - **短文本（`prepared/short-text.jsonl`）**：
@@ -45,7 +55,7 @@ data/sources/<dataset>/
          "formats": ["F02"],
          "genres": ["G02"],
          "topics": ["T08"],
-         "classified_by": { "formats": "rule", "genres": "ollama:gemma4:26b-mlx", "topics": "ollama:gemma4:26b-mlx" }
+         "classified_by": { "formats": "rule", "genres": "ollama:<model>", "topics": "ollama:<model>" }
        }
      }
      ```
@@ -58,12 +68,12 @@ data/sources/<dataset>/
 
    - **長文本與對話**：未來依各任務契約輸出至 `prepared/long-text.jsonl` 或 `prepared/dialogue.jsonl`。
 
-可參考 [data/sources/chinese_emobank/prepare.py](sources/chinese_emobank/prepare.py) 的文字與 Id 轉換；新來源還須依上述格式輸出 `scope`。
+可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的完整三階段流程。
 
 ## 保存原則
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git；來源網址與校驗碼記錄於 `source.json`，讓資料可追溯或重新取得。
-- 可重建的解析（`structured/`）與準備結果（`prepared/`）按需產生，不提交 Git。
+- 中間候選檔、分類決策檔與準備結果不提交 Git。分類決策檔含模型已判斷的結果，跨環境重跑前須另外備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。
