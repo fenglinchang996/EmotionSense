@@ -5,16 +5,11 @@ Run from the project root: uv run python -m tasks.short_text.split
 
 import hashlib
 import json
-from collections import Counter
-
-from taxonomy.encoding import check_mapping, map_labels
 
 from .merge import validate
 from .inspect import (
     ANNOTATIONS,
-    FAMILY_MAPPING,
     TAXONOMY,
-    TAXONOMY_VERSION,
     check_labels,
     read_jsonl,
 )
@@ -102,45 +97,13 @@ def main() -> None:
         dataset = source.get("dataset") if isinstance(source, dict) else None
         validate(row, dataset, f"{ANNOTATIONS}:{row_number}")
     taxonomy = read_jsonl(TAXONOMY)
-    mapping = json.loads(FAMILY_MAPPING.read_text(encoding="utf-8"))
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    source_to_target = check_mapping(
-        mapping, label_ids, TAXONOMY_VERSION, "family", "v1", FAMILY_MAPPING
-    )
     check_labels(rows, taxonomy, ANNOTATIONS)
     splits = make_splits(rows)
     if any(not splits[name] for name in SPLIT_NAMES):
         raise ValueError("Each train/dev/test split must contain at least one record")
-    print(f"Rows: {len(rows)}; mapping: {FAMILY_MAPPING.name}")
-    print("Final split (rows and share of total):")
-    for name in SPLIT_NAMES:
-        count = len(splits[name])
-        print(f"  {name}: {count} ({count / len(rows):.1%})")
-
-    datasets = sorted({row["source"]["dataset"] for row in rows})
-    print("Rows per dataset (train / dev / test):")
-    for dataset in datasets:
-        counts = [
-            sum(row["source"]["dataset"] == dataset for row in splits[name])
-            for name in SPLIT_NAMES
-        ]
-        print(f"  {dataset}: {' / '.join(map(str, counts))}")
-
-    counts_by_split = {
-        name: Counter(
-            target
-            for row in splits[name]
-            for target in map_labels(row["labels"], source_to_target)
-        )
-        for name in SPLIT_NAMES
-    }
-    print("Rows per output class (train / dev / test):")
-    for target in mapping["target_labels"]:
-        counts = [counts_by_split[name][target] for name in SPLIT_NAMES]
-        missing = "  <- missing in at least one split" if 0 in counts else ""
-        print(f"  {target}: {' / '.join(map(str, counts))}{missing}")
     write_splits(splits)
 
 
