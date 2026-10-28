@@ -19,7 +19,7 @@ DEFAULT_PROMPT = """你是短文本情緒標註員。每筆輸入是獨立的一
 - 中文常見複合感受依原文線索拆解：「期待」視線索選 hope、desire 或 excitement（偏擔憂選 anxiety）；「無奈」選 helplessness，可並列 sadness、disappointment 或 annoyance；「委屈」選 sadness，可並列 anger、annoyance 或 helplessness；「心疼／不捨」選 compassion、caring 或 love，可並列 sadness；「心酸／鼻酸」選 sadness，可並列 gratitude 或 nostalgia。
 - 資訊足夠而無明顯情緒或輔助線索時用 neutral；文字截斷或關鍵語境缺失（含缺乏前後文而無法判斷是字面情緒或反諷）時用 unknown，兩者均單獨使用。
 
-逐筆輸出 record_id、labels、evidence；labels 是非空的標籤 ID 陣列。evidence 用繁體中文直接指出各個已選標籤對應的原文片段與原因（或判為 neutral／unknown 的原因），不寫未選標籤的排除過程或背景推測。只回傳一個含 items 陣列的 JSON 物件，不使用 Markdown。
+逐筆輸出 record_id、labels、evidence；labels 是非空的標籤 Id 陣列。evidence 用繁體中文直接指出各個已選標籤對應的原文片段與原因（或判為 neutral／unknown 的原因），不寫未選標籤的排除過程或背景推測。只回傳一個含 items 陣列的 JSON 物件，不使用 Markdown。
 
 可用標籤：
 {taxonomy}"""
@@ -33,8 +33,16 @@ def read_prepared(path: Path) -> list[dict]:
         for line_number, line in enumerate(stream, 1):
             row = json.loads(line)
             location = f"{path}:{line_number}"
-            if not isinstance(row, dict) or set(row) != {"text", "source"}:
-                raise ValueError(f"{location}: expected text and source only")
+            if not isinstance(row, dict) or set(row) != {"text", "source", "scope"}:
+                raise ValueError(f"{location}: expected text, source, and scope")
+            scope = row["scope"]
+            if not isinstance(scope, dict) or set(scope) != {"formats", "genres", "topics", "classified_by"}:
+                raise ValueError(f"{location}: invalid scope fields")
+            for field in ("formats", "genres", "topics"):
+                if not isinstance(scope[field], list):
+                    raise ValueError(f"{location}: scope.{field} must be a list")
+            if not isinstance(scope["classified_by"], dict) or set(scope["classified_by"]) != {"formats", "genres", "topics"}:
+                raise ValueError(f"{location}: invalid scope.classified_by")
             source = row["source"]
             if not isinstance(row["text"], str) or not row["text"].strip():
                 raise ValueError(f"{location}: text must be nonempty")
@@ -58,7 +66,7 @@ def read_prepared(path: Path) -> list[dict]:
 def taxonomy_descriptions(path: Path) -> tuple[str, set[str], set[str]]:
     taxonomy = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if not taxonomy or len({item["id"] for item in taxonomy}) != len(taxonomy):
-        raise ValueError(f"{path}: taxonomy is empty or IDs are duplicated")
+        raise ValueError(f"{path}: taxonomy is empty or Ids are duplicated")
     descriptions = []
     for label in taxonomy:
         description = f"{label['id']}：{label['zh']}；{label['definition_zh']}"
@@ -110,7 +118,7 @@ def annotate_batch(batch: list[dict], prompt: str, allowed: set[str], exclusive:
                 labels = candidate["labels"]
                 evidence = candidate["evidence"]
                 if not isinstance(record_id, str) or record_id not in expected or record_id in by_id:
-                    raise ValueError(f"Model returned unexpected or repeated ID: {record_id}")
+                    raise ValueError(f"Model returned unexpected or repeated Id: {record_id}")
                 if "text" in candidate and candidate["text"] != expected[record_id]:
                     raise ValueError(f"Model changed source text: {record_id}")
                 if not isinstance(labels, list) or not labels or any(not isinstance(label, str) or label not in allowed for label in labels):
@@ -121,7 +129,7 @@ def annotate_batch(batch: list[dict], prompt: str, allowed: set[str], exclusive:
                     raise ValueError(f"Model returned empty evidence: {record_id}")
                 by_id[record_id] = (labels, evidence.strip())
             if set(by_id) != set(expected):
-                raise ValueError("Model returned unexpected record IDs")
+                raise ValueError("Model returned unexpected record Ids")
             return [
                 {
                     **row,
@@ -145,7 +153,7 @@ def annotate_batch(batch: list[dict], prompt: str, allowed: set[str], exclusive:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="Prepared source-only JSONL")
+    parser.add_argument("input", type=Path, help="Prepared short-text JSONL")
     parser.add_argument("output", nargs="?", type=Path, help="Target JSONL; defaults to annotations/short-text.<dataset>.jsonl")
     parser.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
     parser.add_argument("--taxonomy-version", default="fine")
@@ -183,7 +191,7 @@ def main() -> None:
                 validate(record, key[0], location)
                 if set(record["labels"]) - allowed or (len(record["labels"]) > 1 and set(record["labels"]) & exclusive):
                     raise ValueError(f"{location}: labels do not match the selected taxonomy")
-                if key in done or key not in by_key or record["text"] != by_key[key]["text"] or record.get("labeler") != labeler or record.get("taxonomy_version") != args.taxonomy_version:
+                if key in done or key not in by_key or record["text"] != by_key[key]["text"] or record.get("scope") != by_key[key].get("scope") or record.get("labeler") != labeler or record.get("taxonomy_version") != args.taxonomy_version:
                     raise ValueError(f"Existing candidate does not match source or run at {location}")
                 done.add(key)
     pending = [row for row in rows if (row["source"]["dataset"], row["source"]["record_id"]) not in done]

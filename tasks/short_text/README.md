@@ -36,9 +36,17 @@ tasks/short_text/
 ```json
 {
   "text": "這部電影很好看",
-  "source": { "dataset": "example_dataset", "record_id": "0001" }
+  "source": { "dataset": "example_dataset", "record_id": "0001" },
+  "scope": {
+    "formats": ["F02"],
+    "genres": ["G02"],
+    "topics": ["T08"],
+    "classified_by": { "formats": "rule", "genres": "ollama:gemma4:26b-mlx", "topics": "ollama:gemma4:26b-mlx" }
+  }
 }
 ```
+
+`scope` 記錄[語料收集範圍](../../data/text-collection-scope.md)，欄位格式見 [`data/README.md`](../../data/README.md)。情緒標註模型只依 `text` 判斷；`source` 用來對回紀錄，`scope` 不傳給模型。標註檔、合併檔與切分檔原樣保留 `scope`。
 
 ### 2. 標註輸出格式（寫入 `tasks/short_text/annotations/short-text.<dataset>.jsonl`）
 
@@ -46,6 +54,12 @@ tasks/short_text/
 {
   "text": "這部電影很好看",
   "source": { "dataset": "example_dataset", "record_id": "0001" },
+  "scope": {
+    "formats": ["F02"],
+    "genres": ["G02"],
+    "topics": ["T08"],
+    "classified_by": { "formats": "rule", "genres": "ollama:gemma4:26b-mlx", "topics": "ollama:gemma4:26b-mlx" }
+  },
   "labels": ["approval"],
   "taxonomy_version": "fine",
   "verified": false,
@@ -60,7 +74,7 @@ tasks/short_text/
 
 | 欄位 | 規則 |
 | --- | --- |
-| `text`、`source` | 與來源準備紀錄完全一致。 |
+| `text`、`source`、`scope` | 與來源準備紀錄完全一致；`scope` 不用於情緒判斷。 |
 | `labels` | 非空、無重複的分類 `id` 陣列，依 `taxonomy_version` 定義判斷。`neutral` 與 `unknown` 必須各自單獨使用。 |
 | `taxonomy_version` | 標註使用的分類識別名稱（如 `"fine"`）。 |
 | `verified` | 人工檢查並認可整組標籤後設為 `true`；LLM 標註一律為 `false`。 |
