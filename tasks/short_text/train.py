@@ -6,7 +6,6 @@ Run from the project root:
 """
 
 import argparse
-import json
 from pathlib import Path
 
 import sentence_transformers
@@ -15,17 +14,17 @@ from sentence_transformers import SentenceTransformer
 from torch import nn, optim
 from torch.utils.data import DataLoader, TensorDataset
 
-from taxonomy.encoding import check_mapping, map_labels, multi_hot
+from taxonomy.encoding import map_labels, multi_hot
 from utils import classification_metrics, get_device
 from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
 
-from .inspect import (
-    ANNOTATIONS,
-    FAMILY_MAPPING,
-    GO_MAPPING,
-    ROOT,
-    TAXONOMY,
-    TAXONOMY_VERSION,
+from .common import (
+    ARTIFACTS_DIR,
+    SPLIT_NAMES,
+    SPLIT_PATHS,
+    TAXONOMY_PATH,
+    get_mapping_info,
+    load_mapping,
     read_jsonl,
 )
 
@@ -33,18 +32,6 @@ PROMPT = CLASSIFICATION_PROMPT
 DIM = 768
 EPOCHS = 100
 LEARNING_RATE = 0.001
-ARTIFACTS_DIR = ROOT / "artifacts"
-SPLIT_NAMES = ("train", "dev", "test")
-SPLITS_DIR = ANNOTATIONS.parent / "splits"
-SPLIT_PATHS = {name: SPLITS_DIR / f"short-text.{name}.jsonl" for name in SPLIT_NAMES}
-
-
-def get_mapping_info(mapping_name: str) -> tuple[Path, str]:
-    if mapping_name == "family":
-        return FAMILY_MAPPING, "family"
-    if mapping_name == "go":
-        return GO_MAPPING, "go"
-    raise ValueError(f"Unsupported mapping: {mapping_name}")
 
 
 def get_cache_path(mapping_name: str, split_name: str) -> Path:
@@ -63,17 +50,8 @@ def load_data(mapping_name: str = "family"):
             f"Missing split files: {', '.join(map(str, missing))}. Run split.py first."
         )
     source_splits = {name: read_jsonl(SPLIT_PATHS[name]) for name in SPLIT_NAMES}
-    taxonomy = read_jsonl(TAXONOMY)
-    mapping_path, target_scheme = get_mapping_info(mapping_name)
-    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
-    source_to_target = check_mapping(
-        mapping,
-        [item["id"] for item in taxonomy],
-        TAXONOMY_VERSION,
-        target_scheme,
-        "v1",
-        mapping_path,
-    )
+    taxonomy = read_jsonl(TAXONOMY_PATH)
+    mapping, source_to_target = load_mapping(mapping_name, taxonomy)
     labels: list[str] = mapping["target_labels"]
 
     splits = {
@@ -225,6 +203,7 @@ def train(
     mapping_name: str,
     metadata: dict,
 ) -> nn.Module:
+    # TODO: Use dev loss to select the best checkpoint before model comparison.
     n_labels = len(labels)
     torch.manual_seed(42)
     dataloader = DataLoader(

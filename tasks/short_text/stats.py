@@ -12,8 +12,9 @@ from pathlib import Path
 
 from taxonomy.encoding import map_labels
 
-from .inspect import TAXONOMY, check_labels, load_mapping, read_jsonl
-from .merge import ANNOTATIONS_DIR, validate
+from .common import ANNOTATIONS_DIR, TAXONOMY_PATH, load_mapping, read_jsonl
+from data.common.annotation_inspect import check_labels, validate
+
 
 def annotation_path(filename: str) -> Path:
     if not re.fullmatch(r"short-text\.[A-Za-z0-9_-]+\.jsonl", filename):
@@ -63,65 +64,59 @@ def print_counts(
     title: str,
     key: str,
     reports: dict[str, dict],
-    *,
     mapped: bool = False,
     values: list[str] | None = None,
 ) -> None:
-    filenames = list(reports)
-    counters = [reports[name]["counts"][key] for name in filenames]
-    labels = values if values is not None else sorted(set().union(*(set(c) for c in counters)))
     print(f"\n{title}")
-    print("  value | " + " | ".join(filenames))
-    for label in labels:
-        cells = []
-        for filename, counter in zip(filenames, counters, strict=True):
-            denominator = reports[filename]["mappable" if mapped else "rows"]
-            count = counter[label]
-            cells.append(
-                f"{count} ({count / denominator:.1%})" if denominator else f"{count} (-)"
-            )
-        print(f"  {label} | " + " | ".join(cells))
+    keys = list(reports.keys())
+    header = ["value"] + keys
+    print("  " + " | ".join(header))
+    all_values = (
+        values
+        if values is not None
+        else sorted({val for r in reports.values() for val in r["counts"][key]})
+    )
+    for val in all_values:
+        row = [val]
+        for name in keys:
+            count = reports[name]["counts"][key][val]
+            base = reports[name]["mappable"] if mapped else reports[name]["rows"]
+            percent = f" ({count / base:.1%})" if base else ""
+            row.append(f"{count}{percent}")
+        print("  " + " | ".join(row))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    parser.add_argument(
-        "filenames", nargs="+", help="Names of JSONL files in annotations/ or annotations/splits/"
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("files", nargs="+", help="One or more annotation files under tasks/short_text/annotations/")
     parser.add_argument("--mapping", choices=("family", "go"), default="family")
     args = parser.parse_args()
-    if len(args.filenames) != len(set(args.filenames)):
-        parser.error("Each filename may be given only once")
 
-    taxonomy = read_jsonl(TAXONOMY)
+    taxonomy = read_jsonl(TAXONOMY_PATH)
     mapping, source_to_target = load_mapping(args.mapping, taxonomy)
     reports = {
         filename: summarize(read_annotations(filename, taxonomy), source_to_target)
-        for filename in args.filenames
+        for filename in args.files
     }
 
     print(f"Mapping: {args.mapping} ({len(mapping['target_labels'])} output classes)")
+    total_rows = sum(r["rows"] for r in reports.values())
     print("Files:")
-    total = sum(report["rows"] for report in reports.values())
-    show_share = len(reports) > 1
-    for filename, report in reports.items():
-        rows = report["rows"]
-        share = f" ({rows / total:.1%} of input rows)" if show_share else ""
-        print(
-            f"  {filename}: rows={rows}{share}; "
-            f"mappable={report['mappable']}, excluded={rows - report['mappable']}"
-        )
+    for name, r in reports.items():
+        percent = f" ({r['rows'] / total_rows:.1%} of input rows)" if len(reports) > 1 else ""
+        excluded = r["rows"] - r["mappable"]
+        print(f"  {name}: rows={r['rows']}{percent}; mappable={r['mappable']}, excluded={excluded}")
 
-    for title, key in (
-        ("Datasets (% of file rows)", "dataset"),
-        ("Original source splits (% of file rows)", "source_split"),
-        ("Verification (% of file rows)", "verified"),
-        ("Labels per row (% of file rows)", "labels_per_row"),
-        ("Source labels (% of file rows)", "source_labels"),
-    ):
-        print_counts(title, key, reports)
+    print_counts("Datasets (% of file rows)", "dataset", reports)
+    print_counts("Original source splits (% of file rows)", "source_split", reports)
+    print_counts("Verification (% of file rows)", "verified", reports)
+    print_counts("Labels per row (% of file rows)", "labels_per_row", reports)
+    print_counts(
+        "Source labels (% of file rows)",
+        "source_labels",
+        reports,
+        values=[item["id"] for item in taxonomy],
+    )
     print_counts(
         "Mapped labels (% of mappable rows)",
         "mapped_labels",

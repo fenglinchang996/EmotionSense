@@ -12,8 +12,8 @@
 | `crawl-manifest.json` | 各看板、頁面與文章的爬取進度 | Git 追蹤；清理匯出檔時不要刪除或重建 |
 | `structured/<看板>/<文章 ID>.json` | 從原始 HTML 解析出的逐篇文章 | 可重建，不提交 Git |
 | `exports/<看板>.jsonl` | 按需從逐篇 JSON 彙整的逐板匯出檔 | 可重建，不提交 Git |
-| `candidates/short-text.jsonl` | 從所有逐篇 JSON 收集、待篩選的短文本推文 | 可重建，不提交 Git |
-| `candidates/screening-decisions.jsonl` | 按候選 Id 保存 Ollama 的保留、排除與不確定判斷及當時文字 | 保留供續跑，不提交 Git |
+| `candidates/short-text.jsonl` | 從所有逐篇 JSON 收集的短文本推文 | 可重建，不提交 Git |
+| `prepared/short-text.jsonl` | 經長度、格式檢查與精確去重後，供短文本任務使用的文字與來源 Id | 可重建，不提交 Git |
 
 `crawl-manifest.json` 以「看板 → 頁碼 → 文章 ID」記錄進度。頁面狀態為 `partial` 或 `complete`；文章狀態為 `pending`、`structured`、`excluded`、`raw_only`、`unavailable`（HTTP 404／410）或 `failed`。`fetched_at` 是實際下載 HTML 的時間，未知時為 `null`。爬蟲每處理一篇就寫回進度，停止後可接續；`bundle.py` 不讀寫這份紀錄。
 
@@ -47,24 +47,18 @@ uv run python -m data.sources.ptt.crawl --board Diary --direction newer --pages 
 uv run python -m data.sources.ptt.structure
 uv run python -m data.sources.ptt.bundle
 uv run python -m data.sources.ptt.extract
-uv run python -m data.sources.ptt.screen_candidates --show-prompt
-uv run python -m data.sources.ptt.screen_candidates --status
-uv run python -m data.sources.ptt.screen_candidates --limit 20
+uv run python -m data.sources.ptt.prepare
 ```
 
 新看板先讀一次首頁以取得編號頁。`older` 先補未完成或缺漏的頁，再往舊頁前進；`newer` 重新讀目前最大頁碼，然後檢查較新的頁。`--pages` 是每板本次處理的頁數（1–100 頁），選中的頁會處理所有文章。`--page` 重新讀指定頁；搭配 `--retry-failed` 重試該頁先前 `failed` 或 `raw_only` 的文章。`state/` 內已有的舊頁快取會重用，最新頁則會重新下載；日期不作篩選或續抓條件。
 
 `structure.py` 可離線重跑解析；`bundle.py` 只讀 `structured/`，依文章 ID 排序輸出每篇一行的 JSONL 至 `exports/`。新增文章後可重跑匯出。JSONL 不做清理、標註或句子切分，不能直接當作訓練資料。
 
-`extract.py` 每次重讀所有 `structured/<看板>/<文章 ID>.json`，將各文章的推文寫入單一 `candidates/short-text.jsonl`。同篇文章中，原始位置相鄰、帳號相同，且每兩行顯示時間相同或相差 1 分鐘時合併。這是逐對判斷，連續多行的首尾可相差超過 1 分鐘。缺少帳號或時間、空白或純網址行會中斷合併；空白及純網址行不輸出。合併文字以換行保留原推文交界。`text` 只取 `push.content`，不加入推噓標記、帳號或時間。
+`extract.py` 每次重讀所有 `structured/<看板>/<文章 ID>.json`，將各文章的推文寫入單一 `candidates/short-text.jsonl`。同篇文章中，原始位置相鄰且帳號相同的推文一律合併，不以時間限制。缺少帳號、空白或純網址行會中斷合併；空白及純網址行不輸出。合併文字以換行保留原推文交界，`text` 不加入推噓標記、帳號或時間。
 
-`source.record_id` 由看板、文章 ID 與原始 `pushes` 的零起算 index 組成。單行以 `push-00187` 命名，合併第 187–189 行以 `push-00187-00189` 命名；篩除其他推文也不重排 index。相同文字可在 candidates 中有不同 Id，供回查各次出現位置。此檔尚未經 LLM 篩選，不是 `prepared/short-text.jsonl`。
+`source.record_id` 以斜線分隔看板、文章 ID、原始 `pushes` 的零起算 index、帳號與時間。例如 `Boy-Girl/M.1790989934.A.5C2/push-00187-00189/u-rogergon/t-10071120-10071121` 表示第 187–189 行，首末時間分別為 10/07 11:20 與 10/07 11:21。單行只寫一個 index 與時間；缺少帳號或時間時以 `unknown` 表示。原始時間沒有年份，index 不因篩除其他推文而重排。相同文字可在 candidates 中有不同 Id，供回查各次出現位置。
 
-`screen_candidates.py` 只把每種尚無決定的不重複候選文字送給本機 Ollama 判斷，請求內以臨時序號對應結果，不提供含看板名稱的來源 Id、前後文、帳號或時間。預設模型為 `muse-glimmer:30b-mlx`，固定提示詞可用 `--show-prompt` 查看。此篩選位於 PTT 的 `extract.py` 與後續 `prepare.py` 之間。
-
-- 每個候選 Id 保存一筆決定及當時完整文字；相同文字只呼叫模型一次，其他 Id 沿用該決定。新增文章若出現已判過的文字也直接沿用；`uncertain` 視為已處理。
-- 每批結果立即寫入 `screening-decisions.jsonl`。重新擷取後，同 Id、同文字不重判；Id 不變但文字變動，或產生新 Id 且文字未判過時，才呼叫模型。新 Id 的文字若已有決定，直接沿用。舊 Id 消失則保留歷史紀錄，但不算目前有效的判斷。`--status` 只統計差異，不寫入檔案或呼叫模型。
-- 篩選必須指定 `--limit N` 或 `--all`，避免意外啟動全量。預設一次只送一批、每批最多 8 種文字、逾時 300 秒、context 8192、高量思考。可用 `--batch-size`、`--timeout`、`--num-ctx`、`--thinking`、`--pause` 控制負載，停止後可續跑。格式不正確或輸出長度不足時，程式會縮小批次重試。
+`prepare.py` 直接讀取 candidates，不呼叫模型。PTT 短文本以 100 字元為上限，計算時不含推文交界的換行。超長或含替代字元 `�` 的文字不輸出；相同文字依候選檔順序只保留第一筆來源 Id。超長文字仍留在 candidates 供回查。準備結果只有 `text` 與 `source`，不含 F／G／T 或情緒標籤。截斷或語境不足造成的情緒難以判斷，留待後續標註依 taxonomy 的 `unknown` 定義處理。
 
 ## 擷取範圍與限制
 

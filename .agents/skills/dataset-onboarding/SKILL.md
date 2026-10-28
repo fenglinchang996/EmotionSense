@@ -39,13 +39,13 @@ description: Onboard or prepare a dataset for the short-text task through prepar
 
 ### 4. 依序實作與執行
 
-在來源 README 寫明實際指令、清洗與 Id 規則。之後依序執行：
+在來源 README 寫明實際指令、清洗與 Id 規則。清洗與提取方式依資料特性彈性安排（`extract.py` 與篩選為軟性建議實作）：
 
-- **提取**：`uv run python -m data.sources.<dataset>.extract` 產生 `candidates/short-text.jsonl`，保留文字與來源 Id。檢查文字與 Id 唯一、文字非空。
-- **準備**：`uv run python -m data.sources.<dataset>.prepare` 驗證完整性與格式後輸出 prepared。
-- **準備資料契約**：輸出至 `prepared/short-text.jsonl`，包含 `text`、`source`（`dataset`, `record_id`）及適用時的 `source_split`；格式依 [`data/README.md`](../../../data/README.md)。不加入情緒標籤或 F／G／T。
+- **提取與篩選（建議）**：若原始資料為非結構化、多檔案或含有雜訊推文，可實作 `extract.py` 產生 `candidates/`，必要時加入篩選步驟。
+- **準備（必備）**：`uv run python -m data.sources.<dataset>.prepare` 驗證完整性與格式後輸出 prepared。
+- **準備資料契約（硬性）**：輸出至 `prepared/short-text.jsonl`，包含 `text`、`source`（`dataset`, `record_id`）及適用時的 `source_split`；格式依 [`data/README.md`](../../../data/README.md)。不加入情緒標籤或 F／G／T。
 
-若另做收集範圍評估，先依[收集範圍](../../../data/text-collection-scope.md)與使用者確認規則及具體模型，獨立產出 `scope/short-text-scope.<模型或規則>.jsonl`。模型輸入要分批並可續跑，結果按 Id 保存；這一步不影響 prepared 或情緒標註。
+若另做收集範圍評估，先依[收集範圍](../../../data/text-collection-scope.md)與使用者確認規則及具體模型，獨立產出 `scope/short-text-scope.<模型或規則>.jsonl`。模型輸入要分批並可續跑，結果按 Id 保存；此獨立步驟不影響 prepared 或情緒標註。
 
 ### 5. 檢查準備結果
 

@@ -1,4 +1,4 @@
-"""Extract adjacent PTT pushes for later short-text screening.
+"""Extract adjacent PTT pushes as short-text candidates.
 
 Run from the project root: uv run python -m data.sources.ptt.extract
 """
@@ -6,12 +6,11 @@ Run from the project root: uv run python -m data.sources.ptt.extract
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import json
 import os
 import re
 from pathlib import Path
-
+from urllib.parse import quote
 
 SOURCE = Path(__file__).resolve().parent
 STRUCTURED = SOURCE / "structured"
@@ -20,33 +19,27 @@ URL_ONLY = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 PUSH_TIME = re.compile(r"(\d{2})/(\d{2}) (\d{2}):(\d{2})")
 
 
-def parsed_time(value: object) -> datetime | None:
-    if not isinstance(value, str) or not (match := PUSH_TIME.fullmatch(value)):
-        return None
-    try:
-        return datetime(2000, *map(int, match.groups()))
-    except ValueError:
-        return None
+def id_time(value: object) -> str:
+    match = PUSH_TIME.fullmatch(value) if isinstance(value, str) else None
+    return "".join(match.groups()) if match else "unknown"
 
 
-def adjacent_minute(previous: object, current: object) -> bool:
-    first, second = parsed_time(previous), parsed_time(current)
-    if first is None or second is None:
-        return False
-    minutes = int((second - first).total_seconds() // 60)
-    if first.month == 12 and first.day == 31 and second.month == 1 and second.day == 1:
-        minutes += 366 * 24 * 60
-    return minutes in (0, 1)
-
-
-def candidate(board: str, article_id: str, parts: list[tuple[int, str]]) -> dict:
+def candidate(
+    board: str, article_id: str, user: object, parts: list[tuple[int, str, object]]
+) -> dict:
     first, last = parts[0][0], parts[-1][0]
     suffix = f"push-{first:05d}"
+    time = f"t-{id_time(parts[0][2])}"
     if last != first:
         suffix += f"-{last:05d}"
+        time += f"-{id_time(parts[-1][2])}"
+    account = quote(user, safe="") if isinstance(user, str) and user else "unknown"
     return {
-        "text": "\n".join(text for _, text in parts),
-        "source": {"dataset": "ptt", "record_id": f"{board}:{article_id}:{suffix}"},
+        "text": "\n".join(text for _, text, _ in parts),
+        "source": {
+            "dataset": "ptt",
+            "record_id": f"{board}/{article_id}/{suffix}/u-{account}/{time}",
+        },
     }
 
 
@@ -70,19 +63,26 @@ def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int]:
                 ):
                     raise ValueError(f"Invalid structured article: {path}")
                 articles += 1
-                parts: list[tuple[int, str]] = []
-                previous_user = previous_time = None
+                parts: list[tuple[int, str, object]] = []
+                previous_user = None
 
                 def flush() -> None:
                     nonlocal candidates, parts
                     if parts:
-                        row = candidate(record["board"], record["article_id"], parts)
-                        destination.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n")
+                        row = candidate(
+                            record["board"], record["article_id"], previous_user, parts
+                        )
+                        destination.write(
+                            json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+                            + "\n"
+                        )
                         candidates += 1
                         parts = []
 
                 for index, push in enumerate(record["pushes"]):
-                    if not isinstance(push, dict) or not isinstance(push.get("content"), str):
+                    if not isinstance(push, dict) or not isinstance(
+                        push.get("content"), str
+                    ):
                         raise ValueError(f"Invalid push at {path}:pushes[{index}]")
                     pushes += 1
                     text = push["content"].strip()
@@ -100,11 +100,10 @@ def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int]:
                         and isinstance(user, str)
                         and user
                         and user == previous_user
-                        and adjacent_minute(previous_time, push.get("time"))
                     ):
                         flush()
-                    parts.append((index, text))
-                    previous_user, previous_time = user, push.get("time")
+                    parts.append((index, text, push.get("time")))
+                    previous_user = user
                 flush()
         os.replace(temporary, output)
     finally:

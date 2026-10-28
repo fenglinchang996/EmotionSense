@@ -6,15 +6,14 @@ Run from the project root: uv run python -m tasks.short_text.split
 import hashlib
 import json
 
-from .merge import validate
-from .inspect import (
-    ANNOTATIONS,
-    TAXONOMY,
-    check_labels,
+from .common import (
+    FULL_PATH,
+    SPLIT_NAMES,
+    SPLITS_DIR,
+    TAXONOMY_PATH,
     read_jsonl,
 )
-SPLIT_NAMES = ("train", "dev", "test")
-SPLITS_DIR = ANNOTATIONS.parent / "splits"
+from data.common.annotation_inspect import check_labels, validate
 
 
 def source_hash(source: dict) -> int:
@@ -91,16 +90,16 @@ def write_splits(splits: dict[str, list[dict]]) -> None:
 
 
 def main() -> None:
-    rows = read_jsonl(ANNOTATIONS)
+    rows = read_jsonl(FULL_PATH)
     for row_number, row in enumerate(rows, 1):
         source = row.get("source") if isinstance(row, dict) else None
         dataset = source.get("dataset") if isinstance(source, dict) else None
-        validate(row, dataset, f"{ANNOTATIONS}:{row_number}")
-    taxonomy = read_jsonl(TAXONOMY)
+        validate(row, dataset, f"{FULL_PATH}:{row_number}")
+    taxonomy = read_jsonl(TAXONOMY_PATH)
     label_ids = [item["id"] for item in taxonomy]
     if not rows or not label_ids or len(label_ids) != len(set(label_ids)):
         raise ValueError("Annotations or taxonomy are empty, or taxonomy IDs are duplicated")
-    check_labels(rows, taxonomy, ANNOTATIONS)
+    check_labels(rows, taxonomy, FULL_PATH)
     splits = make_splits(rows)
     if any(not splits[name] for name in SPLIT_NAMES):
         raise ValueError("Each train/dev/test split must contain at least one record")

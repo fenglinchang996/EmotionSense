@@ -105,13 +105,13 @@ data/sources/synthetic_short_text_zh/
 
 4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
    標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `prepared/short-text.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
-5. **組裝與對照驗收（輸出 `tasks/short_text/annotations/short-text.synthetic_short_text_zh.jsonl`）**：
+5. **組裝與對照驗收（輸出 `annotations/short-text.jsonl`）**：
 
    ```bash
    uv run python -m data.sources.synthetic_short_text_zh.verify
    ```
 
-   依 `record_id` 將 `prepared/short-text.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝為完整標註檔，並檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
+   依 `record_id` 將 `prepared/short-text.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝。已有決策不覆寫，新 ID 追加至 `annotations/short-text.jsonl`，同 ID 的文字修訂須先明確處理。接著檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
 
 ## 未來增量擴充方式
 

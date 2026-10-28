@@ -11,19 +11,27 @@ Run from the project root:
 """
 
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
-from tasks.short_text.inspect import TAXONOMY, check_labels, read_jsonl
-from tasks.short_text.merge import ANNOTATIONS_DIR, validate
+from data.common.annotation_inspect import (
+    TAXONOMY_PATH as TAXONOMY,
+)
+from data.common.annotation_inspect import (
+    check_labels,
+    decision_path,
+    read_decisions,
+    read_jsonl,
+    validate,
+)
 
 SOURCE_DIR = Path(__file__).resolve().parent
 BATCHES_DIR = SOURCE_DIR / "raw" / "batches"
 BLIND_PARTS_DIR = SOURCE_DIR / "raw" / "blind_annotations"
 PREPARED_PATH = SOURCE_DIR / "prepared" / "short-text.jsonl"
 DATASET_NAME = "synthetic_short_text_zh"
-DEFAULT_ANNOTATION_PATH = ANNOTATIONS_DIR / f"short-text.{DATASET_NAME}.jsonl"
+DEFAULT_ANNOTATION_PATH = decision_path(DATASET_NAME)
 
 
 def update_parts_labeler(model: str, reasoning: str) -> None:
@@ -36,7 +44,11 @@ def update_parts_labeler(model: str, reasoning: str) -> None:
             if not line.strip():
                 continue
             item = json.loads(line)
-            rid = item["record_id"] if "record_id" in item else item["source"]["record_id"]
+            rid = (
+                item["record_id"]
+                if "record_id" in item
+                else item["source"]["record_id"]
+            )
             compact = {
                 "record_id": rid,
                 "labels": item["labels"],
@@ -64,11 +76,19 @@ def assemble_from_parts(output_path: Path) -> int:
             if not line.strip():
                 continue
             item = json.loads(line)
-            rid = item["record_id"] if "record_id" in item else item["source"]["record_id"]
+            rid = (
+                item["record_id"]
+                if "record_id" in item
+                else item["source"]["record_id"]
+            )
             if rid not in prepared_by_id:
                 raise ValueError(f"{p}:{line_no}: unknown record_id {rid}")
+            if rid in part_by_id:
+                raise ValueError(f"{p}:{line_no}: duplicate record_id {rid}")
             if "labeler" not in item:
-                raise ValueError(f"{p}:{line_no}: missing labeler in blind annotation part")
+                raise ValueError(
+                    f"{p}:{line_no}: missing labeler in blind annotation part"
+                )
             prep = prepared_by_id[rid]
             part_by_id[rid] = {
                 "text": prep["text"],
@@ -87,20 +107,32 @@ def assemble_from_parts(output_path: Path) -> int:
         )
 
     ordered = [part_by_id[r["source"]["record_id"]] for r in prepared_rows]
-    content = "".join(
-        json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
-        for row in ordered
-    )
+    existing = read_decisions(output_path, DATASET_NAME) if output_path.exists() else {}
+    additions = []
+    for row in ordered:
+        rid = row["source"]["record_id"]
+        revisions = existing.get((rid, row["taxonomy_version"]))
+        if not revisions:
+            additions.append(row)
+        elif revisions[-1]["text"] != row["text"]:
+            raise ValueError(
+                f"Changed text needs an explicit annotation decision for {rid}"
+            )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    if not output_path.exists() or output_path.read_text(encoding="utf-8") != content:
-        output_path.write_text(content, encoding="utf-8")
-    return len(ordered)
+    with output_path.open("a", encoding="utf-8") as stream:
+        for row in additions:
+            stream.write(
+                json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
+            )
+    return len(additions)
 
 
 def load_raw_map() -> dict[str, dict]:
     raw_map = {}
     for path in sorted(BATCHES_DIR.glob("batch_*.jsonl")):
-        for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for line_no, line in enumerate(
+            path.read_text(encoding="utf-8").splitlines(), 1
+        ):
             if not line.strip():
                 continue
             entry = json.loads(line)
@@ -134,7 +166,9 @@ def main() -> None:
     args = parser.parse_args()
 
     if bool(args.set_labeler_model) != bool(args.set_labeler_reasoning):
-        raise ValueError("Provide both --set-labeler-model and --set-labeler-reasoning together")
+        raise ValueError(
+            "Provide both --set-labeler-model and --set-labeler-reasoning together"
+        )
     if args.set_labeler_model and args.set_labeler_reasoning:
         update_parts_labeler(args.set_labeler_model, args.set_labeler_reasoning)
 
@@ -143,11 +177,23 @@ def main() -> None:
         raise FileNotFoundError(f"No raw batch records found under {BATCHES_DIR}")
     assembled = assemble_from_parts(args.annotations)
     if assembled:
-        print(f"Assembled {assembled} blind annotation records into {args.annotations}")
+        print(
+            f"Saved {assembled} new blind annotation decisions into {args.annotations}"
+        )
     if not args.annotations.exists():
         raise FileNotFoundError(f"Missing annotation file: {args.annotations}")
 
-    ann_rows = read_jsonl(args.annotations)
+    prepared_rows = read_jsonl(PREPARED_PATH)
+    decisions = read_decisions(args.annotations, DATASET_NAME)
+    ann_rows = []
+    for prepared in prepared_rows:
+        rid = prepared["source"]["record_id"]
+        revisions = decisions.get((rid, "fine"))
+        if not revisions:
+            raise ValueError(f"Missing annotation decision for {rid}")
+        if revisions[-1]["text"] != prepared["text"]:
+            raise ValueError(f"Changed text needs a decision for {rid}")
+        ann_rows.append(revisions[-1])
     taxonomy = read_jsonl(TAXONOMY)
 
     # Validate format and taxonomy constraints

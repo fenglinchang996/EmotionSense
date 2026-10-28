@@ -11,12 +11,12 @@ description: Plan, label, or review prepared short-text records using the projec
 
 1. **讀取基準檔案**：直接讀取分類定義（預設為 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)）與短文本規範（[`tasks/short_text/README.md`](../../../tasks/short_text/README.md)）。
 2. **確認任務範圍**：開始寫入前，與使用者共同決定：
-   - 由誰標註及如何執行：人工、目前助手直接標註，或使用 Ollama／其他 LLM 批次標註。`annotate_ollama.py` 只是其中一種工具，不預設使用
+   - 由誰標註及如何執行：目前由助手直接標註；若改採人工或其他模型，先與使用者確認
    - 目標資料集與筆數範圍（例如全部或指定區間）
    - 使用的 `taxonomy_version`（預設為 `fine`）
    - 若由 LLM 標註，確認 `labeler.model`（實際模型名稱）與 `labeler.reasoning`（思考強度或設定）；LLM 自身未必能得知外部設定，禁止自行猜測或硬編碼。人工標註時兩欄皆為 `null`
-   - 輸出檔案路徑（預設為 `tasks/short_text/annotations/short-text.<dataset>.jsonl` 或指定的候選檔，不覆蓋已人工確認 `verified: true` 的紀錄）
-3. **標註與檢查**：逐筆判讀並輸出符合格式的 JSONL，檢查本次標註筆數、原文與來源 ID 是否對應 `prepared/short-text.jsonl`，且標籤符合分類定義與 `exclusive` 規則。若只標註部分紀錄，提醒使用者目前的範圍與筆數，由使用者決定是否繼續。
+   - 輸出檔案路徑（預設為 `data/sources/<dataset>/annotations/short-text.jsonl`，不覆蓋已人工確認 `verified: true` 的紀錄）
+3. **標註與即時驗證**：先按來源 ID 與分類版本比對既有決策。文字相同時沿用；文字變動時呈現新舊原文，請使用者決定沿用、重標或暫不納入，沿用須更新 `evidence`。助手逐筆判讀並保存符合格式的 JSONL。標註完成後，執行 `uv run python -m data.common.annotation_inspect <dataset>` 進行出廠品質檢驗。若只標註部分紀錄，提醒使用者目前的範圍與筆數，由使用者決定是否繼續。
 
 ## 判讀規則
 

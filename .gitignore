@@ -10,5 +10,6 @@ data/sources/*/scope/
 data/sources/*/prepared/
 data/sources/*/state/
 data/sources/ptt/exports/
-data/**/annotations/
+tasks/short_text/annotations/short-text.full.jsonl
+tasks/short_text/annotations/splits/
 

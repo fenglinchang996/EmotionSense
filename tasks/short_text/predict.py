@@ -17,6 +17,7 @@ from pathlib import Path
 import torch
 from sentence_transformers import SentenceTransformer
 
+from .common import get_mapping_info
 from .train import (
     DIM,
     MODEL_ID,
@@ -25,7 +26,6 @@ from .train import (
     classifier,
     embed,
     get_classifier_path,
-    get_mapping_info,
     load_encoder,
 )
 
