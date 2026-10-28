@@ -1,0 +1,118 @@
+# 繁體中文合成短文本（`synthetic_short_text_zh`）
+
+本來源以四維正交矩陣（種子標籤 × 文本格式 F × 文類 G × 主題 T × 表達顯隱度）合成繁體中文短文本，用來補足稀有情緒類別樣本，並消除 [EmbeddingGemma 2](../../../utils/embeddinggemma.py) 語義向量中的主題與情緒糾纏。
+
+分類定義見 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)，收集範圍三軸代碼見 [`data/text-collection-scope.md`](../../text-collection-scope.md)，下游標註規範見 [`tasks/short_text/README.md`](../../../tasks/short_text/README.md)。
+
+## 目錄與檔案結構
+
+```text
+data/sources/synthetic_short_text_zh/
+├── README.md                    # 合成方法、欄位契約與擴充流程（本檔）
+├── blueprint.py                 # 盤點既有資料並產生正交抽樣藍圖
+├── prepare.py                   # 驗證去重並輸出 prepared/short-text.jsonl
+├── verify.py                    # 比對原始種子標籤與盲測重標結果
+├── raw/                         # 原始藍圖與定向生成批次（不提交 Git）
+│   ├── blueprints/
+│   │   └── batch_01.jsonl ...   # 各批次生成規格與既有文本避重清單
+│   └── batches/
+│       └── batch_01.jsonl ...   # 定向生成的原始紀錄
+└── prepared/                    # 標準短文本輸入（不提交 Git）
+    └── short-text.jsonl
+```
+
+## 四維正交矩陣設計
+
+### 1. 種子標籤與批次分組（58 類）
+
+初期基準規模為 **1,200 筆**，分為 15 個批次（`batch_01` 至 `batch_15`，每批 80 筆）：
+
+- **56 個情緒與輔助標籤**（`batch_01`–`batch_14`，每批 4 類）：每類作為主種子（`seed_label`）生成 20 筆，共 1,120 筆。相近易混淆標籤編入同一批次或相鄰批次，對照 `boundary_zh` 撰寫。
+- **`neutral`（50 筆，`batch_15`）**：跨 `T01`–`T14` 的客觀敘述。包含表面帶有情緒詞彙、實為客觀描述他人感受或事件狀態的對照樣本（測試表達者辨識）。
+- **`unknown`（30 筆，`batch_15`）**：包含文字截斷片段（`F09`）與缺乏上下文而無法分辨字面情緒或反諷的句子（`F01`／`F02`）。
+
+### 2. 格式與長度梯度（`length_tier` 與 `scope.formats`）
+
+每類情緒的 20 筆樣本按固定比例分配長度，控制在 5 句、200 字以內：
+
+| `length_tier` | `scope.formats` | 句數與字數範圍    | 占比                 | 典型語境                             |
+| ------------- | --------------- | ----------------- | -------------------- | ------------------------------------ |
+| `short`       | `["F01"]`       | 1 句，6–20 字     | 25%                  | 論壇推噓文、通訊軟體單句訊息、短感嘆 |
+| `medium`      | `["F01"]`       | 1 句，21–50 字    | 35%                  | 交代完整因果或當下反應的獨立單句     |
+| `multi`       | `["F02"]`       | 2–4 句，51–160 字 | 40%                  | 社群短貼文、店家與影劇短評、生活日記 |
+| `fragment`    | `["F09"]`       | 1 句，4–25 字     | 專用於部分 `unknown` | 語句截斷或省略關鍵主詞與前因的殘片   |
+
+### 3. 主題與文類正交化（`scope.topics` 與 `scope.genres`）
+
+- **主題（`T01`–`T14`）**：`blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。同一個主題必然同時擁有正向、負向、認知與中性樣本，使分類頭無法靠主題關鍵字作弊。
+- **文類（`G01`–`G07`）**：依語境輪轉分配個人經驗（`G01`）、評價與立場（`G02`）、虛構敘事與台詞（`G03`）、自然交談（`G04`）、討論與辯論（`G05`）、報導與說明（`G06`）及抒情韻文（`G07`）。
+- **判定來源（`scope.classified_by`）**：格式、文類與主題皆由生成藍圖預先指定，`prepare.py` 輸出時統一標記為 `"rule"`。
+
+### 4. 表達顯隱度（`style`）
+
+- `explicit`（直述型，35%）：自然使用情緒詞或感嘆詞直接抒發。
+- `implicit`（情境與行為描寫型，45%）：**禁止出現該種子標籤的字面名稱**，改以生理反應、動作細節或處境陳述呈現感受。
+- `colloquial`（臺灣日常與網路口語型，20%）：使用當代臺灣繁中口語、倒裝或社群慣用表達。
+
+## 欄位契約與 `record_id` 規則
+
+- **`record_id` 格式**：`syn-<topic>-<genre>-<NNNN>`（如 `syn-t02-g01-0684`、`syn-t01-g01-0001`）。以小寫主題代碼與文類代碼加上四位全域流水號組成（`0001`–`1200`，增量擴充時自動從目前最大流水號 + 1 接續編號）。此編碼兼具語意可讀性與一對一溯源能力，同時避免在 `prepared/short-text.jsonl` 中洩漏情緒標籤名稱，確保下游重標維持真正的盲測。
+- **`raw/batches/batch_XX.jsonl` 格式**：
+
+```json
+{
+  "record_id": "syn-t02-g01-0684",
+  "batch_id": "batch_09",
+  "seed_label": "remorse",
+  "length_tier": "multi",
+  "style": "implicit",
+  "scope": {
+    "formats": ["F02"],
+    "genres": ["G01"],
+    "topics": ["T02"],
+    "classified_by": { "formats": "rule", "genres": "rule", "topics": "rule" }
+  },
+  "text": "剛剛對媽媽吼完甩門出去，回頭看到流理台上還放著她特地幫我留的熱湯。我到底在發什麼瘋，真想打自己一巴掌。"
+}
+```
+
+- **`prepared/short-text.jsonl` 格式**：由 `prepare.py` 去除 `seed_label`、`batch_id`、`length_tier` 與 `style` 後輸出，僅保留 `text`、`source` 與 `scope`，供下游盲測重標與訓練讀取。
+
+## 定向生成與盲測重標流程
+
+生成與標註拆為獨立的兩階段，不壓制自然共現的副標籤：
+
+1. **產生藍圖**：
+
+   ```bash
+   uv run python -m data.sources.synthetic_short_text_zh.blueprint
+   ```
+
+2. **定向生成（寫入 `raw/batches/batch_XX.jsonl`）**：
+   依藍圖指定的 `seed_label`、`scope`、`length_tier` 與 `style` 撰寫繁中短文本。生成時以自然語感為優先，允許句子自然帶出其他共現情緒或立場線索。
+3. **轉換標準語料（寫入 `prepared/short-text.jsonl`）**：
+
+   ```bash
+   uv run python -m data.sources.synthetic_short_text_zh.prepare
+   ```
+
+4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
+   標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `prepared/short-text.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
+5. **組裝與對照驗收（輸出 `tasks/short_text/annotations/short-text.synthetic_short_text_zh.jsonl`）**：
+
+   ```bash
+   uv run python -m data.sources.synthetic_short_text_zh.verify
+   ```
+
+   依 `record_id` 將 `prepared/short-text.jsonl` 的原文、`scope` 與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝為完整標註檔，並檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數、F／G／T 分布與文字唯一性。
+
+## 未來增量擴充方式
+
+當需要為全體或特定標籤增加樣本時：
+
+1. 執行 `uv run python -m data.sources.synthetic_short_text_zh.blueprint --add-per-label <N>`（或以 `--labels <id1,id2>` 指定特定標籤）。
+2. `blueprint.py` 會自動掃描 `raw/batches/*.jsonl` 中已存在的紀錄：
+   - 自動從各標籤目前最大序號 + 1 接續編配 `record_id`。
+   - 統計各標籤目前已涵蓋的 `(T, G, length_tier, style)` 次數，優先挑選出現次數最少的組合。
+   - 在新藍圖附上該標籤已生成的既有文本清單（`existing_texts`），供生成時比對，避免重複文字或雷同情境。
+3. 完成新批次的生成與盲測重標後，依序執行 `prepare.py` 與 `verify.py` 即可無縫併入。
