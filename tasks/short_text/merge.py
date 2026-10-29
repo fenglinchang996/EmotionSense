@@ -11,6 +11,7 @@ from data.common.annotation_inspect import (
     read_decisions,
     read_prepared,
 )
+
 from .common import (
     DATA_SOURCES_DIR,
     FULL_PATH,
@@ -26,8 +27,8 @@ def merge_annotations(
     if not inputs:
         raise FileNotFoundError(f"No prepared short-text data under {sources}")
 
-    records = []
-    seen_text = {}
+    records_by_text = {}
+    duplicates = []
     missing = []
     changed = []
     removed = 0
@@ -37,8 +38,12 @@ def merge_annotations(
         path = prepared_path.parent.parent / "annotations" / "short-text.jsonl"
         if not path.exists():
             if not skip_unresolved:
-                raise FileNotFoundError(f"{dataset}: annotation decisions missing: {path}")
-            missing.extend(f"{dataset}/{row['source']['record_id']}" for row in prepared)
+                raise FileNotFoundError(
+                    f"{dataset}: annotation decisions missing: {path}"
+                )
+            missing.extend(
+                f"{dataset}/{row['source']['record_id']}" for row in prepared
+            )
             continue
         report = inspect_dataset(dataset, sources)
         if (report["missing_ids"] or report["changed_ids"]) and not skip_unresolved:
@@ -49,7 +54,14 @@ def merge_annotations(
 
         decisions = read_decisions(path, dataset)
         active_ids = {row["source"]["record_id"] for row in prepared}
-        removed += len({record_id for record_id, version in decisions if version == TAXONOMY_VERSION} - active_ids)
+        removed += len(
+            {
+                record_id
+                for record_id, version in decisions
+                if version == TAXONOMY_VERSION
+            }
+            - active_ids
+        )
         for row in prepared:
             record_id = row["source"]["record_id"]
             revisions = decisions.get((record_id, TAXONOMY_VERSION))
@@ -61,16 +73,44 @@ def merge_annotations(
                 changed.append(f"{dataset}/{record_id}")
                 continue
             text = row["text"]
-            if text in seen_text:
-                raise ValueError(f"{dataset}/{record_id}: duplicate text (first at {seen_text[text]})")
-            seen_text[text] = f"{dataset}/{record_id}"
             merged = {field: row[field] for field in ("text", "source")}
-            merged.update({field: decision[field] for field in OUTPUT_FIELDS if field not in ("text", "source")})
+            merged.update(
+                {
+                    field: decision[field]
+                    for field in OUTPUT_FIELDS
+                    if field not in ("text", "source")
+                }
+            )
             if "source_split" in row:
                 merged["source_split"] = row["source_split"]
             if "evidence" in decision:
                 merged["evidence"] = decision["evidence"]
-            records.append(merged)
+
+            if text not in records_by_text:
+                records_by_text[text] = merged
+            else:
+                existing = records_by_text[text]
+                existing_id = (
+                    f"{existing['source']['dataset']}/{existing['source']['record_id']}"
+                )
+                current_id = f"{dataset}/{record_id}"
+                # Strategy A: Prioritize verified records over unverified; otherwise keep first seen.
+                if merged.get("verified", False) and not existing.get("verified", False):
+                    records_by_text[text] = merged
+                    duplicates.append(
+                        f"{current_id} (verified=True, replaced {existing_id})"
+                    )
+                else:
+                    duplicates.append(
+                        f"{current_id} (skipped duplicate, kept {existing_id})"
+                    )
+
+    records = list(records_by_text.values())
+
+    if duplicates:
+        summary = f"{len(duplicates)} duplicate text records across sources"
+        examples = f"; e.g. {duplicates[:5]}"
+        print(f"Deduplicated cross-source duplicates: {summary}{examples}")
 
     if missing or changed:
         summary = f"{len(missing)} missing, {len(changed)} changed text"
@@ -85,7 +125,9 @@ def merge_annotations(
     output.parent.mkdir(parents=True, exist_ok=True)
     if not output.exists() or output.read_text(encoding="utf-8") != content:
         output.write_text(content, encoding="utf-8")
-    print(f"Current annotations: {len(records)}; historical IDs absent from prepared: {removed}")
+    print(
+        f"Current annotations: {len(records)}; historical IDs absent from prepared: {removed}"
+    )
     return len(records)
 
 
@@ -103,7 +145,11 @@ def main() -> None:
         default=FULL_PATH,
         help="Output canonical merged JSONL",
     )
-    parser.add_argument("--skip-unresolved", action="store_true", help="Exclude missing or changed annotations from this merge")
+    parser.add_argument(
+        "--skip-unresolved",
+        action="store_true",
+        help="Exclude missing or changed annotations from this merge",
+    )
     args = parser.parse_args()
 
     count = merge_annotations(args.sources, args.output, args.skip_unresolved)

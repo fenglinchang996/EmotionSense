@@ -198,12 +198,14 @@ def classifier(n_labels: int) -> nn.Module:
 def train(
     train_x: torch.Tensor,
     train_y: torch.Tensor,
+    dev_x: torch.Tensor,
+    dev_y: torch.Tensor,
     labels: list[str],
     checkpoint_path: Path,
     mapping_name: str,
     metadata: dict,
+    patience: int = 12,
 ) -> nn.Module:
-    # TODO: Use dev loss to select the best checkpoint before model comparison.
     n_labels = len(labels)
     torch.manual_seed(42)
     dataloader = DataLoader(
@@ -212,7 +214,13 @@ def train(
     head = classifier(n_labels)
     optimizer = optim.AdamW(head.parameters(), lr=LEARNING_RATE)
     criteria = nn.BCEWithLogitsLoss()
-    for epoch in range(EPOCHS):
+
+    best_dev_loss = float("inf")
+    best_epoch = 0
+    best_state = None
+    epochs_without_improvement = 0
+
+    for epoch in range(1, EPOCHS + 1):
         head.train()
         running_loss = 0.0
         for batch_x, batch_y in dataloader:
@@ -223,7 +231,34 @@ def train(
             optimizer.step()
             running_loss += loss.item()
         avg_loss = running_loss / len(dataloader)
-        print(f"epoch {epoch + 1} loss: {avg_loss:.4f}")
+
+        head.eval()
+        with torch.inference_mode():
+            dev_loss = criteria(head(dev_x), dev_y).item()
+
+        if dev_loss < best_dev_loss:
+            best_dev_loss = dev_loss
+            best_epoch = epoch
+            best_state = {k: v.cpu().clone() for k, v in head.state_dict().items()}
+            epochs_without_improvement = 0
+            star = " *"
+        else:
+            epochs_without_improvement += 1
+            star = ""
+
+        print(
+            f"epoch {epoch:2d}/{EPOCHS} - train_loss: {avg_loss:.4f} - dev_loss: {dev_loss:.4f}{star}"
+        )
+
+        if epochs_without_improvement >= patience:
+            print(
+                f"Early stopping triggered at epoch {epoch}. Best epoch was {best_epoch} with dev_loss {best_dev_loss:.4f}."
+            )
+            break
+
+    if best_state is not None:
+        head.load_state_dict(best_state)
+
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "state_dict": head.state_dict(),
@@ -231,13 +266,19 @@ def train(
         "mapping": mapping_name,
         "dim": DIM,
         "metadata": metadata,
+        "best_epoch": best_epoch,
+        "best_dev_loss": best_dev_loss,
     }
     torch.save(payload, checkpoint_path)
-    print(f"Saved classifier checkpoint to {checkpoint_path}")
+    print(
+        f"Saved best classifier checkpoint to {checkpoint_path} (epoch {best_epoch}, dev_loss: {best_dev_loss:.4f})"
+    )
     return head
 
 
-def run_train(mapping_name: str = "family", force: bool = False) -> None:
+def run_train(
+    mapping_name: str = "family", force: bool = False, patience: int = 12
+) -> None:
     labels, splits, targets = load_data(mapping_name)
     n_labels = len(labels)
     vectors = get_vectors(splits, mapping_name, force=force)
@@ -258,10 +299,13 @@ def run_train(mapping_name: str = "family", force: bool = False) -> None:
         head = train(
             vectors["train"],
             targets["train"],
+            vectors["dev"],
+            targets["dev"],
             labels,
             classifier_path,
             mapping_name,
             metadata,
+            patience=patience,
         )
     head.eval()
 
@@ -289,9 +333,15 @@ def main() -> None:
         action="store_true",
         help="Recompute embeddings and retrain even if matching artifacts exist",
     )
+    parser.add_argument(
+        "--patience",
+        type=int,
+        default=12,
+        help="Early stopping patience epochs on dev loss (default: 12)",
+    )
 
     args = parser.parse_args()
-    run_train(args.mapping, args.force)
+    run_train(args.mapping, args.force, args.patience)
 
 
 if __name__ == "__main__":

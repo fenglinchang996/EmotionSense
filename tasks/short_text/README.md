@@ -23,6 +23,7 @@ tasks/short_text/
 ├── split.py                # 切分 train / dev / test
 ├── stats.py                # 統計指定標註檔或切分檔
 ├── train.py                # 訓練多標籤分類模型
+├── evaluate.py             # 評估模型於指定切分之整體與各類別詳細指標
 └── predict.py              # 互動與單句推論 CLI
 ```
 
@@ -30,7 +31,7 @@ tasks/short_text/
 
 來源的 prepared 與標註決策格式見[資料目錄規範](../../data/README.md)。合併檔與切分檔保留 prepared 提供的 `source_split`。
 
-`merge.py` 掃描各來源的 `prepared/short-text.jsonl`，以 prepared 的紀錄為準，只輸出 Id、原文與分類版本都對得上的決策。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。
+`merge.py` 掃描各來源的 `prepared/short-text.jsonl`，以 prepared 的紀錄為準，只輸出 Id、原文與分類版本都對得上的決策。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
 
 ## 常用指令
 
@@ -53,7 +54,11 @@ uv run python -m tasks.short_text.stats short-text.full.jsonl --mapping family
 # 4. 訓練多標籤分類模型
 uv run python -m tasks.short_text.train --mapping family
 
-# 5. 單句或互動式情緒預測（可選 --threshold 與 --top-k）
+# 5. 評估切分指標（支援自訂門檻與類別排序）
+uv run python -m tasks.short_text.evaluate --mapping family --split test
+uv run python -m tasks.short_text.evaluate --mapping family --split test --threshold 0.35 --sort-by f1
+
+# 6. 單句或互動式情緒預測（可選 --threshold 與 --top-k）
 uv run python -m tasks.short_text.predict --text "這部電影很好看！" --mapping family
 uv run python -m tasks.short_text.predict --text "這部電影很好看！" --threshold 0.6 --top-k 3
 uv run python -m tasks.short_text.predict --mapping family  # 互動模式
@@ -63,6 +68,6 @@ uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 
 `split.py` 優先沿用 `source_split`。來源只有 train/test 時，若原 train 至少有兩筆，便依固定雜湊順序取約一成作 dev，原 test 保持不變。沒有 `source_split` 的來源則依來源 ID 固定切為 8:1:1。`source_split` 記錄來源原切分，最後的資料集切分由輸出檔名表示。自動分出的 dev 以單筆紀錄為單位；同作者、作品或討論串的來源須先依[切分互斥原則](../../data/text-collection-scope.md#原文保留與切分原則)確認適用性。
 
-`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練產物包含各切分的特徵向量快取（`artifacts/short_text_<mapping>_<split>_vectors.pt`）與分類器權重（`artifacts/short_text_<mapping>_classifier.pt`）。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類器；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
+`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時在驗證集（dev）監控 loss，實作 Early Stopping（預設 `--patience 12`）並自動回滾保存 dev loss 最低之最佳權重 checkpoint。訓練產物包含各切分的特徵向量快取（`artifacts/short_text_<mapping>_<split>_vectors.pt`）與分類器權重（`artifacts/short_text_<mapping>_classifier.pt`）。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類器；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
 
 `predict.py` 預設判定門檻為 `--threshold 0.5`，並列出機率最高的前 `--top-k 5` 個情緒家族。高於門檻的標籤會在輸出前標記星號（★）。
