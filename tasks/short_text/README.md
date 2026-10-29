@@ -6,6 +6,7 @@
 
 - **語料與決策輸入**：讀取 `data/sources/<dataset>/prepared/short-text.jsonl` 與同來源的 `annotations/short-text.jsonl`。
 - **分類定義**：讀取 `taxonomy/taxonomy-fine.jsonl`，並透過映射檔（如 `taxonomy/mapping-fine-to-family-v1.json` 或 `taxonomy/mapping-fine-to-go-v1.json`）進行訓練收攏。
+- **訓練資料範圍**：各映射的輸出類別與未映射資料排除規則見[訓練映射](../../taxonomy/taxonomy-map.md#訓練映射)。實際訓練與評估筆數可能少於固定切分檔筆數，可用 `stats.py --mapping` 查看。
 
 ## 目錄結構
 

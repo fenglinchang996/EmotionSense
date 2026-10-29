@@ -2,7 +2,7 @@
 
 **範圍**：說話者在文本及可得語境中表達的感受。方向使用 **Positive／Negative／Ambiguous**（正向／負向／模糊），表示標籤通常的情感傾向；同一筆短文本可有多種感受。Ambiguous 表示線索明確、但正負依語境而定；「中性」與資訊不足的「unknown／難以判斷」另列，不屬於這三種方向。分類是專案使用的概念分組，不表示每一類都是瞬時情緒。中英文名稱是標註用的工作對譯；兩種語言的日常用法未必一對一，界線以表中說明為準。
 
-**目前定稿版（`fine`）共 58 個可選標籤**：45 個情緒細標籤（收攏為 **28 個家族**）、11 個輔助標籤，以及 2 個標註狀態（`neutral`、`unknown`）。若訓練時將情緒收攏為家族（`family`），並讓輔助標籤各自輸出，會有 **39 類**；若兩個標註狀態也各自輸出，則有 **41 類**。
+**目前定稿版（`fine`）共 58 個可選標籤**：45 個情緒細標籤（收攏為 **28 個家族**）、11 個輔助標籤，以及 2 個標註狀態（`neutral`、`unknown`）。訓練輸出與資料排除規則見[訓練映射](#訓練映射)。
 
 每列有一個代表細類，並保留有明確區辨線索的其他細類；難以穩定區分的近義詞或單純強度差異不另設標籤。**◆** 表示 [GoEmotions](https://aclanthology.org/2020.acl-main.372/) 原有標籤；「核心」為 Ekman 六類加上輕蔑。七個來源系統的詞彙見[來源對照](taxonomy-survey.md)；來源中出現的詞不會自動加入本分類。GoEmotions 的 27 個情緒標籤 ID 與 `neutral` 均保留於目前版本，依本專案用途分列情緒、輔助線索與標註狀態；中文定義與界線以本表為準。
 
@@ -121,14 +121,22 @@
 
 | 版本 | 分類檔 | 說明 |
 | --- | --- | --- |
-| `fine` | `taxonomy/taxonomy-fine.jsonl` | 本專案標註用的細分類，共 58 個候選標籤（45 個情緒細標籤、11 個輔助標籤、2 個標註狀態）。訓練時可依 `taxonomy/mapping-fine-to-family-v1.json` 收攏為 41 類（28 個情緒家族、11 個輔助標籤、2 個標註狀態）。 |
+| `fine` | `taxonomy/taxonomy-fine.jsonl` | 本專案標註用的細分類。訓練時依[訓練映射](#訓練映射)轉換為目標類別。 |
 | `go` | `taxonomy/taxonomy-go.jsonl` | 依 [GoEmotions 官方標籤順序](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/emotions.txt)列出 27 類加 `neutral`；方向取自[官方對照](https://raw.githubusercontent.com/google-research/google-research/master/goemotions/data/sentiment_mapping.json)，繁中定義譯自[論文附錄 A](https://aclanthology.org/2020.acl-main.372.pdf)。`unknown` 不屬原分類。 |
 
-映射檔依 `mapping-{source_version}-to-{target_version}-{mapping_version}.json` 命名，檔內也分別記錄這三個欄位。`family` 是本專案將 45 個情緒細標籤收攏為 28 個代表家族後的 41 類輸出（含 11 個輔助標籤與 2 個標註狀態）。
+### 訓練映射
+
+映射檔依 `mapping-{source_version}-to-{target_version}-{mapping_version}.json` 命名，檔內也分別記錄這三個欄位。
+
+`fine`→`family` 的[映射檔](mapping-fine-to-family-v1.json)輸出 **40 類**：28 個情緒家族、11 個輔助標籤及 `neutral`。`unknown` 保留為原始標註狀態，列入 `unmapped_sources`，不作為模型輸出。
+
+含有任一 `unmapped_sources` 標籤的整筆資料，在套用該映射的訓練、驗證與測試中排除，不轉成全零 target 或其他標籤。原始標註、合併檔及固定切分檔保留這些紀錄。
 
 `go` 的中文名稱沿用本專案譯名。GoEmotions 的 `neutral` 用於無法確定文本表達任何列出情緒的情況；本專案 `fine` 另將資訊不足列為 `unknown`，兩者不直接互換。
 
-`fine`→`go` 的[映射檔](mapping-fine-to-go-v1.json)維持 Go 的 28 個輸出類別。無可靠對應的 `fine` 標籤列在 `unmapped_sources`；建立 Go 訓練資料時，含有任一未對應標籤的整筆資料須排除，不轉成 `neutral` 或 `unknown`。這不改動原始 `fine` 標註。
+`fine`→`go` 的[映射檔](mapping-fine-to-go-v1.json)維持 Go 的 28 個輸出類別。無可靠對應的 `fine` 標籤列在 `unmapped_sources`，依上述規則排除。
+
+### 分類更新
 
 後續新增或移除標籤、修改會影響選標的定義或界線時，在 `taxonomy-draft.jsonl` 編修下一版；定稿後另存帶版本名稱的檔案，並在上表記錄變更的標籤 ID、需回查的舊標籤或狀態。標籤 ID 不改作另一個意思；若原概念被拆分或取代，建立新 ID 並記錄舊 ID 的處理方式。純錯字或 `sources` 補正不使既有標註自動失效。
 

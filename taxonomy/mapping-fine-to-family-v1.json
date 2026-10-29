@@ -42,8 +42,7 @@
     "realization",
     "interest",
     "enthusiasm",
-    "neutral",
-    "unknown"
+    "neutral"
   ],
   "target_to_sources": {
     "joy": ["joy", "excitement"],
@@ -85,7 +84,7 @@
     "realization": ["realization"],
     "interest": ["interest"],
     "enthusiasm": ["enthusiasm"],
-    "neutral": ["neutral"],
-    "unknown": ["unknown"]
-  }
+    "neutral": ["neutral"]
+  },
+  "unmapped_sources": ["unknown"]
 }

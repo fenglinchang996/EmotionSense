@@ -18,7 +18,7 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 | --- | --- | --- | --- |
 | GoEmotions（`go`） | 27 種情緒加中性，共 28 類 | 喜悅、悲傷、憤怒、恐懼、驚訝、感激、困惑、中性 | [`taxonomy-go.jsonl`](../taxonomy/taxonomy-go.jsonl) |
 | EmotionSense 細分類（`fine`） | 45 個情緒標籤、11 個輔助標籤、2 個判斷狀態，共 58 類 | 喜悅、滿足、焦慮、輕蔑、愧疚、無助感、中性、資訊不足 | [`taxonomy-fine.jsonl`](../taxonomy/taxonomy-fine.jsonl) |
-| EmotionSense 家族收攏（`family`） | 28 個情緒家族、11 個輔助標籤、2 個判斷狀態，共 41 類 | 喜悅／興奮、滿足／滿意、緊張、後悔／自責、無助感、中性、資訊不足 | [`mapping-fine-to-family-v1.json`](../taxonomy/mapping-fine-to-family-v1.json) |
+| EmotionSense 家族收攏（`family`） | 見[訓練映射](../taxonomy/taxonomy-map.md#訓練映射) | 喜悅／興奮、滿足／滿意、緊張、後悔／自責、無助感、中性 | [`mapping-fine-to-family-v1.json`](../taxonomy/mapping-fine-to-family-v1.json) |
 
 不同分類設定即使使用相同標籤 ID，仍須依各自定義解讀，不能只因名稱相同就直接合併資料或比較分數。
 
