@@ -9,6 +9,8 @@ def check_mapping(
 ) -> dict[str, str]:
     """Validate grouped rules and build a source-to-target lookup."""
     location = str(mapping_path)
+    if not label_ids or len(label_ids) != len(set(label_ids)):
+        raise ValueError(f"{location}: source taxonomy IDs must be nonempty and unique")
     for field, expected in (
         ("source_version", source_version),
         ("target_version", target_version),

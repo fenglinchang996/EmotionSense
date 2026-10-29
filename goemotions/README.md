@@ -1,6 +1,6 @@
 # GoEmotions：凍結嵌入分類實驗
 
-使用官方共識版 43,410 筆 train、5,426 筆 dev、5,427 筆 test。EmbeddingGemma 2 權重固定，只訓練 PyTorch 多標籤分類頭；28 類各用 sigmoid、統一以 0.5 判定。原論文微調 BERT，兩者不是相同模型的重現。
+使用官方共識版 43,410 筆 train、5,426 筆 dev、5,427 筆 test。EmbeddingGemma 2 權重固定，只訓練 PyTorch 多標籤分類器；28 類各用 sigmoid、統一以 0.5 判定。原論文微調 BERT，兩者不是相同模型的重現。
 
 ## 指標怎麼看
 
@@ -21,11 +21,11 @@
 | 28 類 GoEmotions        |            0.40 |         0.63 |     0.46 |
 | 六類情緒＋中性（Ekman） |            0.59 |         0.69 |     0.64 |
 
-Macro-F1 是逐類 F1 的平均，不能由表中的 Macro-Precision 與 Macro-Recall 直接計算。本實驗使用凍結的 EmbeddingGemma 2 與不同分類頭；比較時請對照下表的 **Macro** 欄位，而非 Micro 欄位。
+Macro-F1 是逐類 F1 的平均，不能由表中的 Macro-Precision 與 Macro-Recall 直接計算。本實驗使用凍結的 EmbeddingGemma 2 與不同分類器；比較時請對照下表的 **Macro** 欄位，而非 Micro 欄位。
 
 ## 本實驗：官方測試集結果
 
-| 實驗           | 分類頭／權重選擇                 | 權重輪次 |     Loss ↓ | Micro-Precision ↑ | Micro-Recall ↑ | Micro-F1 ↑ | Macro-Precision ↑ | Macro-Recall ↑ | Macro-F1 ↑ |
+| 實驗           | 分類器／權重選擇                 | 權重輪次 |     Loss ↓ | Micro-Precision ↑ | Micro-Recall ↑ | Micro-F1 ↑ | Macro-Precision ↑ | Macro-Recall ↑ | Macro-F1 ↑ |
 | -------------- | -------------------------------- | -------: | ---------: | ----------------: | -------------: | ---------: | ----------------: | -------------: | ---------: |
 | `baseline-256` | 256 → 64 → 28，開發集 loss       |       15 |     0.0894 |            0.6974 |         0.3740 |     0.4869 |            0.6294 |         0.2780 |     0.3550 |
 | `baseline-512` | 512 → 64 → 28，開發集 loss       |       14 |     0.0874 |            0.6875 |         0.4081 |     0.5122 |            0.5908 |         0.2963 |     0.3683 |
@@ -35,10 +35,10 @@ Macro-F1 是逐類 F1 的平均，不能由表中的 Macro-Precision 與 Macro-R
 | `epoch40-512`  | 512 → 64 → 28，固定第 40 輪      |       40 |     0.0885 |            0.6684 |         0.4220 |     0.5174 |            0.5980 |     **0.3413** | **0.4143** |
 | `epoch40-768`  | 768 → 64 → 28，固定第 40 輪      |       40 |     0.0888 |            0.6625 |     **0.4383** | **0.5276** |        **0.6547** |         0.3282 |     0.4011 |
 
-**解讀：**前三個基準模型最多訓練 15 輪，依開發集 loss 選擇權重；加深模型觀察到第 40 輪，但保存第 12 輪。增加向量維度有幫助；多一層分類頭只帶來小幅變化。
+**解讀：**前三個基準模型最多訓練 15 輪，依開發集 loss 選擇權重；加深模型觀察到第 40 輪，但保存第 12 輪。增加向量維度有幫助；分類器加深一層只帶來小幅變化。
 固定第 40 輪提高 recall 與 F1，但 precision 和 loss 變差。各類差異很大；完整正例數、預測數與逐類 P／R／F1 見 [per_label.csv](per_label.csv)。
 
-**前綴對照：**`baseline-768` 使用[官方分類前綴](https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2) `task: classification | query: `，`emotion-prompt-768` 只改為自訂的 `task: emotion classification | query: `。兩者使用相同資料、768 維向量、分類頭、隨機種子、選權規則及 0.5 門檻；新前綴在 dev 的 Micro-F1／Macro-F1 由 0.5061／0.3748 變為 0.5155／0.3879，測試集改善較小。這是探索性比較，測試集已多次查看。
+**前綴對照：**`baseline-768` 使用[官方分類前綴](https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2) `task: classification | query: `，`emotion-prompt-768` 只改為自訂的 `task: emotion classification | query: `。兩者使用相同資料、768 維向量、分類器、隨機種子、選權規則及 0.5 門檻；新前綴在 dev 的 Micro-F1／Macro-F1 由 0.5061／0.3748 變為 0.5155／0.3879，測試集改善較小。這是探索性比較，測試集已多次查看。
 
 ## 六類情緒＋中性（Ekman）
 

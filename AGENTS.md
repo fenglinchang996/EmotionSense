@@ -14,7 +14,7 @@
 - 資料與任務管道原則：
   - **三段式分層管線**：
     1. **語料準備**：各來源依資料特性清洗（`extract.py` 擷取與 `screen` 篩選為軟性建議），硬性要求產出符合規格的 `prepared/<task>.jsonl`。F／G／T 收集範圍為獨立確認資料範圍的做法，存於來源的 `scope/short-text-scope.<模型或規則>.jsonl`，不進入 prepared 或 tasks。
-    2. **標註決策**：標註結果存於各來源 `annotations/<task>.jsonl`（提交 Git），可由 [`data/common/annotation_inspect.py`](data/common/annotation_inspect.py) 即時進行出廠驗收，任務端 `merge.py` 時自動強制全檢。
+    2. **標註決策**：標註結果存於各來源 `annotations/<task>.jsonl`。可由 [`data/common/annotation_inspect.py`](data/common/annotation_inspect.py) 即時進行出廠驗收，任務端 `merge.py` 時自動強制全檢。
     3. **任務訓練**：任務端自來源 annotations 一站式驗收合併、切分並訓練模型（`merge -> split -> stats -> train`）。
   - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認清洗規則與 `record_id` 方案後才執行。若另做 F／G／T 統計，判定規則、模型及無法判定時的處理也須先確認。
   - **多任務統一入口**：若來源支援多種任務，統一由該來源的 `prepare.py` 透過 `--task` 參數區分，輸出至對應的 `prepared/<task>.jsonl`。

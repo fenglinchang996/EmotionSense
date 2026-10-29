@@ -45,8 +45,6 @@ data/sources/<dataset>/
 
 以 `uv run python -m data.common.scope_inspect <dataset>` 統計獨立 scope 檔。加上 `--record-id <Id>` 可按 Id 對照 prepared 的原文與 scope；若有多份分類檔，以 `--scope-file <檔案>` 指定。查詢時才讀 prepared，不會寫回資料。
 
-標註完成後，以 `uv run python -m data.common.annotation_inspect <dataset>` 自檢出廠品質（檢查欄位格式、與 prepared 原文 1-to-1 對齊、Taxonomy fine 標籤、exclusive 互斥及 family／go 映射相容性）。加上 `--record-id <Id>` 可按 Id 對照 prepared 原文與標註決策。
-
 各階段遵守以下契約：
 
 1. **準備結果的文字唯一**：`prepared/` 中相同文字只保留一筆，避免重複；`candidates/` 可保留重複文字的來源 Id 供回查。
@@ -71,12 +69,44 @@ data/sources/<dataset>/
 
 可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的來源流程。
 
-情緒標註決策的欄位與文字修訂處理方式見[短文本任務說明](../tasks/short_text/README.md#短文本標註格式)。任務依來源 ID 連結 `prepared/` 與 `annotations/`，並以準備結果的原文及切分資訊產生訓練資料。
+### 短文本情緒標註決策
+
+標註結果存於 `data/sources/<dataset>/annotations/short-text.jsonl`，使用 UTF-8 JSONL，每行一個 JSON 物件。情緒標註只依 prepared 的整筆 `text` 判斷，`source` 用來對回原文。
+
+```json
+{
+  "text": "這部電影很好看",
+  "source": { "dataset": "example_dataset", "record_id": "0001" },
+  "labels": ["approval"],
+  "taxonomy_version": "fine",
+  "verified": false,
+  "evidence": "「很好看」是說話者對電影的肯定評價。",
+  "labeler": {
+    "kind": "llm",
+    "model": "example-model",
+    "reasoning": "think=false"
+  }
+}
+```
+
+| 欄位               | 規則                                                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`、`source`   | 保存標註時的原文與來源 Id，用於發現同 Id 的文字修訂。                                                                                                                                     |
+| `source_split`     | 不寫入決策檔；合併時從最新 prepared 取得。                                                                                                                                                |
+| `labels`           | 非空、無重複的分類 `id` 陣列，依 `taxonomy_version` 定義判斷。`neutral` 與 `unknown` 必須各自單獨使用。                                                                                   |
+| `taxonomy_version` | 標註使用的分類識別名稱（如 `"fine"`）。                                                                                                                                                   |
+| `verified`         | 人工檢查並認可整組標籤後設為 `true`；尚未經人工認可的 LLM 標註為 `false`。                                                                                                                |
+| `evidence`         | LLM 標註時必填（人工標註可選），直接指出各個已選標籤對應的原文片段與原因（或判為 `neutral`／`unknown` 的原因），不寫未選標籤的排除過程。人工改標時須同步修正或移除此欄。                  |
+| `labeler`          | 標籤產生者資訊：`kind`（`"llm"` 或 `"human"`）、`model`（模型名稱或 `null`）、`reasoning`（思考設定或 `null`）。人工僅認可 LLM 標籤時仍保留 `llm`；人工自行標註或改標籤時才改為 `human`。 |
+
+只有來源 Id、原文與分類版本都與最新決策相同時才沿用。任一項不同就重新標註，不依相似文字搬用標籤。同一 Id 的文字修訂追加新決策，保留舊文歷史；文字改回舊版時也重新標註。未改動的舊決策可直接重用，不因本次使用不同模型而重新標註。`verified: true` 的人工確認紀錄不由批次標註覆蓋。
+
+標註完成後，以 `uv run python -m data.common.annotation_inspect <dataset>` 自檢格式、與 prepared 原文的對齊、Taxonomy fine 標籤、exclusive 互斥及 family／go 映射相容性。加上 `--record-id <Id>` 可按 Id 對照 prepared 原文與決策。任務端依來源 Id 連結 prepared 與決策，再合併、切分與訓練。
 
 ## 保存原則
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git。可由檔案網址取得的來源以 `source.json` 記錄網址與校驗碼；其他來源依其 README 記錄取得方式。
-- 中間候選檔、獨立範圍分類檔與準備結果不提交 Git。情緒標註決策保存在來源的 `annotations/`，可提交 Git；其餘分類結果需要跨環境保留時須另外備份。
+- 中間候選檔、獨立範圍分類檔與準備結果不提交 Git。情緒標註決策保存在來源的 `annotations/`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。

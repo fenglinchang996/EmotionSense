@@ -28,11 +28,11 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 | 任務 | 輸入與模型架構 | 輸出單位 |
 | --- | --- | --- |
-| 短文本 | 整筆文本取一個 EmbeddingGemma 2 向量，接單層全連接分類器與 sigmoid。 | 整筆文本輸出多個標籤 |
+| 短文本 | 整筆文本取一個 EmbeddingGemma 2 向量，由分類器預測各標籤。 | 整筆文本輸出多個標籤 |
 | 長文本：句子向量 | 保留全文並切句，各句分別取 EmbeddingGemma 2 向量，依原順序送入 Transformer Encoder 納入上下文資訊。 | 逐句輸出多個標籤 |
 | 長文本：全文 token | 將整篇文章送入 EmbeddingGemma 2，依各句的 token 範圍彙整 [token 輸出](https://huggingface.co/docs/transformers/model_doc/embedding_gemma2)後逐句分類（可評估凍結、LoRA 或微調）。 | 逐句輸出多個標籤 |
 
-部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將 Transformer Encoder 與分類頭轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
+部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將 Transformer Encoder 與分類器轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
 
 ## 網站使用流程
 
@@ -53,5 +53,4 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 ## 評估原則
 
-- **人類創作文本**：訓練、驗證與測試文本必須由人類創作，不使用 LLM 生成或改寫來源文本。LLM 產生的候選標籤在未經人工複核前保持 `verified: false`。
 - **報告指標**：評估時至少報告各類樣本數、逐類指標與常見混淆。若僅有一位人工標註者，須說明尚未檢驗標註者間一致性（IAA）；不同來源、語言或分類映射的分數不直接視為同一任務結果。

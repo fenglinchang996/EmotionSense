@@ -6,35 +6,40 @@ from pathlib import Path
 
 from data.common.annotation_inspect import (
     OUTPUT_FIELDS,
+    TAXONOMY_VERSION,
     inspect_dataset,
     read_decisions,
     read_prepared,
 )
 from .common import (
-    ANNOTATIONS_DIR,
     DATA_SOURCES_DIR,
     FULL_PATH,
-    TAXONOMY_VERSION,
 )
 
 
 def merge_annotations(
     sources: Path = DATA_SOURCES_DIR,
     output: Path = FULL_PATH,
-    taxonomy_version: str = TAXONOMY_VERSION,
     skip_unresolved: bool = False,
 ) -> int:
-    inputs = sorted(sources.glob("*/annotations/short-text.jsonl"))
+    inputs = sorted(sources.glob("*/prepared/short-text.jsonl"))
     if not inputs:
-        raise FileNotFoundError(f"No source annotation decisions under {sources}")
+        raise FileNotFoundError(f"No prepared short-text data under {sources}")
 
     records = []
     seen_text = {}
     missing = []
     changed = []
     removed = 0
-    for path in inputs:
-        dataset = path.parent.parent.name
+    for prepared_path in inputs:
+        dataset = prepared_path.parent.parent.name
+        prepared = read_prepared(prepared_path, dataset)
+        path = prepared_path.parent.parent / "annotations" / "short-text.jsonl"
+        if not path.exists():
+            if not skip_unresolved:
+                raise FileNotFoundError(f"{dataset}: annotation decisions missing: {path}")
+            missing.extend(f"{dataset}/{row['source']['record_id']}" for row in prepared)
+            continue
         report = inspect_dataset(dataset, sources)
         if (report["missing_ids"] or report["changed_ids"]) and not skip_unresolved:
             raise ValueError(
@@ -42,14 +47,12 @@ def merge_annotations(
                 f"run `uv run python -m data.common.annotation_inspect {dataset}` or use --skip-unresolved"
             )
 
-        prepared_path = path.parent.parent / "prepared" / "short-text.jsonl"
-        prepared = read_prepared(prepared_path, dataset)
         decisions = read_decisions(path, dataset)
         active_ids = {row["source"]["record_id"] for row in prepared}
-        removed += len({record_id for record_id, version in decisions if version == taxonomy_version} - active_ids)
+        removed += len({record_id for record_id, version in decisions if version == TAXONOMY_VERSION} - active_ids)
         for row in prepared:
             record_id = row["source"]["record_id"]
-            revisions = decisions.get((record_id, taxonomy_version))
+            revisions = decisions.get((record_id, TAXONOMY_VERSION))
             if not revisions:
                 missing.append(f"{dataset}/{record_id}")
                 continue
@@ -70,9 +73,9 @@ def merge_annotations(
             records.append(merged)
 
     if missing or changed:
-        summary = f"Unresolved annotations: {len(missing)} missing, {len(changed)} changed text"
+        summary = f"{len(missing)} missing, {len(changed)} changed text"
         examples = f"; missing e.g. {missing[:5]}; changed e.g. {changed[:5]}"
-        print(f"Skipped {summary}{examples}")
+        print(f"Skipped unresolved annotations: {summary}{examples}")
     if not records:
         raise ValueError(f"No current annotated records under {sources}")
     content = "".join(
@@ -100,11 +103,10 @@ def main() -> None:
         default=FULL_PATH,
         help="Output canonical merged JSONL",
     )
-    parser.add_argument("--taxonomy-version", default=TAXONOMY_VERSION)
     parser.add_argument("--skip-unresolved", action="store_true", help="Exclude missing or changed annotations from this merge")
     args = parser.parse_args()
 
-    count = merge_annotations(args.sources, args.output, args.taxonomy_version, args.skip_unresolved)
+    count = merge_annotations(args.sources, args.output, args.skip_unresolved)
     print(f"Merged {count} records into {args.output}")
 
 

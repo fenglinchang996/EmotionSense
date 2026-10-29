@@ -11,11 +11,12 @@
 | `state/catalog/`、`state/<看板>/` | 分類頁與編號列表頁快取，供續抓或避免重複請求 | 保留，不提交 Git |
 | `crawl-manifest.json` | 各看板、頁面與文章的爬取進度 | Git 追蹤；清理匯出檔時不要刪除或重建 |
 | `structured/<看板>/<文章 ID>.json` | 從原始 HTML 解析出的逐篇文章 | 可重建，不提交 Git |
-| `exports/<看板>.jsonl` | 按需從逐篇 JSON 彙整的逐板匯出檔 | 可重建，不提交 Git |
 | `candidates/short-text.jsonl` | 從所有逐篇 JSON 收集的短文本推文 | 可重建，不提交 Git |
+| `candidates/annotation-pending.jsonl` | 與既有情緒決策比對後，尚待 LLM 標註的 prepared 紀錄 | 可重建，不提交 Git |
 | `prepared/short-text.jsonl` | 經長度、格式檢查與精確去重後，供短文本任務使用的文字與來源 Id | 可重建，不提交 Git |
+| `annotations/short-text.jsonl` | LLM 情緒標註決策與文字修訂歷史 | 本機保留，另行備份，不提交 Git |
 
-`crawl-manifest.json` 以「看板 → 頁碼 → 文章 ID」記錄進度。頁面狀態為 `partial` 或 `complete`；文章狀態為 `pending`、`structured`、`excluded`、`raw_only`、`unavailable`（HTTP 404／410）或 `failed`。`fetched_at` 是實際下載 HTML 的時間，未知時為 `null`。爬蟲每處理一篇就寫回進度，停止後可接續；`bundle.py` 不讀寫這份紀錄。
+`crawl-manifest.json` 以「看板 → 頁碼 → 文章 ID」記錄進度。頁面狀態為 `partial` 或 `complete`；文章狀態為 `pending`、`structured`、`excluded`、`raw_only`、`unavailable`（HTTP 404／410）或 `failed`。`fetched_at` 是實際下載 HTML 的時間，未知時為 `null`。爬蟲每處理一篇就寫回進度，停止後可接續。
 
 ## 看板盤點與選板
 
@@ -45,14 +46,14 @@
 uv run python -m data.sources.ptt.crawl --board Diary --direction older --pages 5
 uv run python -m data.sources.ptt.crawl --board Diary --direction newer --pages 5
 uv run python -m data.sources.ptt.structure
-uv run python -m data.sources.ptt.bundle
 uv run python -m data.sources.ptt.extract
 uv run python -m data.sources.ptt.prepare
+uv run python -m data.sources.ptt.annotation_pending
 ```
 
 新看板先讀一次首頁以取得編號頁。`older` 先補未完成或缺漏的頁，再往舊頁前進；`newer` 重新讀目前最大頁碼，然後檢查較新的頁。`--pages` 是每板本次處理的頁數（1–100 頁），選中的頁會處理所有文章。`--page` 重新讀指定頁；搭配 `--retry-failed` 重試該頁先前 `failed` 或 `raw_only` 的文章。`state/` 內已有的舊頁快取會重用，最新頁則會重新下載；日期不作篩選或續抓條件。
 
-`structure.py` 可離線重跑解析；`bundle.py` 只讀 `structured/`，依文章 ID 排序輸出每篇一行的 JSONL 至 `exports/`。新增文章後可重跑匯出。JSONL 不做清理、標註或句子切分，不能直接當作訓練資料。
+`structure.py` 可離線重跑解析。
 
 `extract.py` 每次重讀所有 `structured/<看板>/<文章 ID>.json`，將各文章的推文寫入單一 `candidates/short-text.jsonl`。同篇文章中，原始位置相鄰且帳號相同的推文一律合併，不以時間限制。缺少帳號、空白或純網址行會中斷合併；空白及純網址行不輸出。合併文字以換行保留原推文交界，`text` 不加入推噓標記、帳號或時間。
 
@@ -60,8 +61,10 @@ uv run python -m data.sources.ptt.prepare
 
 `prepare.py` 直接讀取 candidates，不呼叫模型。PTT 短文本以 100 字元為上限，計算時不含推文交界的換行。超長或含替代字元 `�` 的文字不輸出；相同文字依候選檔順序只保留第一筆來源 Id。超長文字仍留在 candidates 供回查。準備結果只有 `text` 與 `source`，不含 F／G／T 或情緒標籤。截斷或語境不足造成的情緒難以判斷，留待後續標註依 taxonomy 的 `unknown` 定義處理。
 
+開始或接續 LLM 情緒標註前，執行 `annotation_pending.py`。它將 prepared 與 `annotations/short-text.jsonl` 的最新決策逐筆比對；尚無決策的 Id，或同 Id 文字與最新決策不同的紀錄，寫入 `candidates/annotation-pending.jsonl`。沒有決策檔時，全部 prepared 紀錄都列為待標註。此程式只產生待標註清單，不產生情緒標籤；LLM 標註結果依[資料目錄規範](../../README.md#短文本情緒標註決策)追加到 `annotations/short-text.jsonl`。
+
 ## 擷取範圍與限制
 
 爬蟲只處理公開頁，同站請求間隔預設 1.2 秒、至少 1 秒；遇 HTTP 403／429 停止，不繞過登入或封鎖。列表頁有連結的文章都嘗試下載；沒有連結的刪文直接略過。`Re:` 回文、公告等標題保留 HTML，但不產生逐篇 JSON；其他文章若解析失敗，原始 HTML 仍保留並記錄狀態。
 
-解析結果包含標題、作者、時間、主文、推文與 `is_reply`，不包含站方頁尾的 IP；`push.time` 保留原始月日與時分。JSON 省略由來源目錄可知的來源欄位，跨來源整合時再加入。原始 HTML 仍可能含 IP，逐篇 JSON 仍含作者與推文者帳號；後續清理或標註前須處理個資。
+解析結果包含標題、作者、時間、主文、推文與 `is_reply`，不包含站方頁尾的 IP；`push.time` 保留原始月日與時分。JSON 省略由來源目錄可知的來源欄位，跨來源整合時再加入。原始 HTML 仍可能含 IP，逐篇 JSON 與推文 Id 仍含帳號；對外釋出資料前須檢查可識別資訊。

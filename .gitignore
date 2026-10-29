@@ -9,7 +9,7 @@ data/sources/*/candidates/
 data/sources/*/scope/
 data/sources/*/prepared/
 data/sources/*/state/
-data/sources/ptt/exports/
+data/sources/ptt/annotations/
 tasks/short_text/annotations/short-text.full.jsonl
 tasks/short_text/annotations/splits/
 

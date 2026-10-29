@@ -17,7 +17,7 @@
 ## 訓練與結果
 
 - 原論文對預訓練 BERT-base **整體微調**，加全連接輸出層，以 sigmoid cross entropy 做多標籤分類。論文採 80/10/10 隨機切分，batch size 16、learning rate 5e-5，約 4 epochs；更多輪次會過擬合。[論文 §5](https://aclanthology.org/2020.acl-main.372.pdf)
-- 27 情緒加中性類別的 macro F1 約 **0.46**；粗略合併成六類情緒加中性時約 **0.64**。罕見且較隱含的類別，如 `relief`，表現遠低於明顯詞彙提示的類別。這些數字不能直接轉用到凍結 EmbeddingGemma 2 + 小分類頭的設定。[論文 §5.4](https://aclanthology.org/2020.acl-main.372.pdf)
+- 27 情緒加中性類別的 macro F1 約 **0.46**；粗略合併成六類情緒加中性時約 **0.64**。罕見且較隱含的類別，如 `relief`，表現遠低於明顯詞彙提示的類別。這些數字不能直接轉用到凍結 EmbeddingGemma 2 + 分類器的設定。[論文 §5.4](https://aclanthology.org/2020.acl-main.372.pdf)
 
 ## 可借鏡的做法
 

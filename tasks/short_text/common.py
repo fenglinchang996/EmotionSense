@@ -45,8 +45,6 @@ def get_mapping_info(mapping_name: str) -> tuple[Path, str]:
 
 def load_mapping(mapping_name: str, taxonomy: list[dict]) -> tuple[dict, dict[str, str]]:
     label_ids = [item["id"] for item in taxonomy]
-    if not label_ids or len(label_ids) != len(set(label_ids)):
-        raise ValueError("Taxonomy is empty or has duplicate label IDs")
     mapping_path, target_scheme = get_mapping_info(mapping_name)
     mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
     source_to_target = check_mapping(
