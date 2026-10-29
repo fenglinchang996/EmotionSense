@@ -136,6 +136,8 @@
 
 `fine`→`go` 的[映射檔](mapping-fine-to-go-v1.json)維持 Go 的 28 個輸出類別。無可靠對應的 `fine` 標籤列在 `unmapped_sources`，依上述規則排除。
 
+`fine`→`go-compact` 的[映射檔](mapping-fine-to-go-compact-v1.json)輸出 **24 類**（含 `neutral`）。以 `go` 映射為基礎，進一步將 `annoyance` 併入 `anger`、`excitement` 併入 `joy`、`grief` 併入 `sadness`、`nervousness` 併入 `fear`。其餘來源映射與未映射標籤沿用 `go`；其中 `anxiety` 經收攏後也輸出為 `fear`，此輸出涵蓋害怕、緊張與焦慮。這是專案的精簡方案，不是 GoEmotions 官方分類，也不改動原始 fine 標註定義。
+
 ### 分類更新
 
 後續新增或移除標籤、修改會影響選標的定義或界線時，在 `taxonomy-draft.jsonl` 編修下一版；定稿後另存帶版本名稱的檔案，並在上表記錄變更的標籤 ID、需回查的舊標籤或狀態。標籤 ID 不改作另一個意思；若原概念被拆分或取代，建立新 ID 並記錄舊 ID 的處理方式。純錯字或 `sources` 補正不使既有標註自動失效。

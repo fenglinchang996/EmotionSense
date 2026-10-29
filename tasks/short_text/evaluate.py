@@ -18,7 +18,7 @@ import torch
 
 from utils import classification_metrics
 
-from .common import SPLIT_NAMES
+from .common import MAPPING_NAMES, SPLIT_NAMES
 from .predict import load_model
 from .train import get_vectors, load_data
 
@@ -114,7 +114,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--mapping",
-        choices=["family", "go"],
+        choices=MAPPING_NAMES,
         default="family",
         help="Taxonomy mapping scheme (default: family)",
     )

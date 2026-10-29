@@ -5,7 +5,7 @@
 ## 依賴關係
 
 - **語料與決策輸入**：讀取 `data/sources/<dataset>/prepared/short-text.jsonl` 與同來源的 `annotations/short-text.jsonl`。
-- **分類定義**：讀取 `taxonomy/taxonomy-fine.jsonl`，並透過映射檔（如 `taxonomy/mapping-fine-to-family-v1.json` 或 `taxonomy/mapping-fine-to-go-v1.json`）進行訓練收攏。
+- **分類定義**：讀取 `taxonomy/taxonomy-fine.jsonl`，透過 `--mapping family`、`go` 或 `go-compact` 選擇訓練映射。
 - **訓練資料範圍**：各映射的輸出類別與未映射資料排除規則見[訓練映射](../../taxonomy/taxonomy-map.md#訓練映射)。實際訓練與評估筆數可能少於固定切分檔筆數，可用 `stats.py --mapping` 查看。
 
 ## 目錄結構
@@ -55,8 +55,12 @@ uv run python -m tasks.short_text.stats short-text.full.jsonl --mapping family
 # 4. 訓練多標籤分類模型
 uv run python -m tasks.short_text.train --mapping family
 
+# 使用精簡映射訓練（沿用固定切分，不需重新 merge 或 split）
+uv run python -m tasks.short_text.train --mapping go-compact
+
 # 5. 評估切分指標（支援自訂門檻與類別排序）
 uv run python -m tasks.short_text.evaluate --mapping family --split test
+uv run python -m tasks.short_text.evaluate --mapping go-compact --split test
 uv run python -m tasks.short_text.evaluate --mapping family --split test --threshold 0.35 --sort-by f1
 
 # 6. 單句或互動式情緒預測（可選 --threshold 與 --top-k）

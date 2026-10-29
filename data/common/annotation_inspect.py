@@ -15,6 +15,7 @@ TAXONOMY_VERSION = "fine"
 
 FAMILY_MAPPING_PATH = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
 GO_MAPPING_PATH = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
+GO_COMPACT_MAPPING_PATH = ROOT / "taxonomy" / "mapping-fine-to-go-compact-v1.json"
 GO_TAXONOMY_PATH = ROOT / "taxonomy" / "taxonomy-go.jsonl"
 
 OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified", "labeler")
@@ -212,8 +213,8 @@ def check_labels(rows: list[dict], taxonomy: list[dict], path: Path) -> None:
             raise ValueError(f"{location}: taxonomy_version must be {TAXONOMY_VERSION}")
 
 
-def check_mappings(taxonomy: list[dict]) -> tuple[dict[str, str], dict[str, str]]:
-    """Validate fine-to-family and fine-to-go mapping tables against taxonomy."""
+def check_mappings(taxonomy: list[dict]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """Validate short-text mapping tables against taxonomy."""
     label_ids = [item["id"] for item in taxonomy]
     family_mapping = json.loads(FAMILY_MAPPING_PATH.read_text(encoding="utf-8"))
     family_map = check_mapping(family_mapping, label_ids, TAXONOMY_VERSION, "family", "v1", FAMILY_MAPPING_PATH)
@@ -224,7 +225,10 @@ def check_mappings(taxonomy: list[dict]) -> tuple[dict[str, str], dict[str, str]
     if go_mapping["target_labels"] != go_ids:
         raise ValueError(f"{GO_MAPPING_PATH}: target_labels must match {GO_TAXONOMY_PATH}")
 
-    return family_map, go_map
+    compact_mapping = json.loads(GO_COMPACT_MAPPING_PATH.read_text(encoding="utf-8"))
+    compact_map = check_mapping(compact_mapping, label_ids, TAXONOMY_VERSION, "go-compact", "v1", GO_COMPACT_MAPPING_PATH)
+
+    return family_map, go_map, compact_map
 
 
 def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
@@ -238,7 +242,7 @@ def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
         raise FileNotFoundError(f"Annotations missing for {dataset}: {dec_p}")
 
     taxonomy = read_jsonl(TAXONOMY_PATH)
-    family_map, go_map = check_mappings(taxonomy)
+    family_map, go_map, compact_map = check_mappings(taxonomy)
 
     prepared = read_prepared(prep_p, dataset)
     decisions = read_decisions(dec_p, dataset)
@@ -254,6 +258,7 @@ def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
     changed = []
     family_mappable = 0
     go_mappable = 0
+    compact_mappable = 0
     distinct_labels = set()
 
     for row in prepared:
@@ -273,6 +278,8 @@ def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
             family_mappable += 1
         if set(labels).issubset(go_map):
             go_mappable += 1
+        if set(labels).issubset(compact_map):
+            compact_mappable += 1
 
     return {
         "dataset": dataset,
@@ -284,6 +291,7 @@ def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
         "distinct_fine_labels": len(distinct_labels),
         "family_mappable": family_mappable,
         "go_mappable": go_mappable,
+        "go_compact_mappable": compact_mappable,
     }
 
 
@@ -327,6 +335,7 @@ def main() -> None:
     print(f"Distinct labels:     {report['distinct_fine_labels']} / 58")
     print(f"Family mapping:      {report['family_mappable']} / {valid} mappable ({report['family_mappable'] / valid if valid else 0:.1%})")
     print(f"GoEmotions mapping:  {report['go_mappable']} / {valid} mappable ({report['go_mappable'] / valid if valid else 0:.1%})")
+    print(f"Go-compact mapping:  {report['go_compact_mappable']} / {valid} mappable ({report['go_compact_mappable'] / valid if valid else 0:.1%})")
     if not report["missing_ids"] and not report["changed_ids"]:
         print("\nAll annotations validated successfully and 100% aligned with prepared texts!")
 

@@ -1,0 +1,141 @@
+{
+  "source_version": "fine",
+  "target_version": "go-compact",
+  "mapping_version": "v1",
+  "target_labels": [
+    "admiration",
+    "amusement",
+    "anger",
+    "approval",
+    "caring",
+    "confusion",
+    "curiosity",
+    "desire",
+    "disappointment",
+    "disapproval",
+    "disgust",
+    "embarrassment",
+    "fear",
+    "gratitude",
+    "joy",
+    "love",
+    "optimism",
+    "pride",
+    "realization",
+    "relief",
+    "remorse",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "target_to_sources": {
+    "admiration": [
+      "admiration"
+    ],
+    "amusement": [
+      "amusement"
+    ],
+    "anger": [
+      "anger",
+      "annoyance"
+    ],
+    "approval": [
+      "approval"
+    ],
+    "caring": [
+      "caring",
+      "compassion"
+    ],
+    "confusion": [
+      "confusion"
+    ],
+    "curiosity": [
+      "curiosity"
+    ],
+    "desire": [
+      "desire"
+    ],
+    "disappointment": [
+      "disappointment"
+    ],
+    "disapproval": [
+      "disapproval"
+    ],
+    "disgust": [
+      "disgust"
+    ],
+    "embarrassment": [
+      "embarrassment",
+      "awkwardness",
+      "shame"
+    ],
+    "fear": [
+      "fear",
+      "horror",
+      "nervousness",
+      "anxiety"
+    ],
+    "gratitude": [
+      "gratitude"
+    ],
+    "joy": [
+      "joy",
+      "contentment",
+      "satisfaction",
+      "excitement"
+    ],
+    "love": [
+      "love",
+      "adoration",
+      "romance"
+    ],
+    "optimism": [
+      "optimism",
+      "hope"
+    ],
+    "pride": [
+      "pride",
+      "triumph"
+    ],
+    "realization": [
+      "realization"
+    ],
+    "relief": [
+      "relief"
+    ],
+    "remorse": [
+      "remorse",
+      "regret",
+      "guilt"
+    ],
+    "sadness": [
+      "sadness",
+      "grief"
+    ],
+    "surprise": [
+      "surprise"
+    ],
+    "neutral": [
+      "neutral"
+    ]
+  },
+  "unmapped_sources": [
+    "loneliness",
+    "boredom",
+    "contempt",
+    "hate",
+    "jealousy",
+    "envy",
+    "pessimism",
+    "hopelessness",
+    "awe",
+    "nostalgia",
+    "helplessness",
+    "trust",
+    "confidence",
+    "doubt",
+    "interest",
+    "enthusiasm",
+    "unknown"
+  ]
+}

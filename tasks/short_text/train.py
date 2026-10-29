@@ -20,6 +20,7 @@ from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
 
 from .common import (
     ARTIFACTS_DIR,
+    MAPPING_NAMES,
     SPLIT_NAMES,
     SPLIT_PATHS,
     TAXONOMY_PATH,
@@ -324,7 +325,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--mapping",
-        choices=["family", "go"],
+        choices=MAPPING_NAMES,
         default="family",
         help="Target taxonomy mapping scheme (default: family)",
     )

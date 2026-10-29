@@ -20,6 +20,8 @@ ARTIFACTS_DIR = ROOT / "artifacts"
 
 FAMILY_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
 GO_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
+GO_COMPACT_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-compact-v1.json"
+MAPPING_NAMES = ("family", "go", "go-compact")
 GO_TAXONOMY = ROOT / "taxonomy" / "taxonomy-go.jsonl"
 
 
@@ -40,6 +42,8 @@ def get_mapping_info(mapping_name: str) -> tuple[Path, str]:
         return FAMILY_MAPPING, "family"
     if mapping_name == "go":
         return GO_MAPPING, "go"
+    if mapping_name == "go-compact":
+        return GO_COMPACT_MAPPING, "go-compact"
     raise ValueError(f"Unsupported mapping: {mapping_name}")
 
 

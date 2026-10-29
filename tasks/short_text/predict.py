@@ -17,7 +17,7 @@ from pathlib import Path
 import torch
 from sentence_transformers import SentenceTransformer
 
-from .common import get_mapping_info
+from .common import MAPPING_NAMES, get_mapping_info
 from .train import (
     DIM,
     MODEL_ID,
@@ -102,7 +102,7 @@ def main() -> None:
     parser.add_argument("--text", type=str, help="Single text input to classify")
     parser.add_argument(
         "--mapping",
-        choices=["family", "go"],
+        choices=MAPPING_NAMES,
         default="family",
         help="Taxonomy mapping scheme (default: family)",
     )

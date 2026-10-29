@@ -12,7 +12,7 @@ from pathlib import Path
 
 from taxonomy.encoding import map_labels
 
-from .common import ANNOTATIONS_DIR, TAXONOMY_PATH, load_mapping, read_jsonl
+from .common import MAPPING_NAMES, ANNOTATIONS_DIR, TAXONOMY_PATH, load_mapping, read_jsonl
 from data.common.annotation_inspect import check_labels, validate
 
 
@@ -89,7 +89,7 @@ def print_counts(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+", help="One or more annotation files under tasks/short_text/annotations/")
-    parser.add_argument("--mapping", choices=("family", "go"), default="family")
+    parser.add_argument("--mapping", choices=MAPPING_NAMES, default="family")
     args = parser.parse_args()
 
     taxonomy = read_jsonl(TAXONOMY_PATH)
