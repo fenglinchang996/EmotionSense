@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
@@ -22,6 +23,13 @@ PUSH_TIME = re.compile(r"(\d{2})/(\d{2}) (\d{2}):(\d{2})")
 def id_time(value: object) -> str:
     match = PUSH_TIME.fullmatch(value) if isinstance(value, str) else None
     return "".join(match.groups()) if match else "unknown"
+
+
+def only_punctuation_or_numbers(text: str) -> bool:
+    return all(
+        char.isspace() or unicodedata.category(char)[0] in {"P", "N"}
+        for char in text
+    )
 
 
 def candidate(
@@ -43,14 +51,14 @@ def candidate(
     }
 
 
-def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int]:
+def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int, int]:
     paths = sorted(input_dir.glob("*/*.json"))
     if not paths:
         raise ValueError(f"No structured PTT articles found in {input_dir}")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(output.suffix + ".part")
-    articles = pushes = empty = url_only = candidates = 0
+    articles = pushes = empty = url_only = non_textual = candidates = 0
     try:
         with temporary.open("w", encoding="utf-8") as destination:
             for path in paths:
@@ -67,16 +75,19 @@ def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int]:
                 previous_user = None
 
                 def flush() -> None:
-                    nonlocal candidates, parts
+                    nonlocal candidates, non_textual, parts
                     if parts:
                         row = candidate(
                             record["board"], record["article_id"], previous_user, parts
                         )
-                        destination.write(
-                            json.dumps(row, ensure_ascii=False, separators=(",", ":"))
-                            + "\n"
-                        )
-                        candidates += 1
+                        if only_punctuation_or_numbers(row["text"]):
+                            non_textual += len(parts)
+                        else:
+                            destination.write(
+                                json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+                                + "\n"
+                            )
+                            candidates += 1
                         parts = []
 
                 for index, push in enumerate(record["pushes"]):
@@ -108,7 +119,7 @@ def collect(input_dir: Path, output: Path) -> tuple[int, int, int, int, int]:
         os.replace(temporary, output)
     finally:
         temporary.unlink(missing_ok=True)
-    return articles, pushes, empty, url_only, candidates
+    return articles, pushes, empty, url_only, non_textual, candidates
 
 
 def main() -> None:
@@ -117,13 +128,14 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     try:
-        articles, pushes, empty, url_only, candidates = collect(args.input, args.output)
+        articles, pushes, empty, url_only, non_textual, candidates = collect(args.input, args.output)
     except (OSError, ValueError) as error:
         parser.exit(1, f"Error: {error}\n")
     print(
         f"Extracted {candidates} candidates from {pushes} pushes in {articles} articles; "
-        f"joined {pushes - empty - url_only - candidates} pushes; "
-        f"skipped {empty} empty and {url_only} URL-only pushes -> {args.output}"
+        f"joined {pushes - empty - url_only - non_textual - candidates} pushes; "
+        f"skipped {empty} empty, {url_only} URL-only, and {non_textual} "
+        f"punctuation/number-only pushes -> {args.output}"
     )
 
 

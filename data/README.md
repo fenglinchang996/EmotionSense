@@ -101,6 +101,8 @@ data/sources/<dataset>/
 
 只有來源 Id、原文與分類版本都與最新決策相同時才沿用。任一項不同就重新標註，不依相似文字搬用標籤。同一 Id 的文字修訂追加新決策，保留舊文歷史；文字改回舊版時也重新標註。未改動的舊決策可直接重用，不因本次使用不同模型而重新標註。`verified: true` 的人工確認紀錄不由批次標註覆蓋。
 
+來源可能新增、刪除或修改文字時，開始或接續標註前，先比對最新 prepared 與既有標註決策。新 Id 與同 Id 改文列為待處理；已從 prepared 移除的 Id 不列入待標註，舊決策保留作歷史，由 `annotation_inspect.py` 統計。來源可提供可重建的待標註清單供批次標註使用，檔名與路徑由來源 README 記錄；不要求每個資料集都有 `annotation-pending.jsonl`。待標註清單不是標註決策。
+
 標註完成後，以 `uv run python -m data.common.annotation_inspect <dataset>` 自檢格式、與 prepared 原文的對齊、Taxonomy fine 標籤、exclusive 互斥及 family／go 映射相容性。加上 `--record-id <Id>` 可按 Id 對照 prepared 原文與決策。任務端依來源 Id 連結 prepared 與決策，再合併、切分與訓練。
 
 ## 保存原則

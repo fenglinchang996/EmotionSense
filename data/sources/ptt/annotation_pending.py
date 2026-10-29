@@ -16,7 +16,7 @@ from data.common.annotation_inspect import TAXONOMY_VERSION, read_decisions, rea
 SOURCE = Path(__file__).resolve().parent
 PREPARED = SOURCE / "prepared" / "short-text.jsonl"
 DECISIONS = SOURCE / "annotations" / "short-text.jsonl"
-OUTPUT = SOURCE / "candidates" / "annotation-pending.jsonl"
+OUTPUT = SOURCE / "annotations" / "annotation-pending.jsonl"
 
 
 def collect_pending(prepared_path: Path, decisions_path: Path, output_path: Path) -> tuple[int, int, int]:

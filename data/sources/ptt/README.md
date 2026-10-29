@@ -12,7 +12,7 @@
 | `crawl-manifest.json` | 各看板、頁面與文章的爬取進度 | Git 追蹤；清理匯出檔時不要刪除或重建 |
 | `structured/<看板>/<文章 ID>.json` | 從原始 HTML 解析出的逐篇文章 | 可重建，不提交 Git |
 | `candidates/short-text.jsonl` | 從所有逐篇 JSON 收集的短文本推文 | 可重建，不提交 Git |
-| `candidates/annotation-pending.jsonl` | 與既有情緒決策比對後，尚待 LLM 標註的 prepared 紀錄 | 可重建，不提交 Git |
+| `annotations/annotation-pending.jsonl` | 與既有情緒決策比對後，尚待 LLM 標註的 prepared 紀錄 | 可重建，不提交 Git |
 | `prepared/short-text.jsonl` | 經長度、格式檢查與精確去重後，供短文本任務使用的文字與來源 Id | 可重建，不提交 Git |
 | `annotations/short-text.jsonl` | LLM 情緒標註決策與文字修訂歷史 | 本機保留，另行備份，不提交 Git |
 
@@ -55,13 +55,13 @@ uv run python -m data.sources.ptt.annotation_pending
 
 `structure.py` 可離線重跑解析。
 
-`extract.py` 每次重讀所有 `structured/<看板>/<文章 ID>.json`，將各文章的推文寫入單一 `candidates/short-text.jsonl`。同篇文章中，原始位置相鄰且帳號相同的推文一律合併，不以時間限制。缺少帳號、空白或純網址行會中斷合併；空白及純網址行不輸出。合併文字以換行保留原推文交界，`text` 不加入推噓標記、帳號或時間。
+`extract.py` 每次重讀所有 `structured/<看板>/<文章 ID>.json`，將各文章的推文寫入單一 `candidates/short-text.jsonl`。同篇文章中，原始位置相鄰且帳號相同的推文一律合併，不以時間限制。缺少帳號、空白或純網址行會中斷合併，且不輸出。合併後若整筆文字只含數字、標點符號與空白，也不輸出；數字與標點依 Unicode 類別判斷。同一人連續推文中的數字或標點行若與文字合併，則原樣保留。合併文字以換行保留原推文交界，`text` 不加入推噓標記、帳號或時間。
 
 `source.record_id` 以斜線分隔看板、文章 ID、原始 `pushes` 的零起算 index、帳號與時間。例如 `Boy-Girl/M.1790989934.A.5C2/push-00187-00189/u-rogergon/t-10071120-10071121` 表示第 187–189 行，首末時間分別為 10/07 11:20 與 10/07 11:21。單行只寫一個 index 與時間；缺少帳號或時間時以 `unknown` 表示。原始時間沒有年份，index 不因篩除其他推文而重排。相同文字可在 candidates 中有不同 Id，供回查各次出現位置。
 
 `prepare.py` 直接讀取 candidates，不呼叫模型。PTT 短文本以 100 字元為上限，計算時不含推文交界的換行。超長或含替代字元 `�` 的文字不輸出；相同文字依候選檔順序只保留第一筆來源 Id。超長文字仍留在 candidates 供回查。準備結果只有 `text` 與 `source`，不含 F／G／T 或情緒標籤。截斷或語境不足造成的情緒難以判斷，留待後續標註依 taxonomy 的 `unknown` 定義處理。
 
-開始或接續 LLM 情緒標註前，執行 `annotation_pending.py`。它將 prepared 與 `annotations/short-text.jsonl` 的最新決策逐筆比對；尚無決策的 Id，或同 Id 文字與最新決策不同的紀錄，寫入 `candidates/annotation-pending.jsonl`。沒有決策檔時，全部 prepared 紀錄都列為待標註。此程式只產生待標註清單，不產生情緒標籤；LLM 標註結果依[資料目錄規範](../../README.md#短文本情緒標註決策)追加到 `annotations/short-text.jsonl`。
+開始或接續 LLM 情緒標註前，執行 `annotation_pending.py`。它將 prepared 與 `annotations/short-text.jsonl` 的最新決策逐筆比對；尚無決策的 Id，或同 Id 文字與最新決策不同的紀錄，寫入 `annotations/annotation-pending.jsonl`。沒有決策檔時，全部 prepared 紀錄都列為待標註。此程式只產生可重建的待標註清單，不產生情緒標籤；LLM 標註結果依[資料目錄規範](../../README.md#短文本情緒標註決策)追加到 `annotations/short-text.jsonl`。
 
 ## 擷取範圍與限制
 
