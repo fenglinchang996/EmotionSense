@@ -1,6 +1,29 @@
-# 語料目錄
+# 語料與標註處理
 
-`data/` 負責文字語料的收集、爬取與清洗，並保存各來源的情緒標註決策。原始資料由來源共用，任務專用程式與產物放在來源的任務子目錄。各任務以 `prepared.jsonl` 保存準備結果、`annotations.jsonl` 保存標註決策。F／G／T 收集範圍統計獨立存於任務的 `scope/`，不進入標註與訓練管線。
+`data/` 負責取得語料、準備任務資料與保存標註決策。`prepared.jsonl` 是目前資料的依據，`annotations.jsonl` 是正式標註歷史，任務端驗收兩者後再合併訓練。
+
+## 文件分工
+
+| 要查的內容 | 主責文件 |
+| --- | --- |
+| 處理流程、來源目錄、共通標註欄位與保存操作 | 本文件 |
+| 短文本 prepared／annotations 格式與文字對齊 | [短文本資料格式](short-text-format.md) |
+| 文章、對話與單一短文本序列的格式及整筆重標 | [共用序列資料格式](sequence-format.md) |
+| 情緒分類定義與判讀原則 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| 語料範圍、F／G／T 與切分原則 | [文本收集範圍](text-collection-scope.md) |
+| 來源清單、取得狀態與適用任務 | [來源總表](text-source-acquisition-plan.md) |
+| 個別來源的取得方式、清洗、ID 與指令 | 各來源的 README |
+| 合併驗收、切分、統計與訓練 | [短文本任務](../tasks/short_text/README.md) |
+
+## 處理流程
+
+1. **評估來源**：查閱來源總表、官方說明與來源 README，檢查語言、上下文完整性、原標籤和使用限制。先確認清洗規則與 `record_id` 方案，再準備資料。
+2. **準備語料**：依來源 README 取得原始資料、清洗並輸出任務的 `prepared.jsonl`。原標籤保留供回查，不直接當作專案答案。
+3. **選取與標註**：決定分類版本、標註者與範圍，產生待標註清單，依分類定義分批標註。
+4. **保存與驗收**：每批寫入正式 annotations 後驗收，依本次選取方式接續剩餘工作。模型比較結果先留在候選批次，決定採用後才保存。
+5. **交付任務端**：依任務 README 執行 `merge → split → stats → train`。
+
+目前下方操作指令支援短文本；序列資料依獨立格式文件規劃，尚無對應工具。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註，兩者都遵循本頁流程。
 
 ## 來源目錄結構與準備規範
 
@@ -45,73 +68,33 @@ data/sources/<dataset>/
 2. 篩選（選用）：若推文或文本需經長度或品質篩選，可在中間執行，並在來源 README 記錄方式與決策檔。
 3. `short_text/prepare.py`（必備）：輸出標準 `short_text/prepared.jsonl`，不呼叫模型。
 
-需要獨立確認資料收集範圍（F／G／T）時，由來源獨立產出 `short_text/scope/short-text-scope.<模型或規則>.jsonl`，以穩定 Id 對應分類。每筆的 `scope` 只含 `formats`、`genres`、`topics`，不記模型名稱；模型或規則標在檔名。此檔為獨立評估語料分布之用，不提交 Git，prepared、標註與訓練流程均不讀取它。
+prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-format.md#preparedjsonl)。可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的來源流程。
 
-以 `uv run python -m data.common.scope_inspect <dataset>` 統計獨立 scope 檔。加上 `--record-id <Id>` 可按 Id 對照 prepared 的原文與 scope；若有多份分類檔，以 `--scope-file <檔案>` 指定。查詢時才讀 prepared，不會寫回資料。
+### 獨立收集範圍統計
 
-各階段遵守以下契約：
+F／G／T 的用途、分類與保存範圍依[文本收集範圍](text-collection-scope.md)，不影響情緒標註流程。來源若提供分類工具，其規則與操作記在來源 README。
 
-1. **準備結果的文字唯一**：`short_text/prepared.jsonl` 中相同文字只保留一筆，避免重複；`short_text/candidates.jsonl` 可保留重複文字的來源 Id 供回查。
-2. **穩定唯一的 `record_id`**：每筆文字分配一個能回查原始資料的字串 Id（例如 `CVAS-0001`）。
-3. **過濾無效內容**：剔除空白文字與不可解碼的亂碼。
-4. **輸出格式**（UTF-8 JSONL，每行一個 JSON 物件）：
+以 `uv run python -m data.common.scope_inspect <dataset>` 統計 scope 檔。加上 `--record-id <Id>` 可對照 prepared 原文；有多份分類檔時，以 `--scope-file <檔案>` 指定。此工具只讀取資料。
 
-   - **短文本（`short_text/prepared.jsonl`）**：
+## 共通標註欄位
 
-     ```json
-     {
-       "text": "這部電影很好看",
-       "source": { "dataset": "<dataset>", "record_id": "0001" }
-     }
-     ```
+以下定義適用於兩種資料格式，欄位所在層級見各格式文件。情緒判讀依[分類定義與標註原則](../taxonomy/taxonomy-fine.md#標註原則)。
 
-     `text` 保留原始單位的完整文字（非空白字串），不依參考長度拆句；`source.dataset` 與 `source.record_id` 為回查溯源資訊。
-
-     `source_split` 是可選的頂層欄位。來源已有適用於本任務的固定切分時，`short_text/prepare.py` 須在每筆紀錄填入 `train`、`dev` 或 `test`，並將來源使用的 `validation` 等名稱統一為 `dev`。沒有可用切分時，整個來源都省略此欄位。來源的 `README.md` 記錄是否沿用既有切分及其切分單位。
-
-   - **長文本與對話**：資料契約另行定義，短文本的整筆標註規則不直接套用到逐句或逐發話標註。
-
-可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的來源流程。
-
-### 短文本情緒標註決策
-
-標註結果存於 `data/sources/<dataset>/short_text/annotations.jsonl`，使用 UTF-8 JSONL，每行一個 JSON 物件。情緒標註只依 prepared 的整筆 `text` 判斷，`source` 用來對回原文。
-
-```json
-{
-  "text": "這部電影很好看",
-  "source": { "dataset": "example_dataset", "record_id": "0001" },
-  "labels": ["approval"],
-  "taxonomy_version": "fine",
-  "verified": false,
-  "evidence": "「很好看」是說話者對電影的肯定評價。",
-  "labeler": {
-    "kind": "llm",
-    "model": "example-model",
-    "reasoning": "think=false"
-  },
-  "recorded_at": "2026-10-30T08:00:00.000001Z",
-  "change_reason": "首次標註"
-}
-```
-
-| 欄位               | 規則                                                                                                                                                                                      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`、`source`   | 保存標註時的原文與來源 Id，用於發現同 Id 的文字修訂。                                                                                                                                     |
-| `source_split`     | 不寫入決策檔；合併時從最新 prepared 取得。                                                                                                                                                |
-| `labels`           | 非空、無重複的分類 `id` 陣列，依 `taxonomy_version` 定義判斷。`neutral` 與 `unknown` 必須各自單獨使用。                                                                                   |
-| `taxonomy_version` | 標註使用的分類識別名稱（如 `"fine"`）。                                                                                                                                                   |
-| `verified`         | 依本專案分類標準覆核並認可整組標籤後才設為 `true`。官方人工標籤與 LLM 標註匯入時均為 `false`，標註者是 human 不代表已完成專案覆核。                                                                                                                |
-| `evidence`         | LLM 標註時必填（人工標註可選），直接指出各個已選標籤對應的原文片段與原因（或判為 `neutral`／`unknown` 的原因），不寫未選標籤的排除過程。人工改標時須同步修正或移除此欄。                  |
-| `labeler`          | 標籤產生者資訊：`kind`（`"llm"` 或 `"human"`）、`model`（模型名稱或 `null`）、`reasoning`（思考設定或 `null`）。人工僅認可 LLM 標籤時仍保留 `llm`；人工自行標註或改標籤時才改為 `human`。 |
+| 欄位 | 規則 |
+| --- | --- |
+| `labels` | 非空、無重複的分類 ID 陣列，依指定分類版本的定義及互斥規則選標。 |
+| `taxonomy_version` | 標註使用的分類識別名稱，如 `fine`。 |
+| `verified` | 布林值。依本專案分類標準覆核並認可整組標籤後才設為 `true`。官方人工標籤與 LLM 標註匯入時均為 `false`；human 不代表已完成專案覆核。 |
+| `evidence` | LLM 必填，人工可選。指出各個已選標籤對應的原文與原因，或判為 `neutral`／`unknown` 的原因，不寫未選標籤的排除過程。人工改標時須同步修正或移除。 |
+| `labeler` | 標籤產生者，含 `kind`（`llm` 或 `human`）、`model` 與 `reasoning`。LLM 填實際模型名稱，未設定 reasoning 時填 `null`；human 的 model、reasoning 都填 `null`。人工僅認可 LLM 答案時保留原 labeler，自行標註或改標籤才改為 human。 |
 | `recorded_at` | 保存工具產生的 UTC 時間，用於選取最新正式決策。舊紀錄可缺少。 |
-| `change_reason` | 新增、修訂或確認的原因。舊紀錄可缺少。 |
+| `change_reason` | 本次新增、修訂或確認的原因，與標籤依據 evidence 不同。舊紀錄可缺少。 |
 
-#### 歷史分組與最新決策
+## 決策歷史與保存規則
 
-`prepared.jsonl` 決定目前要處理的文字，`annotations.jsonl` 是下游唯一採用的正式決策來源。每行都是完整決策，既有紀錄不覆寫。官方原標籤、生成種子與候選批次不直接進入訓練。
+annotations 保留每次保存的完整決策，既有紀錄不覆寫。歷史的對齊單位分別依[短文本文字對齊](short-text-format.md#文字對齊與沿用)與[序列快照對齊](sequence-format.md#標註與整筆重標)。
 
-歷史以 **`source.dataset + source.record_id + text`** 分組，文字必須完全一致，不做空白或標點正規化。查找、去重與合併都再限定本次的 `taxonomy_version`。同一 Id 的不同文字各有歷史，文字 A → B → A 時可沿用 A 的決策。不同分類版本不互相沿用，即使 labeler 相同也要重新標註。
+單純修改或刪除 prepared 資料不新增標註事件，完成新標註後才保存決策。
 
 同組、同分類版本的最新決策依下列順序選取：
 
@@ -122,36 +105,44 @@ data/sources/<dataset>/
 
 `change_reason` 記錄為何新增或修改決策，與解釋標籤依據的 `evidence` 不同。修訂及人工確認必須透過 `--change-reason` 明確提供本次原因，套用整批；不同原因拆成不同批次。複製既有決策時，其 `change_reason` 不會被當成本次修訂理由。新分組未提供原因時，工具記為「新增標註決策」；來源匯入工具可提供固定、明確的匯入原因。
 
-資料刪除與尚未完成標註的改文不會新增決策事件。來源 Id 已從 prepared 移除時，歷史保留，但不列入待標註或訓練。
-
-#### 標註前選取與保存判斷
-
-**呼叫 LLM 前先決定要不要標註**，比較本次預定的完整 `labeler`（kind、model、reasoning）與同組、同分類版本的最新決策：
-
-| 情況 | 處理 |
-| --- | --- |
-| 沒有相同文字與分類版本的決策 | 需要標註。 |
-| 最新決策已人工確認 | 自動選取略過；修改須走人工確認的修訂流程。 |
-| 最新決策的 labeler 相同 | 略過，不呼叫 LLM。 |
-| 最新決策的 labeler 不同 | 列入重標。 |
-| 相同 labeler，但明確要求重跑 | 使用 `--force`，只重標尚未人工確認的決策。 |
-
-變更提示詞或標註規則而 labeler 未變時，須明確強制重標，並在保存時記錄原因。模型比較結果先留在候選批次，確定採用後才寫入正式 annotations。
-
 **保存結果時再決定要不要新增歷史**，所有來源共用以下規則：
 
 | 情況 | 處理 |
 | --- | --- |
-| 該文字與分類版本沒有決策 | 新增。 |
+| 該對齊單位與分類版本沒有決策 | 新增。 |
 | `labels、labeler、verified、evidence` 與最新決策相同 | 略過；labels 順序、recorded_at、change_reason 不算差異。 |
 | 與最新決策不同 | 一般匯入整批報衝突；明確 `--revise` 才新增。 |
 | 人工確認原答案 | `--confirm` 新增 verified=true 的完整決策，保留原標註者與答案。已確認且內容相同時略過。 |
 
-比較對象是最新決策，不是整份歷史。答案 A → B → A 的最後一次 A 仍是新修訂。已人工確認的同文決策，修訂後也必須經人工確認。程式匯入原標籤不依 labeler 跳過，而是產生確定的結果後走保存比較，避免漏掉來源標籤變化或蓋掉人工修訂。
+比較對象是最新決策，不是整份歷史。答案 A → B → A 的最後一次 A 仍是新修訂。已人工確認的決策，修訂後也必須經人工確認。程式匯入原標籤不依 labeler 跳過，而是產生確定的結果後走保存比較，避免漏掉來源標籤變化或蓋掉人工修訂。
 
-#### 批次保存與唯讀驗收
+## 短文本操作
 
-批次結果須包含**標註時實際閱讀的原文**，不得只保存 Id 和標籤再補上目前 prepared 文字。每批可只涵蓋部分紀錄，使用上方格式，或由來源匯入工具轉換。
+### 待標註清單
+
+共用 [`annotation_pending.py`](common/annotation_pending.py) 依[短文本選取規則](short-text-format.md#文字對齊與沿用)產生工作清單，不呼叫模型，也不保存標籤：
+
+```bash
+# 只補標：不考慮模型差異
+uv run python -m data.common.annotation_pending <dataset> \
+  --taxonomy-version fine \
+  --output data/sources/<dataset>/short_text/annotation-pending.jsonl
+
+# 指定這次的模型：補標並挑出需要重標的資料
+uv run python -m data.common.annotation_pending <dataset> \
+  --taxonomy-version fine --model <model> --reasoning <setting> \
+  --output data/sources/<dataset>/short_text/annotation-pending.jsonl
+```
+
+不設定 reasoning 時省略 `--reasoning`，表示 null。明確要求相同模型重跑時加 `--force`，並須指定 `--model`。程式回報 new、changed、relabel 與各類略過筆數，輸出只含 prepared 文字與來源，不附舊答案。若只處理部分資料，從清單取出本批即可；輸出路徑不得與 prepared 或正式 annotations 相同。
+
+清單可重建，不參與合併，也不手動維護完成狀態。一般補標或換模型重標時，開始、接續及每批保存後，使用同一分類版本與 labeler 參數重新產生。即使清單過期，保存工具仍會核對目前 prepared 與正式決策。來源資料夾只保存工作清單，不另設 pending 程式。
+
+`--force` 是本次主動重跑的選取：先固定清單並拆成批次，每批只處理一次。強制重標的執行進度以本次批次管理，不能反覆重建全量強制清單，因為相同答案不會新增決策，正式歷史也不記錄每次模型呼叫。
+
+### 批次保存與唯讀驗收
+
+批次結果須包含**標註時實際閱讀的原文**，不得只保存 Id 和標籤再補上目前 prepared 文字。每批可只涵蓋部分紀錄，使用[短文本 annotations 格式](short-text-format.md#annotationsjsonl)，或由來源匯入工具轉換。
 
 保存工具驗證整批格式、指定分類版本的標籤、互斥規則、目前原文與決策衝突。本批有錯就不寫入；通過後保留既有位元組並追加新決策，以加鎖和原子替換避免留下半批結果。
 
@@ -174,29 +165,7 @@ uv run python -m data.common.annotation_decisions <dataset> batch.jsonl \
 
 保存預設使用 `fine` 與 `taxonomy/taxonomy-fine.jsonl`。其他版本在 pending 選取與保存時，都必須同時指定 `--taxonomy-version` 與同一份分類定義 `--taxonomy <JSONL>`，批次每筆也須標明該版本。共用載入器在選取前檢查分類檔存在、標籤 ID 唯一、label_kind 與 exclusive 合法，並驗證該版本的既有決策，通過後才產生工作清單。分類定義沿用 taxonomy JSONL 的 id、label_kind 與 exclusive 格式，不可只更名就假設版本相容。
 
-`uv run python -m data.common.annotation_inspect <dataset>` 進行目前短文本訓練採用的 `fine` 驗收：所有歷史行驗證格式，fine 歷史另驗證標籤與互斥規則，再檢查 prepared 覆蓋及 family／go 映射。其他分類版本不參與 fine 合併，標籤在其保存時依指定分類檔驗證。缺少決策與只有其他文字的 Id 分別列為 missing、changed。加上 `--record-id <Id>` 可查看目前文字群組的最新 fine 決策與修訂次數。
-
-#### 待標註清單
-
-共用 [`annotation_pending.py`](common/annotation_pending.py) 在呼叫 LLM 前選出待處理文字，不呼叫模型，也不保存標籤：
-
-```bash
-# 只補標：不考慮模型差異
-uv run python -m data.common.annotation_pending <dataset> \
-  --taxonomy-version fine \
-  --output data/sources/<dataset>/short_text/annotation-pending.jsonl
-
-# 指定這次的模型：補標並挑出需要重標的資料
-uv run python -m data.common.annotation_pending <dataset> \
-  --taxonomy-version fine --model <model> --reasoning <setting> \
-  --output data/sources/<dataset>/short_text/annotation-pending.jsonl
-```
-
-不設定 reasoning 時省略 `--reasoning`，表示 null。明確要求相同模型重跑時加 `--force`。程式回報 new、changed、relabel 與各類略過筆數，輸出只含 prepared 文字與來源，不附舊答案。若只處理部分資料，從清單取出本批即可；輸出路徑不得與 prepared 或正式 annotations 相同。
-
-清單可重建，不參與合併，也不手動維護完成狀態。一般補標或換模型重標時，開始、接續及每批保存後，使用同一分類版本與 labeler 參數重新產生。即使清單過期，保存工具仍會核對目前 prepared 與正式決策。三個來源均使用共用入口，資料夾下只保存工作清單，不另設 pending 程式。
-
-`--force` 是本次主動重跑的選取：先固定清單並拆成批次，每批只處理一次。強制重標的執行進度以本次批次管理，不能反覆重建全量強制清單，因為相同答案不會新增決策，正式歷史也不記錄每次模型呼叫。
+`uv run python -m data.common.annotation_inspect <dataset>` 進行目前短文本訓練採用的 `fine` 驗收：所有歷史行驗證格式，fine 歷史另驗證標籤與互斥規則，再檢查 prepared 覆蓋及訓練映射。其他分類版本不參與 fine 合併，標籤在其保存時依指定分類檔驗證。缺少決策與只有其他文字的 Id 分別列為 missing、changed。加上 `--record-id <Id>` 可查看目前文字群組的最新 fine 決策與修訂次數。
 
 ## 保存原則
 
@@ -205,8 +174,3 @@ uv run python -m data.common.annotation_pending <dataset> \
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。
-
-## 規劃文件
-
-- [文本收集範圍](text-collection-scope.md)：文本格式、文類、主題與保留切分原則。
-- [文本資料來源總表](text-source-acquisition-plan.md)：唯一來源清單、取得狀態、適用任務與限制。

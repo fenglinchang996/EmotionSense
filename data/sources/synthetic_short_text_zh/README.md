@@ -1,8 +1,8 @@
 # 繁體中文合成短文本（`synthetic_short_text_zh`）
 
-本來源以四維正交矩陣（種子標籤 × 文本格式 F × 文類 G × 主題 T × 表達顯隱度）合成繁體中文短文本，用來補足稀有情緒類別樣本，並消除 [EmbeddingGemma 2](../../../utils/embeddinggemma.py) 語義向量中的主題與情緒糾纏。
+本來源依種子標籤、文本格式 F、文類 G、主題 T 與表達顯隱度組合生成繁體中文短文本，用來補足稀有類別樣本，增加語境多樣性，降低模型過度依賴主題判斷情緒的風險。
 
-分類定義見 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)，收集範圍三軸代碼見 [`data/text-collection-scope.md`](../../text-collection-scope.md)，標註決策規範見[資料目錄](../../README.md#短文本情緒標註決策)。
+分類定義見 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)，收集範圍三軸代碼見 [`data/text-collection-scope.md`](../../text-collection-scope.md)，標註決策規範見[短文本資料格式](../../short-text-format.md#annotationsjsonl)。
 
 ## 目錄與檔案結構
 
@@ -29,7 +29,7 @@ data/sources/synthetic_short_text_zh/
     └── scope/
 ```
 
-## 四維正交矩陣設計
+## 生成設計
 
 ### 1. 種子標籤與批次分組（58 類）
 
@@ -52,7 +52,7 @@ data/sources/synthetic_short_text_zh/
 
 ### 3. 主題與文類正交化（`scope.topics` 與 `scope.genres`）
 
-- **主題（`T01`–`T14`）**：`short_text/blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。同一個主題必然同時擁有正向、負向、認知與中性樣本，使分類器無法靠主題關鍵字作弊。
+- **主題（`T01`–`T14`）**：`short_text/blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。讓同一主題涵蓋不同情緒與輔助標籤，減少主題與單一標籤綁定。
 - **文類（`G01`–`G07`）**：依語境輪轉分配個人經驗（`G01`）、評價與立場（`G02`）、虛構敘事與台詞（`G03`）、自然交談（`G04`）、討論與辯論（`G05`）、報導與說明（`G06`）及抒情韻文（`G07`）。
 - **生成藍圖**：格式、文類與主題由藍圖預先指定，用於生成時控制分布；不傳入 prepared 或標註檔。
 
@@ -108,7 +108,7 @@ data/sources/synthetic_short_text_zh/
    ```
 
 4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
-   標註前先與使用者確認分類版本、`labeler.model` 與 `labeler.reasoning`，再使用[共用待標註清單工具](../../README.md#待標註清單)選取本批。標註者只讀本批 prepared 文字與指定分類定義，不看 `seed_label`。批次統一使用[正式決策格式](../../README.md#短文本情緒標註決策)，完整保留標註時的 `text`、`source`、`taxonomy_version` 與標註結果，不提供精簡格式或自行補入缺漏欄位。
+   依[共用標註流程](../../README.md#處理流程)選取本批，標註者只讀 prepared 文字與指定分類定義，不看 `seed_label` 或生成藍圖。批次使用[短文本決策格式](../../short-text-format.md#annotationsjsonl)。
 5. **逐批匯入與對照驗收**：
 
    ```bash
@@ -118,7 +118,7 @@ data/sources/synthetic_short_text_zh/
    uv run python -m data.sources.synthetic_short_text_zh.short_text.verify
    ```
 
-   使用[共用保存入口](../../README.md#批次保存與唯讀驗收)逐批匯入。重標或人工確認時指定 `--revise`／`--confirm` 與 `--change-reason`，不得以目前 prepared 文字補造過去批次缺少的原文。
+   重標與人工確認依[共用保存操作](../../README.md#批次保存與唯讀驗收)。
 
    `verify.py` 使用共用驗收與歷史選取函式，另外檢查原始生成文字並報告種子標籤命中率、標籤與長度分布。它不讀取盲測分檔、不修改資料，種子命中率也不作為改寫正式答案的依據。
 

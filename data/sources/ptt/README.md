@@ -62,18 +62,7 @@ uv run python -m data.common.annotation_pending ptt --taxonomy-version fine \
 
 `short_text/prepare.py` 直接讀取 candidates，不呼叫模型。PTT 短文本以 100 字元為上限，計算時不含推文交界的換行。超長或含替代字元 `�` 的文字不輸出；相同文字依候選檔順序只保留第一筆來源 Id。超長文字仍留在 candidates 供回查。準備結果只有 `text` 與 `source`，不含 F／G／T 或情緒標籤。截斷或語境不足造成的情緒難以判斷，留待後續標註依 taxonomy 的 `unknown` 定義處理。
 
-PTT 使用[共用待標註清單工具](../../README.md#待標註清單)，輸出至 `short_text/annotation-pending.jsonl`。上方指令只補齊 fine 缺漏；指定模型重標時加上本次的 `--model` 與 `--reasoning`，每批完成後以相同參數重建清單。
-
-從清單取出本批文字交由人或指定 LLM 標註，將結果保存為 `short_text/annotation-batch.jsonl`，格式依[正式決策格式](../../README.md#短文本情緒標註決策)。完成本批後執行：
-
-```bash
-uv run python -m data.common.annotation_decisions ptt data/sources/ptt/short_text/annotation-batch.jsonl
-uv run python -m data.common.annotation_inspect ptt
-uv run python -m data.common.annotation_pending ptt --taxonomy-version fine \
-  --output data/sources/ptt/short_text/annotation-pending.jsonl
-```
-
-第一步保存本批決策，第二步唯讀驗收，第三步重建剩餘工作清單。批次檔不參與訓練，可在成功保存後換成下一批。需要改標或人工確認時，使用[共用決策操作](../../README.md#批次保存與唯讀驗收)。
+上方 pending 指令只補齊 fine 缺漏。從清單取出本批後，將標註結果存為 `short_text/annotation-batch.jsonl`，格式見[短文本決策格式](../../short-text-format.md#annotationsjsonl)。依[共用短文本操作](../../README.md#短文本操作)逐批保存、驗收並接續剩餘資料；指定模型重標或人工確認也使用該入口。
 
 ## 擷取範圍與限制
 

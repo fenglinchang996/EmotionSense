@@ -30,9 +30,11 @@ tasks/short_text/
 
 ## 合併驗收
 
-來源的 prepared 與標註決策格式見[資料目錄規範](../../data/README.md)。合併檔與切分檔保留 prepared 提供的 `source_split`。
+`merge.py` 讀取各來源的 prepared 與 annotations，依[短文本對齊規則](../../data/short-text-format.md#文字對齊與沿用)選取目前文字的最新 `fine` 決策。由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 強制驗收格式、標籤與文字對齊。
 
-`merge.py` 掃描各來源的 `short_text/prepared.jsonl`，以 prepared 的紀錄為準，依來源、Id 與完整原文查找 `fine` 的最新正式決策，選取方式依[決策歷史規範](../../data/README.md#歷史分組與最新決策)。合併保留所選決策已有的 `recorded_at` 與 `change_reason`。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
+- 缺少標註檔、缺少決策或改文尚未重標時，預設停止合併。使用者決定暫時排除時才加 `--skip-unresolved`。
+- 跨來源相同文字只保留一筆：`verified: true` 優先，同級保留首見。
+- 合併檔與切分檔保留 prepared 的 `source_split`，以及所選決策已有的 `recorded_at`、`change_reason`。
 
 ## 常用指令
 
@@ -75,4 +77,4 @@ uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 
 `train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時在驗證集（dev）監控 loss，實作 Early Stopping（預設 `--patience 12`）並自動回滾保存 dev loss 最低之最佳權重 checkpoint。訓練產物包含各切分的特徵向量快取（`artifacts/short_text_<mapping>_<split>_vectors.pt`）與分類器權重（`artifacts/short_text_<mapping>_classifier.pt`）。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類器；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
 
-`predict.py` 預設判定門檻為 `--threshold 0.5`，並列出機率最高的前 `--top-k 5` 個情緒家族。高於門檻的標籤會在輸出前標記星號（★）。
+`predict.py` 預設判定門檻為 `--threshold 0.5`，並列出模型分數最高的前 `--top-k 5` 個情緒家族。高於門檻的標籤會在輸出前標記星號（★）。
