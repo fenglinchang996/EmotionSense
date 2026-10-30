@@ -5,7 +5,7 @@ description: Plan, label, or review prepared short-text records using the projec
 
 # 短文本情緒標註
 
-本技能用於對 `data/sources/<dataset>/prepared/short-text.jsonl` 進行短文本情緒標註或複核。
+本技能用於對 `data/sources/<dataset>/short_text/prepared.jsonl` 進行短文本情緒標註或複核。
 
 ## 執行流程
 
@@ -15,7 +15,7 @@ description: Plan, label, or review prepared short-text records using the projec
    - 目標資料集與筆數範圍（例如全部或指定區間）
    - 使用的 `taxonomy_version`（預設為 `fine`）
    - 若由 LLM 標註，確認 `labeler.model`（實際模型名稱）與 `labeler.reasoning`（思考強度或設定）；LLM 自身未必能得知外部設定，禁止自行猜測或硬編碼。人工標註時兩欄皆為 `null`
-   - 輸出檔案路徑（預設為 `data/sources/<dataset>/annotations/short-text.jsonl`，不覆蓋已人工確認 `verified: true` 的紀錄）
+   - 輸出檔案路徑（預設為 `data/sources/<dataset>/short_text/annotations.jsonl`，不覆蓋已人工確認 `verified: true` 的紀錄）
 3. **標註與即時驗證**：來源可能持續增刪或改文時，先依[資料目錄的增量標註規範](../../../data/README.md#短文本情緒標註決策)比對最新 prepared 與既有決策。來源已有產生待標註清單的程式就先執行；沒有就與使用者討論如何找出待處理紀錄，不假設每個資料集都有 `annotation-pending.jsonl`。保存符合格式的標註 JSONL 後，執行 `uv run python -m data.common.annotation_inspect <dataset>` 驗證。若只標註部分紀錄，告知使用者範圍與筆數。
 
 ## 判讀規則

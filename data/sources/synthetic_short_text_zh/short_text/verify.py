@@ -7,7 +7,7 @@ Checks:
 4. Character length and label distributions.
 
 Run from the project root:
-    uv run python -m data.sources.synthetic_short_text_zh.verify
+    uv run python -m data.sources.synthetic_short_text_zh.short_text.verify
 """
 
 import argparse
@@ -26,10 +26,11 @@ from data.common.annotation_inspect import (
     validate,
 )
 
-SOURCE_DIR = Path(__file__).resolve().parent
+TASK_DIR = Path(__file__).resolve().parent
+SOURCE_DIR = TASK_DIR.parent
 BATCHES_DIR = SOURCE_DIR / "raw" / "batches"
 BLIND_PARTS_DIR = SOURCE_DIR / "raw" / "blind_annotations"
-PREPARED_PATH = SOURCE_DIR / "prepared" / "short-text.jsonl"
+PREPARED_PATH = TASK_DIR / "prepared.jsonl"
 DATASET_NAME = "synthetic_short_text_zh"
 DEFAULT_ANNOTATION_PATH = decision_path(DATASET_NAME)
 

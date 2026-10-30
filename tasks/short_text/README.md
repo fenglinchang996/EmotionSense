@@ -1,10 +1,10 @@
 # 短文本情緒分類任務 (`tasks/short_text`)
 
-本目錄負責短文本情緒多標籤分類任務，涵蓋資料合併檢查、切分與模型訓練。各來源的標註決策保存在 `data/sources/<dataset>/annotations/short-text.jsonl`。
+本目錄負責短文本情緒多標籤分類任務，涵蓋資料合併檢查、切分與模型訓練。各來源的標註決策保存在 `data/sources/<dataset>/short_text/annotations.jsonl`。
 
 ## 依賴關係
 
-- **語料與決策輸入**：讀取 `data/sources/<dataset>/prepared/short-text.jsonl` 與同來源的 `annotations/short-text.jsonl`。
+- **語料與決策輸入**：讀取 `data/sources/<dataset>/short_text/prepared.jsonl` 與同來源的 `short_text/annotations.jsonl`。
 - **分類定義**：讀取 `taxonomy/taxonomy-fine.jsonl`，透過 `--mapping family`、`go` 或 `go-compact` 選擇訓練映射。
 - **訓練資料範圍**：各映射的輸出類別與未映射資料排除規則見[訓練映射](../../taxonomy/taxonomy-map.md#訓練映射)。實際訓練與評估筆數可能少於固定切分檔筆數，可用 `stats.py --mapping` 查看。
 
@@ -32,7 +32,7 @@ tasks/short_text/
 
 來源的 prepared 與標註決策格式見[資料目錄規範](../../data/README.md)。合併檔與切分檔保留 prepared 提供的 `source_split`。
 
-`merge.py` 掃描各來源的 `prepared/short-text.jsonl`，以 prepared 的紀錄為準，只輸出 Id、原文與分類版本都對得上的決策。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
+`merge.py` 掃描各來源的 `short_text/prepared.jsonl`，以 prepared 的紀錄為準，只輸出 Id、原文與分類版本都對得上的決策。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
 
 ## 常用指令
 

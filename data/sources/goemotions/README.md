@@ -15,7 +15,7 @@
 ## 原始資料特性與去重
 
 1. **資料筆數與去重**：
-   原始三份切分合計 54,263 則 Reddit 留言。全量資料中存在 269 筆完全相同的留言文字（不重複文字共 53,994 筆）。依本專案規範，`prepared/` 相同文字只保留一筆。去重時依 `train` $\to$ `dev` $\to$ `test` 順序優先保留首筆出現者：
+   原始三份切分合計 54,263 則 Reddit 留言。全量資料中存在 269 筆完全相同的留言文字（不重複文字共 53,994 筆）。依本專案規範，`short_text/prepared.jsonl` 相同文字只保留一筆。去重時依 `train` $\to$ `dev` $\to$ `test` 順序優先保留首筆出現者：
    - `train`：43,227 筆（排除 183 筆重複）
    - `dev`：5,382 筆（排除 44 筆重複）
    - `test`：5,385 筆（排除 42 筆重複）
@@ -38,10 +38,10 @@
 
 ```bash
 # 1. 清洗與去重，輸出標準短文本語料
-uv run python -m data.sources.goemotions.prepare
+uv run python -m data.sources.goemotions.prepare --task short_text
 
 # 2. 轉換官方標籤為本專案決策格式
-uv run python -m data.sources.goemotions.annotate
+uv run python -m data.sources.goemotions.short_text.annotate
 
 # 3. 執行語料與標註格式出廠驗收
 uv run python -m data.common.annotation_inspect goemotions

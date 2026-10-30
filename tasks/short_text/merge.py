@@ -7,6 +7,7 @@ from pathlib import Path
 from data.common.annotation_inspect import (
     OUTPUT_FIELDS,
     TAXONOMY_VERSION,
+    decision_path,
     inspect_dataset,
     read_decisions,
     read_prepared,
@@ -23,7 +24,7 @@ def merge_annotations(
     output: Path = FULL_PATH,
     skip_unresolved: bool = False,
 ) -> int:
-    inputs = sorted(sources.glob("*/prepared/short-text.jsonl"))
+    inputs = sorted(sources.glob("*/short_text/prepared.jsonl"))
     if not inputs:
         raise FileNotFoundError(f"No prepared short-text data under {sources}")
 
@@ -35,7 +36,7 @@ def merge_annotations(
     for prepared_path in inputs:
         dataset = prepared_path.parent.parent.name
         prepared = read_prepared(prepared_path, dataset)
-        path = prepared_path.parent.parent / "annotations" / "short-text.jsonl"
+        path = decision_path(dataset, sources)
         if not path.exists():
             if not skip_unresolved:
                 raise FileNotFoundError(

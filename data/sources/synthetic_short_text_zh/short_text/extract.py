@@ -4,9 +4,10 @@ import json
 import os
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent
+TASK_DIR = Path(__file__).resolve().parent
+SOURCE = TASK_DIR.parent
 BATCHES_DIR = SOURCE / "raw" / "batches"
-OUTPUT = SOURCE / "candidates" / "short-text.jsonl"
+OUTPUT = TASK_DIR / "candidates.jsonl"
 DATASET_NAME = "synthetic_short_text_zh"
 
 

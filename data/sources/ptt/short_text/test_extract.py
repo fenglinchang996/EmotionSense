@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from data.sources.ptt.extract import collect, only_punctuation_or_numbers
+from data.sources.ptt.short_text.extract import collect, only_punctuation_or_numbers
 
 
 class ExtractPTTTest(unittest.TestCase):

@@ -9,20 +9,24 @@
 ```text
 data/sources/synthetic_short_text_zh/
 ├── README.md                    # 合成方法、欄位契約與擴充流程（本檔）
-├── blueprint.py                 # 盤點既有資料並產生正交抽樣藍圖
-├── extract.py                   # 驗證原始批次並產生候選檔
-├── candidates/                  # 文字與 Id（不提交 Git）
-│   └── short-text.jsonl
-├── prepare.py                   # 驗收候選文字並輸出 prepared
-├── export_scope.py              # 從原始生成藍圖匯出獨立 F／G／T 檔
-├── verify.py                    # 比對原始種子標籤與盲測重標結果
+├── prepare.py                   # 以 --task 選擇準備流程
 ├── raw/                         # 原始藍圖與定向生成批次（不提交 Git）
 │   ├── blueprints/
 │   │   └── batch_01.jsonl ...   # 各批次生成規格與既有文本避重清單
-│   └── batches/
-│       └── batch_01.jsonl ...   # 定向生成的原始紀錄
-└── prepared/                    # 標準短文本輸入（不提交 Git）
-    └── short-text.jsonl
+│   ├── batches/
+│   │   └── batch_01.jsonl ...   # 定向生成的原始紀錄
+│   └── blind_annotations/
+│       └── part_01.jsonl ...    # 盲測標註批次
+└── short_text/
+    ├── blueprint.py            # 盤點既有資料並產生正交抽樣藍圖
+    ├── extract.py              # 驗證原始批次並產生候選檔
+    ├── prepare.py              # 驗收候選文字並輸出 prepared
+    ├── export_scope.py         # 匯出獨立 F／G／T 檔
+    ├── verify.py               # 比對原始種子標籤與盲測重標結果
+    ├── candidates.jsonl
+    ├── prepared.jsonl
+    ├── annotations.jsonl
+    └── scope/
 ```
 
 ## 四維正交矩陣設計
@@ -48,7 +52,7 @@ data/sources/synthetic_short_text_zh/
 
 ### 3. 主題與文類正交化（`scope.topics` 與 `scope.genres`）
 
-- **主題（`T01`–`T14`）**：`blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。同一個主題必然同時擁有正向、負向、認知與中性樣本，使分類器無法靠主題關鍵字作弊。
+- **主題（`T01`–`T14`）**：`short_text/blueprint.py` 以輪轉演算法將 14 個主題均勻分配至各個 `seed_label`。同一個主題必然同時擁有正向、負向、認知與中性樣本，使分類器無法靠主題關鍵字作弊。
 - **文類（`G01`–`G07`）**：依語境輪轉分配個人經驗（`G01`）、評價與立場（`G02`）、虛構敘事與台詞（`G03`）、自然交談（`G04`）、討論與辯論（`G05`）、報導與說明（`G06`）及抒情韻文（`G07`）。
 - **生成藍圖**：格式、文類與主題由藍圖預先指定，用於生成時控制分布；不傳入 prepared 或標註檔。
 
@@ -60,7 +64,7 @@ data/sources/synthetic_short_text_zh/
 
 ## 欄位契約與 `record_id` 規則
 
-- **`record_id` 格式**：`syn-<topic>-<genre>-<NNNN>`（如 `syn-t02-g01-0684`、`syn-t01-g01-0001`）。以小寫主題代碼與文類代碼加上四位全域流水號組成（`0001`–`1200`，增量擴充時自動從目前最大流水號 + 1 接續編號）。此編碼兼具語意可讀性與一對一溯源能力，同時避免在 `prepared/short-text.jsonl` 中洩漏情緒標籤名稱，確保下游重標維持真正的盲測。
+- **`record_id` 格式**：`syn-<topic>-<genre>-<NNNN>`（如 `syn-t02-g01-0684`、`syn-t01-g01-0001`）。以小寫主題代碼與文類代碼加上四位全域流水號組成（`0001`–`1200`，增量擴充時自動從目前最大流水號 + 1 接續編號）。此編碼兼具語意可讀性與一對一溯源能力，同時避免在 `short_text/prepared.jsonl` 中洩漏情緒標籤名稱，確保下游重標維持真正的盲測。
 - **`raw/batches/batch_XX.jsonl` 格式**：
 
 ```json
@@ -80,9 +84,9 @@ data/sources/synthetic_short_text_zh/
 }
 ```
 
-- **`candidates/short-text.jsonl` 格式**：`extract.py` 去除生成藍圖欄位，只保留 `text` 與 `source`。
-- **`prepared/short-text.jsonl` 格式**：`prepare.py` 保留候選的 `text` 與 `source`，供下游盲測重標與訓練讀取。
-- **`scope/short-text-scope.rule.jsonl` 格式**：需要查看生成藍圖的 F／G／T 分布時，執行 `uv run python -m data.sources.synthetic_short_text_zh.export_scope`。每筆以 `record_id` 對應三軸分類；此檔不進入 prepared 或標註檔。統計與按 Id 查詢使用 [`scope_inspect.py`](../../common/scope_inspect.py)。
+- **`short_text/candidates.jsonl` 格式**：`short_text/extract.py` 去除生成藍圖欄位，只保留 `text` 與 `source`。
+- **`short_text/prepared.jsonl` 格式**：`short_text/prepare.py` 保留候選的 `text` 與 `source`，供下游盲測重標與訓練讀取。
+- **`short_text/scope/short-text-scope.rule.jsonl` 格式**：需要查看生成藍圖的 F／G／T 分布時，執行 `uv run python -m data.sources.synthetic_short_text_zh.short_text.export_scope`。每筆以 `record_id` 對應三軸分類；此檔不進入 prepared 或標註檔。統計與按 Id 查詢使用 [`scope_inspect.py`](../../common/scope_inspect.py)。
 
 ## 定向生成與盲測重標流程
 
@@ -91,7 +95,7 @@ data/sources/synthetic_short_text_zh/
 1. **產生藍圖**：
 
    ```bash
-   uv run python -m data.sources.synthetic_short_text_zh.blueprint
+   uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint
    ```
 
 2. **定向生成（寫入 `raw/batches/batch_XX.jsonl`）**：
@@ -99,27 +103,27 @@ data/sources/synthetic_short_text_zh/
 3. **提取並準備標準語料**：
 
    ```bash
-   uv run python -m data.sources.synthetic_short_text_zh.extract
-   uv run python -m data.sources.synthetic_short_text_zh.prepare
+   uv run python -m data.sources.synthetic_short_text_zh.short_text.extract
+   uv run python -m data.sources.synthetic_short_text_zh.prepare --task short_text
    ```
 
 4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
-   標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `prepared/short-text.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
-5. **組裝與對照驗收（輸出 `annotations/short-text.jsonl`）**：
+   標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `short_text/prepared.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
+5. **組裝與對照驗收（輸出 `short_text/annotations.jsonl`）**：
 
    ```bash
-   uv run python -m data.sources.synthetic_short_text_zh.verify
+   uv run python -m data.sources.synthetic_short_text_zh.short_text.verify
    ```
 
-   依 `record_id` 將 `prepared/short-text.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝。已有決策不覆寫，新 ID 追加至 `annotations/short-text.jsonl`，同 ID 的文字修訂須先明確處理。接著檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
+   依 `record_id` 將 `short_text/prepared.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝。已有決策不覆寫，新 ID 追加至 `short_text/annotations.jsonl`，同 ID 的文字修訂須先明確處理。接著檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
 
 ## 未來增量擴充方式
 
 當需要為全體或特定標籤增加樣本時：
 
-1. 執行 `uv run python -m data.sources.synthetic_short_text_zh.blueprint --add-per-label <N>`（或以 `--labels <id1,id2>` 指定特定標籤）。
-2. `blueprint.py` 會自動掃描 `raw/batches/*.jsonl` 中已存在的紀錄：
+1. 執行 `uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint --add-per-label <N>`（或以 `--labels <id1,id2>` 指定特定標籤）。
+2. `short_text/blueprint.py` 會自動掃描 `raw/batches/*.jsonl` 中已存在的紀錄：
    - 自動從各標籤目前最大序號 + 1 接續編配 `record_id`。
    - 統計各標籤目前已涵蓋的 `(T, G, length_tier, style)` 次數，優先挑選出現次數最少的組合。
    - 在新藍圖附上該標籤已生成的既有文本清單（`existing_texts`），供生成時比對，避免重複文字或雷同情境。
-3. 完成新批次的生成後，依序執行 `extract.py`、`prepare.py`。盲測重標完成後再執行 `verify.py`。
+3. 完成新批次的生成後，依序執行 `short_text/extract.py`、`short_text/prepare.py`。盲測重標完成後再執行 `short_text/verify.py`。

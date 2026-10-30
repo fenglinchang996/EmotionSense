@@ -1,6 +1,6 @@
 """Extract adjacent PTT pushes as short-text candidates.
 
-Run from the project root: uv run python -m data.sources.ptt.extract
+Run from the project root: uv run python -m data.sources.ptt.short_text.extract
 """
 
 from __future__ import annotations
@@ -13,9 +13,10 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
-SOURCE = Path(__file__).resolve().parent
+TASK_DIR = Path(__file__).resolve().parent
+SOURCE = TASK_DIR.parent
 STRUCTURED = SOURCE / "structured"
-OUTPUT = SOURCE / "candidates" / "short-text.jsonl"
+OUTPUT = TASK_DIR / "candidates.jsonl"
 URL_ONLY = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 PUSH_TIME = re.compile(r"(\d{2})/(\d{2}) (\d{2}):(\d{2})")
 

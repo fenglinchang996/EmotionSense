@@ -1,26 +1,20 @@
-"""Prepare extracted synthetic short texts."""
+"""Dispatch data preparation to the selected task.
 
-import json
+Task options: uv run python -m data.sources.synthetic_short_text_zh.short_text.prepare --help
+"""
 
-from .extract import SOURCE, load_candidates
+import argparse
 
-OUTPUT = SOURCE / "prepared" / "short-text.jsonl"
+from .short_text.prepare import main as prepare_short_text
+
+PREPARERS = {"short_text": prepare_short_text}
 
 
 def main() -> None:
-    candidates = load_candidates()
-    rows = [
-        {
-            "text": candidate["text"],
-            "source": candidate["source"],
-        }
-        for candidate in candidates
-    ]
-    content = "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in rows)
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
-        OUTPUT.write_text(content, encoding="utf-8")
-    print(f"Prepared {len(rows)} records in {OUTPUT}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", required=True, choices=PREPARERS)
+    args, task_args = parser.parse_known_args()
+    PREPARERS[args.task](task_args)
 
 
 if __name__ == "__main__":

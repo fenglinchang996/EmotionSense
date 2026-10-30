@@ -5,10 +5,14 @@ __pycache__/
 .DS_Store
 data/sources/*/raw/
 data/sources/*/structured/
-data/sources/*/candidates/
-data/sources/*/scope/
-data/sources/*/prepared/
+data/sources/*/*/candidates.jsonl
+data/sources/*/*/prepared.jsonl
+data/sources/*/*/annotation-pending.jsonl
+data/sources/*/*/*.jsonl.tmp
+data/sources/*/*/*.jsonl.part
+data/sources/*/*/scope/
 data/sources/*/state/
-data/sources/ptt/annotations/
+data/sources/ptt/*/*.jsonl*
+data/sources/ptt/*/.batch-commit.lock
 tasks/short_text/annotations/
 

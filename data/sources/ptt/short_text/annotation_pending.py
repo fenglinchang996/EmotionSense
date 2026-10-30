@@ -1,6 +1,6 @@
 """List PTT prepared texts that need a new emotion annotation.
 
-Run from the project root: uv run python -m data.sources.ptt.annotation_pending
+Run from the project root: uv run python -m data.sources.ptt.short_text.annotation_pending
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from pathlib import Path
 from data.common.annotation_inspect import TAXONOMY_VERSION, read_decisions, read_prepared
 
 
-SOURCE = Path(__file__).resolve().parent
-PREPARED = SOURCE / "prepared" / "short-text.jsonl"
-DECISIONS = SOURCE / "annotations" / "short-text.jsonl"
-OUTPUT = SOURCE / "annotations" / "annotation-pending.jsonl"
+TASK_DIR = Path(__file__).resolve().parent
+PREPARED = TASK_DIR / "prepared.jsonl"
+DECISIONS = TASK_DIR / "annotations.jsonl"
+OUTPUT = TASK_DIR / "annotation-pending.jsonl"
 
 
 def collect_pending(prepared_path: Path, decisions_path: Path, output_path: Path) -> tuple[int, int, int]:

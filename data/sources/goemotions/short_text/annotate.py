@@ -1,7 +1,7 @@
 """Export GoEmotions official labels as EmotionSense short-text annotations.
 
-Reads prepared/short-text.jsonl and maps official ratings into:
-    data/sources/goemotions/annotations/short-text.jsonl
+Reads short_text/prepared.jsonl and maps official ratings into:
+    data/sources/goemotions/short_text/annotations.jsonl
 
 Resolves neutral conflict: when a comment has both neutral and specific emotions,
 neutral is dropped to respect the project's exclusive taxonomy rule.
@@ -11,11 +11,11 @@ import argparse
 import json
 from pathlib import Path
 
-from .reader import load_splits
+from ..reader import load_splits
 
-SOURCE = Path(__file__).resolve().parent
-PREPARED_PATH = SOURCE / "prepared" / "short-text.jsonl"
-OUTPUT = SOURCE / "annotations" / "short-text.jsonl"
+TASK_DIR = Path(__file__).resolve().parent
+PREPARED_PATH = TASK_DIR / "prepared.jsonl"
+OUTPUT = TASK_DIR / "annotations.jsonl"
 TAXONOMY_VERSION = "fine"
 SPLIT_ORDER = ("train", "dev", "test")
 
@@ -107,13 +107,13 @@ def main() -> None:
         "--prepared",
         type=Path,
         default=PREPARED_PATH,
-        help="Path to prepared/short-text.jsonl",
+        help="Path to short_text/prepared.jsonl",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=OUTPUT,
-        help="Path to annotations/short-text.jsonl",
+        help="Path to short_text/annotations.jsonl",
     )
     args = parser.parse_args()
     export_annotations(args.prepared, args.output)

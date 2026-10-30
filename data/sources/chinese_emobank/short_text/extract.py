@@ -5,9 +5,10 @@ import json
 import os
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent
+TASK_DIR = Path(__file__).resolve().parent
+SOURCE = TASK_DIR.parent
 RAW = SOURCE / "raw"
-OUTPUT = SOURCE / "candidates" / "short-text.jsonl"
+OUTPUT = TASK_DIR / "candidates.jsonl"
 
 
 def source_rows(*, include_scope_input: bool = False) -> list[dict]:

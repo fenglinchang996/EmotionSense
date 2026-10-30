@@ -5,9 +5,9 @@ import os
 
 from data.common.scope_decisions import validate_model_scope
 
-from .extract import BATCHES_DIR, SOURCE, load_raw_batches
+from .extract import BATCHES_DIR, TASK_DIR, load_raw_batches
 
-OUTPUT = SOURCE / "scope" / "short-text-scope.rule.jsonl"
+OUTPUT = TASK_DIR / "scope" / "short-text-scope.rule.jsonl"
 
 
 def main() -> None:

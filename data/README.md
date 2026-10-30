@@ -1,6 +1,6 @@
 # 語料目錄
 
-`data/` 負責文字語料的收集、爬取與清洗，並保存各來源的情緒標註決策。清洗後的文字輸出至各來源的 `prepared/`；情緒標註決策存於 `annotations/`，由對應任務讀取。F／G／T 收集範圍統計獨立存於 `scope/`，不進入標註與訓練管線。
+`data/` 負責文字語料的收集、爬取與清洗，並保存各來源的情緒標註決策。原始資料由來源共用，任務專用程式與產物放在來源的任務子目錄。各任務以 `prepared.jsonl` 保存準備結果、`annotations.jsonl` 保存標註決策。F／G／T 收集範圍統計獨立存於任務的 `scope/`，不進入標註與訓練管線。
 
 ## 來源目錄結構與準備規範
 
@@ -8,24 +8,29 @@
 
 ```text
 data/sources/<dataset>/
-├── README.md               # 來源說明、欄位記錄與授權限制
-├── source.json             # （按需提供）可下載原始檔的網址與 SHA-256 校驗碼
-├── raw/                    # 原始檔案（保留原貌，不提交 Git）
-├── structured/             # （選用）解析自 raw/ 的結構化中間檔（例如逐篇 JSON，不提交 Git）
-├── extract.py              # 擷取文字與穩定 Id
-├── candidates/             # 中間候選檔（不提交 Git）
-│   └── short-text.jsonl
-├── classify_scope.py       # （選用）獨立進行 F／G／T 統計
-├── scope/                  # （選用）按 Id 保存分類結果（不提交 Git）
-│   └── short-text-scope.<模型或規則>.jsonl
-├── prepare.py              # 驗收候選文字並輸出標準語料
-├── annotations/             # 情緒標註決策，按任務命名檔案
-│   └── short-text.jsonl
-└── prepared/               # （按需產生）供下游任務讀取的標準語料（不提交 Git）
-    ├── short-text.jsonl    # 短文本
-    ├── long-text.jsonl     # 長文本（按任務需求擴充）
-    └── dialogue.jsonl      # 對話（按任務需求擴充）
+├── README.md               # 來源說明、操作方式與授權限制
+├── source.json             # 按需提供下載網址與 SHA-256 校驗碼
+├── raw/                    # 共用原始檔案（保留原貌，不提交 Git）
+├── structured/             # 按需提供完整原文結構（不提交 Git）
+├── crawl.py                # 按需提供來源取得工具
+├── structure.py            # 按需提供原始格式解析工具
+├── prepare.py              # 統一入口，依 --task 轉交任務實作
+└── short_text/
+    ├── extract.py          # 建議提供，擷取文字與穩定 Id
+    ├── prepare.py          # 短文本專用的準備與驗收規則
+    ├── candidates.jsonl    # 按需產生中間候選（不提交 Git）
+    ├── prepared.jsonl      # 供下游任務讀取的標準語料（不提交 Git）
+    ├── annotations.jsonl   # 情緒標註決策與文字修訂歷史
+    ├── annotation_pending.py   # 按需提供待標註清單工具
+    ├── annotation-pending.jsonl # 按需產生待標註清單（不提交 Git）
+    ├── classify_scope.py   # 按需提供獨立 F／G／T 統計工具
+    └── scope/              # 按需保存獨立分類結果（不提交 Git）
+        └── short-text-scope.<模型或規則>.jsonl
 ```
+
+只建立來源實際支援的任務目錄。新增長文本流程時，在來源下建立與 `short_text/` 同層的 `long_text/`，由自己的 `prepare.py` 產出 `prepared.jsonl`。原始資料與完整結構不按任務複製。
+
+來源根目錄的 `prepare.py` 只負責選擇任務，不包含清洗或標註規則。執行 `uv run python -m data.sources.<dataset>.prepare --task short_text` 會轉交給 `short_text/prepare.py`，其餘參數原樣傳入。也可直接執行 `uv run python -m data.sources.<dataset>.short_text.prepare`；任務專用參數以此指令加上 `--help` 查看。
 
 ### `structured/` 中間結構（選用）
 
@@ -33,26 +38,26 @@ data/sources/<dataset>/
 
 ### 短文本準備流程
 
-語料準備的內部清洗方式容許各來源因應原始格式彈性實作；`extract.py` 擷取與中間篩選為軟性建議流程。所有短文本來源對外遵守同一項硬性契約：最終由 `prepare.py` 驗收並輸出合規的 `prepared/short-text.jsonl`。
+語料準備的內部清洗方式容許各來源因應原始格式彈性實作；`short_text/extract.py` 擷取與中間篩選為軟性建議流程。所有短文本來源對外遵守同一項硬性契約：最終由 `short_text/prepare.py` 驗收並輸出合規的 `short_text/prepared.jsonl`。
 
-標準建議步驟如下（指令形式為 `uv run python -m data.sources.<dataset>.<module>`）：
+標準建議步驟如下（任務工具的指令形式為 `uv run python -m data.sources.<dataset>.short_text.<module>`）：
 
-1. `extract.py`（建議）：從 `raw/` 或 `structured/` 產生 `candidates/short-text.jsonl`。每筆含 `text`、`source`（`dataset`、`record_id`）；來源有適用的固定切分時，也帶入 `source_split`。
+1. `short_text/extract.py`（建議）：從 `raw/` 或 `structured/` 產生 `short_text/candidates.jsonl`。每筆含 `text`、`source`（`dataset`、`record_id`）；來源有適用的固定切分時，也帶入 `source_split`。
 2. 篩選（選用）：若推文或文本需經長度或品質篩選，可在中間執行，並在來源 README 記錄方式與決策檔。
-3. `prepare.py`（必備）：輸出標準 `prepared/short-text.jsonl`，不呼叫模型。
+3. `short_text/prepare.py`（必備）：輸出標準 `short_text/prepared.jsonl`，不呼叫模型。
 
-需要獨立確認資料收集範圍（F／G／T）時，由來源獨立產出 `scope/short-text-scope.<模型或規則>.jsonl`，以穩定 Id 對應分類。每筆的 `scope` 只含 `formats`、`genres`、`topics`，不記模型名稱；模型或規則標在檔名。此檔為獨立評估語料分布之用，不提交 Git，prepared、標註與訓練流程均不讀取它。
+需要獨立確認資料收集範圍（F／G／T）時，由來源獨立產出 `short_text/scope/short-text-scope.<模型或規則>.jsonl`，以穩定 Id 對應分類。每筆的 `scope` 只含 `formats`、`genres`、`topics`，不記模型名稱；模型或規則標在檔名。此檔為獨立評估語料分布之用，不提交 Git，prepared、標註與訓練流程均不讀取它。
 
 以 `uv run python -m data.common.scope_inspect <dataset>` 統計獨立 scope 檔。加上 `--record-id <Id>` 可按 Id 對照 prepared 的原文與 scope；若有多份分類檔，以 `--scope-file <檔案>` 指定。查詢時才讀 prepared，不會寫回資料。
 
 各階段遵守以下契約：
 
-1. **準備結果的文字唯一**：`prepared/` 中相同文字只保留一筆，避免重複；`candidates/` 可保留重複文字的來源 Id 供回查。
+1. **準備結果的文字唯一**：`short_text/prepared.jsonl` 中相同文字只保留一筆，避免重複；`short_text/candidates.jsonl` 可保留重複文字的來源 Id 供回查。
 2. **穩定唯一的 `record_id`**：每筆文字分配一個能回查原始資料的字串 Id（例如 `CVAS-0001`）。
 3. **過濾無效內容**：剔除空白文字與不可解碼的亂碼。
 4. **輸出格式**（UTF-8 JSONL，每行一個 JSON 物件）：
 
-   - **短文本（`prepared/short-text.jsonl`）**：
+   - **短文本（`short_text/prepared.jsonl`）**：
 
      ```json
      {
@@ -63,15 +68,15 @@ data/sources/<dataset>/
 
      `text` 保留原始單位的完整文字（非空白字串），不依參考長度拆句；`source.dataset` 與 `source.record_id` 為回查溯源資訊。
 
-     `source_split` 是可選的頂層欄位。來源已有適用於本任務的固定切分時，`prepare.py` 須在每筆紀錄填入 `train`、`dev` 或 `test`，並將來源使用的 `validation` 等名稱統一為 `dev`。沒有可用切分時，整個來源都省略此欄位。來源的 `README.md` 記錄是否沿用既有切分及其切分單位。
+     `source_split` 是可選的頂層欄位。來源已有適用於本任務的固定切分時，`short_text/prepare.py` 須在每筆紀錄填入 `train`、`dev` 或 `test`，並將來源使用的 `validation` 等名稱統一為 `dev`。沒有可用切分時，整個來源都省略此欄位。來源的 `README.md` 記錄是否沿用既有切分及其切分單位。
 
-   - **長文本與對話**：未來依各任務契約輸出至 `prepared/long-text.jsonl` 或 `prepared/dialogue.jsonl`。
+   - **長文本與對話**：資料契約另行定義，短文本的整筆標註規則不直接套用到逐句或逐發話標註。
 
 可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的來源流程。
 
 ### 短文本情緒標註決策
 
-標註結果存於 `data/sources/<dataset>/annotations/short-text.jsonl`，使用 UTF-8 JSONL，每行一個 JSON 物件。情緒標註只依 prepared 的整筆 `text` 判斷，`source` 用來對回原文。
+標註結果存於 `data/sources/<dataset>/short_text/annotations.jsonl`，使用 UTF-8 JSONL，每行一個 JSON 物件。情緒標註只依 prepared 的整筆 `text` 判斷，`source` 用來對回原文。
 
 ```json
 {
@@ -108,7 +113,7 @@ data/sources/<dataset>/
 ## 保存原則
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git。可由檔案網址取得的來源以 `source.json` 記錄網址與校驗碼；其他來源依其 README 記錄取得方式。
-- 中間候選檔、獨立範圍分類檔與準備結果不提交 Git。情緒標註決策保存在來源的 `annotations/`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
+- 中間候選檔、待標註清單、獨立範圍分類檔與準備結果不提交 Git。情緒標註決策保存在來源任務的 `annotations.jsonl`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。

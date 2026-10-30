@@ -24,11 +24,11 @@ OPTIONAL_FIELDS = {"evidence", "source_split"}
 
 
 def decision_path(dataset: str, sources_dir: Path = SOURCES) -> Path:
-    return sources_dir / dataset / "annotations" / "short-text.jsonl"
+    return sources_dir / dataset / "short_text" / "annotations.jsonl"
 
 
 def prepared_path(dataset: str, sources_dir: Path = SOURCES) -> Path:
-    return sources_dir / dataset / "prepared" / "short-text.jsonl"
+    return sources_dir / dataset / "short_text" / "prepared.jsonl"
 
 
 def read_jsonl(path: Path) -> list[dict]:

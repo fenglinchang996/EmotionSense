@@ -9,9 +9,9 @@ from pathlib import Path
 from data.common.scope_decisions import append_decisions, read_decisions
 from data.common.scope_ollama import batches, classify_batch
 
-from .extract import SOURCE, load_candidates, source_rows
+from .extract import TASK_DIR, load_candidates, source_rows
 
-SCOPE_DIR = SOURCE / "scope"
+SCOPE_DIR = TASK_DIR / "scope"
 
 
 def scope_path(model: str) -> Path:

@@ -5,8 +5,8 @@ expansions that automatically inspect existing raw batches to avoid duplicate
 IDs, over-represented topics/genres, and repeated scenarios.
 
 Run from the project root:
-    uv run python -m data.sources.synthetic_short_text_zh.blueprint
-    uv run python -m data.sources.synthetic_short_text_zh.blueprint --add-per-label 5
+    uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint
+    uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint --add-per-label 5
 """
 
 import argparse
@@ -15,7 +15,8 @@ import json
 from pathlib import Path
 import re
 
-SOURCE_DIR = Path(__file__).resolve().parent
+TASK_DIR = Path(__file__).resolve().parent
+SOURCE_DIR = TASK_DIR.parent
 ROOT = SOURCE_DIR.parent.parent.parent
 TAXONOMY_PATH = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
 RAW_DIR = SOURCE_DIR / "raw"

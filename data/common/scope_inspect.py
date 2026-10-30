@@ -47,19 +47,19 @@ def main() -> None:
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.dataset):
         parser.error("Invalid dataset name")
-    source_dir = SOURCES / args.dataset
-    files = sorted((source_dir / "scope").glob("short-text-scope.*.jsonl"))
+    task_dir = SOURCES / args.dataset / "short_text"
+    files = sorted((task_dir / "scope").glob("short-text-scope.*.jsonl"))
     if args.scope_file:
         path = args.scope_file
     elif len(files) == 1:
         path = files[0]
     else:
-        parser.error(f"Expected one scope file under {source_dir / 'scope'}; found {len(files)}. Use --scope-file")
+        parser.error(f"Expected one scope file under {task_dir / 'scope'}; found {len(files)}. Use --scope-file")
     scopes = read_scope(path)
     if args.record_id:
         if args.record_id not in scopes:
             raise KeyError(f"{args.record_id}: not found in scope file")
-        record = find_text(source_dir / "prepared" / "short-text.jsonl", args.record_id, args.dataset)
+        record = find_text(task_dir / "prepared.jsonl", args.record_id, args.dataset)
         print(json.dumps({**record, "scope": scopes[args.record_id]}, ensure_ascii=False, indent=2))
         return
     print(f"Records: {len(scopes)}")

@@ -28,12 +28,12 @@ CVAS 可見短片段和缺少標點的文本；對 CVAS、CVAT 都以原始資�
 在專案根目錄依序執行：
 
 ```bash
-uv run python -m data.sources.chinese_emobank.extract
-uv run python -m data.sources.chinese_emobank.prepare
+uv run python -m data.sources.chinese_emobank.short_text.extract
+uv run python -m data.sources.chinese_emobank.prepare --task short_text
 ```
 
-`extract.py` 從 raw 產生 `candidates/short-text.jsonl`，保留原文與穩定 Id。CVAT 使用完整可解碼的 `all` 記錄，缺漏 Id 由五個編號檔補齊。`prepare.py` 只讀 candidates，不呼叫模型。`prepared/short-text.jsonl` 含原文與來源（CVAS 2,583 筆、CVAT 2,969 筆，共 5,552 筆）。
+`short_text/extract.py` 從 raw 產生 `short_text/candidates.jsonl`，保留原文與穩定 Id。CVAT 使用完整可解碼的 `all` 記錄，缺漏 Id 由五個編號檔補齊。`short_text/prepare.py` 只讀 candidates，不呼叫模型。`short_text/prepared.jsonl` 含原文與來源（CVAS 2,583 筆、CVAT 2,969 筆，共 5,552 筆）。
 
-若要獨立評估 F／G／T 分布，先與使用者確認模型，再執行 `uv run python -m data.sources.chinese_emobank.classify_scope --model <model>`。結果依 Id 寫入 `scope/short-text-scope.<model>.jsonl`（模型名稱中的冒號轉為連字號），逐筆不記模型名稱，也不進入 prepared 或後續標註。已保存且輸入相同的 Id 不重判；文字或來源線索變動會停止並要求檢查。此檔包含原文，受 Git 忽略，跨環境重跑前須備份。
+若要獨立評估 F／G／T 分布，先與使用者確認模型，再執行 `uv run python -m data.sources.chinese_emobank.short_text.classify_scope --model <model>`。結果依 Id 寫入 `short_text/scope/short-text-scope.<model>.jsonl`（模型名稱中的冒號轉為連字號），逐筆不記模型名稱，也不進入 prepared 或後續標註。已保存且輸入相同的 Id 不重判；文字或來源線索變動會停止並要求檢查。此檔包含原文，受 Git 忽略，跨環境重跑前須備份。
 
-分類依據是[收集範圍](../../text-collection-scope.md)與 [`classify_scope.py`](classify_scope.py) 的提示詞。CVAT 的 `Category` 只提供來源線索，不直接決定每筆的 F／G／T。分類程式分批限制輸入長度、驗證回覆並統計各軸結果。原始正負向與喚醒度分數不直接映射為情緒標籤。
+分類依據是[收集範圍](../../text-collection-scope.md)與 [`short_text/classify_scope.py`](short_text/classify_scope.py) 的提示詞。CVAT 的 `Category` 只提供來源線索，不直接決定每筆的 F／G／T。分類程式分批限制輸入長度、驗證回覆並統計各軸結果。原始正負向與喚醒度分數不直接映射為情緒標籤。
