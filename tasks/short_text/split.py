@@ -13,7 +13,7 @@ from .common import (
     TAXONOMY_PATH,
     read_jsonl,
 )
-from data.common.annotation_inspect import check_labels, validate
+from data.short_text.annotation_inspect import check_labels, validate
 
 
 def source_hash(source: dict) -> int:

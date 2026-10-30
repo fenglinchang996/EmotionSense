@@ -253,11 +253,6 @@ def build_label_specs(
                     "formats": formats,
                     "genres": [genre],
                     "topics": [topic],
-                    "classified_by": {
-                        "formats": "rule",
-                        "genres": "rule",
-                        "topics": "rule",
-                    },
                 },
                 "genre_desc": f"{genre}：{GENRES[genre]}",
                 "topic_desc": f"{topic}：{TOPICS[topic]}",

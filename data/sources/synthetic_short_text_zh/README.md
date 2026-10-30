@@ -21,12 +21,10 @@ data/sources/synthetic_short_text_zh/
     ├── blueprint.py            # 盤點既有資料並產生正交抽樣藍圖
     ├── extract.py              # 驗證原始批次並產生候選檔
     ├── prepare.py              # 驗收候選文字並輸出 prepared
-    ├── export_scope.py         # 匯出獨立 F／G／T 檔
     ├── verify.py               # 唯讀檢查對齊與種子標籤命中率
     ├── candidates.jsonl
     ├── prepared.jsonl
-    ├── annotations.jsonl
-    └── scope/
+    └── annotations.jsonl
 ```
 
 ## 生成設計
@@ -77,8 +75,7 @@ data/sources/synthetic_short_text_zh/
   "scope": {
     "formats": ["F02"],
     "genres": ["G01"],
-    "topics": ["T02"],
-    "classified_by": { "formats": "rule", "genres": "rule", "topics": "rule" }
+    "topics": ["T02"]
   },
   "text": "剛剛對媽媽吼完甩門出去，回頭看到流理台上還放著她特地幫我留的熱湯。我到底在發什麼瘋，真想打自己一巴掌。"
 }
@@ -86,7 +83,6 @@ data/sources/synthetic_short_text_zh/
 
 - **`short_text/candidates.jsonl` 格式**：`short_text/extract.py` 去除生成藍圖欄位，只保留 `text` 與 `source`。
 - **`short_text/prepared.jsonl` 格式**：`short_text/prepare.py` 保留候選的 `text` 與 `source`，供下游盲測重標與訓練讀取。
-- **`short_text/scope/short-text-scope.rule.jsonl` 格式**：需要查看生成藍圖的 F／G／T 分布時，執行 `uv run python -m data.sources.synthetic_short_text_zh.short_text.export_scope`。每筆以 `record_id` 對應三軸分類；此檔不進入 prepared 或標註檔。統計與按 Id 查詢使用 [`scope_inspect.py`](../../common/scope_inspect.py)。
 
 ## 定向生成與盲測重標流程
 
@@ -112,9 +108,9 @@ data/sources/synthetic_short_text_zh/
 5. **逐批匯入與對照驗收**：
 
    ```bash
-   uv run python -m data.common.annotation_decisions synthetic_short_text_zh \
+   uv run python -m data.short_text.annotation_decisions synthetic_short_text_zh \
      data/sources/synthetic_short_text_zh/raw/blind_annotations/<batch>.jsonl --taxonomy-version fine
-   uv run python -m data.common.annotation_inspect synthetic_short_text_zh
+   uv run python -m data.short_text.annotation_inspect synthetic_short_text_zh
    uv run python -m data.sources.synthetic_short_text_zh.short_text.verify
    ```
 
@@ -129,6 +125,6 @@ data/sources/synthetic_short_text_zh/
 1. 執行 `uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint --add-per-label <N>`（或以 `--labels <id1,id2>` 指定特定標籤）。
 2. `short_text/blueprint.py` 會自動掃描 `raw/batches/*.jsonl` 中已存在的紀錄：
    - 將已生成資料與尚未完成的藍圖都納入 ID 保留範圍，從全域最大流水號 + 1 接續編號。
-   - 統計各標籤目前已涵蓋的 `(T, G, length_tier, style)` 次數，優先挑選出現次數最少的組合。
-   - 在新藍圖附上該標籤已生成的既有文本清單（`existing_texts`），供生成時比對，避免重複文字或雷同情境。
+   - 分別統計各標籤已使用的主題 T 與文類 G，優先挑選使用較少的項目，同次數時輪轉選取。長度與表達方式依固定序列分配，不做四項組合的聯合平衡。
+   - 在新藍圖的 `existing_texts_for_label` 附上該標籤依讀取順序最後 15 筆既有文本，供生成時參考；完整文本的重複檢查由 `extract.py` 負責。
 3. 完成新批次的生成後，依序執行 `short_text/extract.py`、`short_text/prepare.py`。依[共用規範](../../README.md#待標註清單)找出未完成的紀錄，分批盲測標註、匯入，再執行唯讀驗收。

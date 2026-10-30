@@ -30,7 +30,7 @@ tasks/short_text/
 
 ## 合併驗收
 
-`merge.py` 讀取各來源的 prepared 與 annotations，依[短文本對齊規則](../../data/short-text-format.md#文字對齊與沿用)選取目前文字的最新 `fine` 決策。由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 強制驗收格式、標籤與文字對齊。
+`merge.py` 讀取各來源的 prepared 與 annotations，依[短文本對齊規則](../../data/short-text-format.md#文字對齊與沿用)選取目前文字的最新 `fine` 決策。由 [`data.short_text.annotation_inspect`](../../data/short_text/annotation_inspect.py) 強制驗收格式、標籤與文字對齊。
 
 - 缺少標註檔、缺少決策或改文尚未重標時，預設停止合併。使用者決定暫時排除時才加 `--skip-unresolved`。
 - 跨來源相同文字只保留一筆：`verified: true` 優先，同級保留首見。

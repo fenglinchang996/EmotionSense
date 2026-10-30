@@ -25,6 +25,8 @@
 
 目前下方操作指令支援短文本；序列資料依獨立格式文件規劃，尚無對應工具。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註，兩者都遵循本頁流程。
 
+`data/common/` 放跨任務的下載與連線工具；`data/short_text/` 放短文本共用的標註選取、保存與驗收工具。各來源的清洗與準備實作仍放在 `data/sources/<dataset>/<task>/`，訓練流程由 `tasks/` 負責。
+
 ## 來源目錄結構與準備規範
 
 每個資料集位於 `data/sources/<dataset>/`，遵循以下標準結構：
@@ -44,10 +46,7 @@ data/sources/<dataset>/
     ├── candidates.jsonl    # 按需產生中間候選（不提交 Git）
     ├── prepared.jsonl      # 供下游任務讀取的標準語料（不提交 Git）
     ├── annotations.jsonl   # 情緒標註決策歷史
-    ├── annotation-pending.jsonl # 按需產生待標註清單（不提交 Git）
-    ├── classify_scope.py   # 按需提供獨立 F／G／T 統計工具
-    └── scope/              # 按需保存獨立分類結果（不提交 Git）
-        └── short-text-scope.<模型或規則>.jsonl
+    └── annotation-pending.jsonl # 按需產生待標註清單（不提交 Git）
 ```
 
 只建立來源實際支援的任務目錄。新增長文本流程時，在來源下建立與 `short_text/` 同層的 `long_text/`，由自己的 `prepare.py` 產出 `prepared.jsonl`。原始資料與完整結構不按任務複製。
@@ -69,12 +68,6 @@ data/sources/<dataset>/
 3. `short_text/prepare.py`（必備）：輸出標準 `short_text/prepared.jsonl`，不呼叫模型。
 
 prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-format.md#preparedjsonl)。可參考 [Chinese EmoBank](sources/chinese_emobank/README.md) 的來源流程。
-
-### 獨立收集範圍統計
-
-F／G／T 的用途、分類與保存範圍依[文本收集範圍](text-collection-scope.md)，不影響情緒標註流程。來源若提供分類工具，其規則與操作記在來源 README。
-
-以 `uv run python -m data.common.scope_inspect <dataset>` 統計 scope 檔。加上 `--record-id <Id>` 可對照 prepared 原文；有多份分類檔時，以 `--scope-file <檔案>` 指定。此工具只讀取資料。
 
 ## 共通標註欄位
 
@@ -120,16 +113,16 @@ annotations 保留每次保存的完整決策，既有紀錄不覆寫。歷史�
 
 ### 待標註清單
 
-共用 [`annotation_pending.py`](common/annotation_pending.py) 依[短文本選取規則](short-text-format.md#文字對齊與沿用)產生工作清單，不呼叫模型，也不保存標籤：
+共用 [`annotation_pending.py`](short_text/annotation_pending.py) 依[短文本選取規則](short-text-format.md#文字對齊與沿用)產生工作清單，不呼叫模型，也不保存標籤：
 
 ```bash
 # 只補標：不考慮模型差異
-uv run python -m data.common.annotation_pending <dataset> \
+uv run python -m data.short_text.annotation_pending <dataset> \
   --taxonomy-version fine \
   --output data/sources/<dataset>/short_text/annotation-pending.jsonl
 
 # 指定這次的模型：補標並挑出需要重標的資料
-uv run python -m data.common.annotation_pending <dataset> \
+uv run python -m data.short_text.annotation_pending <dataset> \
   --taxonomy-version fine --model <model> --reasoning <setting> \
   --output data/sources/<dataset>/short_text/annotation-pending.jsonl
 ```
@@ -146,18 +139,18 @@ uv run python -m data.common.annotation_pending <dataset> \
 
 保存工具驗證整批格式、指定分類版本的標籤、互斥規則、目前原文與決策衝突。本批有錯就不寫入；通過後保留既有位元組並追加新決策，以加鎖和原子替換避免留下半批結果。
 
-標準格式使用 [`annotation_decisions.py`](common/annotation_decisions.py)：
+標準格式使用 [`annotation_decisions.py`](short_text/annotation_decisions.py)：
 
 ```bash
 # 一般匯入：新增文字群組，保留已有答案
-uv run python -m data.common.annotation_decisions <dataset> batch.jsonl --taxonomy-version fine
+uv run python -m data.short_text.annotation_decisions <dataset> batch.jsonl --taxonomy-version fine
 
 # 明確改標：也可包含本次首次標註的紀錄
-uv run python -m data.common.annotation_decisions <dataset> batch.jsonl \
+uv run python -m data.short_text.annotation_decisions <dataset> batch.jsonl \
   --taxonomy-version fine --revise --change-reason "更換模型重新標註"
 
 # 人工確認：batch.jsonl 保留最新答案與 labeler，只將 verified 改為 true
-uv run python -m data.common.annotation_decisions <dataset> batch.jsonl \
+uv run python -m data.short_text.annotation_decisions <dataset> batch.jsonl \
   --taxonomy-version fine --confirm --change-reason "人工核對原文與標籤"
 ```
 
@@ -165,12 +158,12 @@ uv run python -m data.common.annotation_decisions <dataset> batch.jsonl \
 
 保存預設使用 `fine` 與 `taxonomy/taxonomy-fine.jsonl`。其他版本在 pending 選取與保存時，都必須同時指定 `--taxonomy-version` 與同一份分類定義 `--taxonomy <JSONL>`，批次每筆也須標明該版本。共用載入器在選取前檢查分類檔存在、標籤 ID 唯一、label_kind 與 exclusive 合法，並驗證該版本的既有決策，通過後才產生工作清單。分類定義沿用 taxonomy JSONL 的 id、label_kind 與 exclusive 格式，不可只更名就假設版本相容。
 
-`uv run python -m data.common.annotation_inspect <dataset>` 進行目前短文本訓練採用的 `fine` 驗收：所有歷史行驗證格式，fine 歷史另驗證標籤與互斥規則，再檢查 prepared 覆蓋及訓練映射。其他分類版本不參與 fine 合併，標籤在其保存時依指定分類檔驗證。缺少決策與只有其他文字的 Id 分別列為 missing、changed。加上 `--record-id <Id>` 可查看目前文字群組的最新 fine 決策與修訂次數。
+`uv run python -m data.short_text.annotation_inspect <dataset>` 進行目前短文本訓練採用的 `fine` 驗收：所有歷史行驗證格式，fine 歷史另驗證標籤與互斥規則，再檢查 prepared 覆蓋及訓練映射。其他分類版本不參與 fine 合併，標籤在其保存時依指定分類檔驗證。缺少決策與只有其他文字的 Id 分別列為 missing、changed。加上 `--record-id <Id>` 可查看目前文字群組的最新 fine 決策與修訂次數。
 
 ## 保存原則
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git。可由檔案網址取得的來源以 `source.json` 記錄網址與校驗碼；其他來源依其 README 記錄取得方式。
-- 中間候選檔、待標註清單、獨立範圍分類檔與準備結果不提交 Git。情緒標註決策保存在來源任務的 `annotations.jsonl`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
+- 中間候選檔、待標註清單與準備結果不提交 Git。情緒標註決策保存在來源任務的 `annotations.jsonl`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。

@@ -15,10 +15,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from data.common.annotation_inspect import (
+from data.short_text.annotation_inspect import (
     TAXONOMY_PATH as TAXONOMY,
 )
-from data.common.annotation_inspect import (
+from data.short_text.annotation_inspect import (
     decision_path,
     load_current_annotations,
     read_jsonl,

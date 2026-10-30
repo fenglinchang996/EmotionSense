@@ -13,7 +13,7 @@ from pathlib import Path
 from taxonomy.encoding import map_labels
 
 from .common import MAPPING_NAMES, ANNOTATIONS_DIR, TAXONOMY_PATH, load_mapping, read_jsonl
-from data.common.annotation_inspect import check_labels, validate
+from data.short_text.annotation_inspect import check_labels, validate
 
 
 def annotation_path(filename: str) -> Path:

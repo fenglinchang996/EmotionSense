@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from data.common.annotation_inspect import inspect_dataset
+from data.short_text.annotation_inspect import inspect_dataset
 from tasks.short_text.merge import merge_annotations
 
 

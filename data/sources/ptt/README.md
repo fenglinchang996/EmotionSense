@@ -48,7 +48,7 @@ uv run python -m data.sources.ptt.crawl --board Diary --direction newer --pages 
 uv run python -m data.sources.ptt.structure
 uv run python -m data.sources.ptt.short_text.extract
 uv run python -m data.sources.ptt.prepare --task short_text
-uv run python -m data.common.annotation_pending ptt --taxonomy-version fine \
+uv run python -m data.short_text.annotation_pending ptt --taxonomy-version fine \
   --output data/sources/ptt/short_text/annotation-pending.jsonl
 ```
 

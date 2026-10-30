@@ -11,14 +11,13 @@ RAW = SOURCE / "raw"
 OUTPUT = TASK_DIR / "candidates.jsonl"
 
 
-def source_rows(*, include_scope_input: bool = False) -> list[dict]:
+def source_rows() -> list[dict]:
     rows = []
     with (RAW / "CVAS_SD" / "CVAS_all.csv").open(encoding="utf-8-sig", newline="") as stream:
         for number, row in enumerate(csv.DictReader(stream, delimiter="\t"), 1):
             rows.append({
                 "text": row["Text"],
                 "source": {"dataset": "chinese_emobank", "record_id": f"CVAS-{number:04d}"},
-                **({"scope_input": {"source_unit": "CVAS sentence dataset", "category": None}} if include_scope_input else {}),
             })
 
     cvat = {}
@@ -38,34 +37,28 @@ def source_rows(*, include_scope_input: bool = False) -> list[dict]:
                 ):
                     continue
                 key = int(number)
-                category = (row.get("Category") or "").strip().lower()
-                if include_scope_input and not category:
-                    raise ValueError(f"CVAT category missing for No. {key}")
-                if key in cvat and (cvat[key][0] != value or (include_scope_input and cvat[key][1] != category)):
-                    raise ValueError(f"CVAT text or category differs for No. {key}")
-                cvat.setdefault(key, (value, category))
+                if key in cvat and cvat[key] != value:
+                    raise ValueError(f"CVAT text differs for No. {key}")
+                cvat.setdefault(key, value)
     if set(cvat) != set(range(2969)):
         raise ValueError("CVAT records 0–2968 are not all recoverable")
     for number in sorted(cvat):
-        text, category = cvat[number]
         rows.append({
-            "text": text,
+            "text": cvat[number],
             "source": {"dataset": "chinese_emobank", "record_id": f"CVAT-{number:04d}"},
-            **({"scope_input": {"source_unit": "CVAT text dataset", "category": category}} if include_scope_input else {}),
         })
-    validate_candidates(rows, include_scope_input=include_scope_input)
+    validate_candidates(rows)
     return rows
 
 
-def validate_candidates(rows: list[dict], *, include_scope_input: bool = False) -> None:
+def validate_candidates(rows: list[dict]) -> None:
     if not rows:
         raise ValueError("No Chinese EmoBank candidates")
     ids = set()
     texts = set()
     for number, row in enumerate(rows, 1):
         location = f"candidate {number}"
-        expected = {"text", "source", "scope_input"} if include_scope_input else {"text", "source"}
-        if not isinstance(row, dict) or set(row) != expected:
+        if not isinstance(row, dict) or set(row) != {"text", "source"}:
             raise ValueError(f"{location}: invalid candidate fields")
         text = row["text"]
         source = row["source"]
@@ -80,10 +73,6 @@ def validate_candidates(rows: list[dict], *, include_scope_input: bool = False) 
         record_id = source["record_id"]
         if not isinstance(record_id, str) or not record_id.startswith(("CVAS-", "CVAT-")):
             raise ValueError(f"{location}: invalid record Id")
-        if include_scope_input:
-            evidence = row["scope_input"]
-            if not isinstance(evidence, dict) or set(evidence) != {"source_unit", "category"}:
-                raise ValueError(f"{location}: invalid scope input")
         if record_id in ids or text in texts:
             raise ValueError(f"{location}: duplicate record Id or text")
         ids.add(record_id)

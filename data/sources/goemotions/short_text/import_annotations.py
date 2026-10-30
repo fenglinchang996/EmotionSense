@@ -10,8 +10,8 @@ neutral is dropped to respect the project's exclusive taxonomy rule.
 import argparse
 from pathlib import Path
 
-from data.common.annotation_decisions import save_decisions
-from data.common.annotation_inspect import decision_key, read_decisions, read_prepared, same_decision
+from data.short_text.annotation_decisions import save_decisions
+from data.short_text.annotation_inspect import decision_key, read_decisions, read_prepared, same_decision
 
 from ..reader import load_splits
 

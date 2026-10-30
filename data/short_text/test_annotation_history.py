@@ -10,9 +10,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from data.common.annotation_decisions import save_decisions
-from data.common.annotation_inspect import TAXONOMY_PATH, inspect_dataset, read_decisions
-from data.common.annotation_pending import collect_pending, main as pending_main
+from data.short_text.annotation_decisions import save_decisions
+from data.short_text.annotation_inspect import TAXONOMY_PATH, inspect_dataset, read_decisions
+from data.short_text.annotation_pending import collect_pending, main as pending_main
 from tasks.short_text.merge import merge_annotations
 
 
@@ -56,7 +56,7 @@ class AnnotationHistoryTest(unittest.TestCase):
 
     def test_clock_rollback_and_equal_times_are_monotonic(self):
         self.write(self.output, [{**self.answer, "recorded_at": "2099-01-01T00:00:00.000000Z", "change_reason": "Initial"}])
-        with patch("data.common.annotation_decisions.datetime") as clock:
+        with patch("data.short_text.annotation_decisions.datetime") as clock:
             clock.now.return_value = datetime(2000, 1, 1, tzinfo=timezone.utc)
             self.save([{**self.answer, "labels": ["sadness"]}], mode="revise", change_reason="Correction")
             self.save([self.answer], mode="revise", change_reason="Return to first answer")

@@ -3,7 +3,7 @@
 from pathlib import Path
 import unittest
 
-from data.common.annotation_inspect import check_labels
+from data.short_text.annotation_inspect import check_labels
 
 
 class LabelKindValidationTest(unittest.TestCase):

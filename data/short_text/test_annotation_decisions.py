@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from data.common.annotation_decisions import save_decisions
-from data.common.annotation_inspect import inspect_dataset, read_decisions, same_decision
+from data.short_text.annotation_decisions import save_decisions
+from data.short_text.annotation_inspect import inspect_dataset, read_decisions, same_decision
 from tasks.short_text.merge import merge_annotations
 
 
@@ -149,7 +149,7 @@ class DecisionLifecycleTest(unittest.TestCase):
     def test_failed_atomic_replace_preserves_original(self) -> None:
         self.save([self.decision()])
         original = self.output.read_bytes()
-        with patch("data.common.annotation_decisions.os.replace", side_effect=OSError("disk error")):
+        with patch("data.short_text.annotation_decisions.os.replace", side_effect=OSError("disk error")):
             with self.assertRaises(OSError):
                 self.save([self.decision(2)])
         self.assertEqual(self.output.read_bytes(), original)

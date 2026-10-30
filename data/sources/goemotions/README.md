@@ -44,7 +44,7 @@ uv run python -m data.sources.goemotions.prepare --task short_text
 uv run python -m data.sources.goemotions.short_text.import_annotations
 
 # 3. 執行語料與標註格式出廠驗收
-uv run python -m data.common.annotation_inspect goemotions
+uv run python -m data.short_text.annotation_inspect goemotions
 ```
 
 `short_text/import_annotations.py` 先核對官方原文與 prepared，再依本頁的 neutral 規則轉換標籤。匯入版本固定為 `fine`，標註者記為 human，保存原因為「匯入 GoEmotions 官方標籤」。重匯入保留既有專案覆核狀態；若與既有修訂衝突，列出衝突 ID 並停止本批寫入。其餘保存與確認方式依[共用決策操作](../../README.md#批次保存與唯讀驗收)。

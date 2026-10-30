@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from data.common.annotation_inspect import (
+from data.short_text.annotation_inspect import (
     OUTPUT_FIELDS,
     TAXONOMY_VERSION,
     decision_key,
@@ -51,7 +51,7 @@ def merge_annotations(
         if (report["missing_ids"] or report["changed_ids"]) and not skip_unresolved:
             raise ValueError(
                 f"{dataset}: unaligned annotations ({len(report['missing_ids'])} missing, {len(report['changed_ids'])} changed text); "
-                f"run `uv run python -m data.common.annotation_inspect {dataset}` or use --skip-unresolved"
+                f"run `uv run python -m data.short_text.annotation_inspect {dataset}` or use --skip-unresolved"
             )
 
         decisions = read_decisions(path, dataset)

@@ -10,7 +10,6 @@ data/sources/*/*/prepared.jsonl
 data/sources/*/*/annotation-pending.jsonl
 data/sources/*/*/*.jsonl.tmp
 data/sources/*/*/*.jsonl.part
-data/sources/*/*/scope/
 data/sources/*/state/
 data/sources/ptt/*/*.jsonl*
 data/sources/*/*/.batch-commit.lock

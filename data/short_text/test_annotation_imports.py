@@ -10,10 +10,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from data.common.annotation_decisions import main as import_main, save_decisions
-from data.common.annotation_inspect import read_decisions, read_jsonl
+from data.short_text.annotation_decisions import main as import_main, save_decisions
+from data.short_text.annotation_inspect import read_decisions, read_jsonl
 from data.sources.goemotions.short_text.import_annotations import import_official_labels
-from data.common.annotation_pending import collect_pending
+from data.short_text.annotation_pending import collect_pending
 from data.sources.synthetic_short_text_zh.short_text import verify
 
 
