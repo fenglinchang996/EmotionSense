@@ -1,6 +1,7 @@
 """Validate, inspect, and summarize source short-text annotations against prepared texts and taxonomy."""
 
 import argparse
+from datetime import datetime, timezone
 import json
 import re
 from pathlib import Path
@@ -21,7 +22,19 @@ GO_TAXONOMY_PATH = ROOT / "taxonomy" / "taxonomy-go.jsonl"
 
 OUTPUT_FIELDS = ("text", "source", "labels", "taxonomy_version", "verified", "labeler")
 REQUIRED_FIELDS = set(OUTPUT_FIELDS)
-OPTIONAL_FIELDS = {"evidence", "source_split"}
+OPTIONAL_FIELDS = {"evidence", "source_split", "recorded_at", "change_reason"}
+
+
+def parse_recorded_at(value: str) -> datetime:
+    """Read a UTC timestamp; timestamps are assigned only by the save tool."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", value):
+        raise ValueError("recorded_at must be an ISO 8601 UTC timestamp ending in Z")
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def decision_key(record: dict, version: str) -> tuple[str, str, str]:
+    """Dataset is scoped by the reader; text identity is exact, never normalized."""
+    return record["source"]["record_id"], record["text"], version
 
 
 def decision_path(dataset: str, sources_dir: Path = SOURCES) -> Path:
@@ -112,6 +125,15 @@ def validate(record: object, dataset: str, location: str) -> tuple[str, str]:
         raise ValueError(f"{location}: evidence must be a nonempty string when present")
     if labeler["kind"] == "llm" and "evidence" not in record:
         raise ValueError(f"{location}: LLM annotations require evidence")
+    if "recorded_at" in record:
+        try:
+            parse_recorded_at(record["recorded_at"])
+        except ValueError as error:
+            raise ValueError(f"{location}: invalid recorded_at: {error}") from error
+    if "change_reason" in record and (
+        not isinstance(record["change_reason"], str) or not record["change_reason"].strip()
+    ):
+        raise ValueError(f"{location}: change_reason must be a nonempty string when present")
     return text, record_id
 
 
@@ -162,7 +184,19 @@ def read_prepared(path: Path, dataset: str) -> list[dict]:
     return rows
 
 
-def read_decisions(path: Path, dataset: str) -> dict[tuple[str, str], list[dict]]:
+def same_decision(left: dict, right: dict) -> bool:
+    """Compare answers/provenance, ignoring save metadata and label order."""
+    def content(row: dict) -> dict:
+        return {**{k: v for k, v in row.items() if k not in {"recorded_at", "change_reason"}}, "labels": sorted(row["labels"])}
+    return content(left) == content(right)
+
+
+def read_decisions(path: Path, dataset: str) -> dict[tuple[str, str, str], list[dict]]:
+    """Group exact texts by taxonomy, ordered oldest to newest in memory.
+
+    Timestamped decisions follow legacy rows. Legacy order remains file order;
+    the source file is never rewritten. Repeated legacy answers remain readable.
+    """
     decisions = {}
     with path.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
@@ -173,32 +207,54 @@ def read_decisions(path: Path, dataset: str) -> dict[tuple[str, str], list[dict]
                 raise ValueError(f"{location}: invalid JSON: {error.msg}") from error
             if isinstance(row, dict) and "source_split" in row:
                 raise ValueError(f"{location}: source_split belongs in prepared, not annotations")
-            text, record_id = validate(row, dataset, location)
-            key = (record_id, row["taxonomy_version"])
+            validate(row, dataset, location)
+            key = decision_key(row, row["taxonomy_version"])
             revisions = decisions.setdefault(key, [])
-            if revisions and revisions[-1]["text"] == text:
-                raise ValueError(f"{location}: repeated decision for unchanged text and taxonomy")
             revisions.append(row)
-    if not decisions:
-        raise ValueError(f"{path}: no annotation decisions")
+    for key, revisions in decisions.items():
+        timestamps = [parse_recorded_at(row["recorded_at"]) for row in revisions if "recorded_at" in row]
+        if len(set(timestamps)) != len(timestamps):
+            raise ValueError(f"{path}: duplicate recorded_at for record {key[0]} in taxonomy {key[2]}")
+        revisions.sort(key=lambda row: (
+            "recorded_at" in row,
+            parse_recorded_at(row["recorded_at"]) if "recorded_at" in row else datetime.min.replace(tzinfo=timezone.utc),
+        ))
     return decisions
 
 
-def check_labels(rows: list[dict], taxonomy: list[dict], path: Path) -> None:
+def load_annotation_taxonomy(version: str, path: Path | None = None) -> list[dict]:
+    """Resolve and validate the same taxonomy before selection and saving."""
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError("taxonomy_version must be nonempty")
+    if path is None:
+        if version != TAXONOMY_VERSION:
+            raise ValueError("A different taxonomy version requires --taxonomy with its label definitions")
+        path = TAXONOMY_PATH
+    taxonomy = read_jsonl(path)
+    ids = [item.get("id") if isinstance(item, dict) else None for item in taxonomy]
+    if not ids or any(not isinstance(label, str) or not label.strip() for label in ids):
+        raise ValueError(f"{path}: taxonomy must contain nonempty label IDs")
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{path}: duplicate taxonomy label IDs")
+    check_labels([], taxonomy, path, version, taxonomy_path=path)
+    return taxonomy
+
+
+def check_labels(rows: list[dict], taxonomy: list[dict], path: Path, version: str = TAXONOMY_VERSION, *, taxonomy_path: Path = TAXONOMY_PATH) -> None:
     """Check that every annotation uses valid taxonomy labels."""
     label_id_set = {item["id"] for item in taxonomy}
     for item in taxonomy:
         kind = item.get("label_kind")
         if not isinstance(kind, str) or kind not in LABEL_KINDS:
             raise ValueError(
-                f"{TAXONOMY_PATH}: {item['id']}: label_kind must be one of {sorted(LABEL_KINDS)}"
+                f"{taxonomy_path}: {item['id']}: label_kind must be one of {sorted(LABEL_KINDS)}"
             )
         if "auxiliary_kind" in item:
             raise ValueError(
-                f"{TAXONOMY_PATH}: {item['id']}: auxiliary_kind is not supported; use label_kind"
+                f"{taxonomy_path}: {item['id']}: auxiliary_kind is not supported; use label_kind"
             )
         if "exclusive" in item and not isinstance(item["exclusive"], bool):
-            raise ValueError(f"{TAXONOMY_PATH}: {item['id']}: exclusive must be a boolean")
+            raise ValueError(f"{taxonomy_path}: {item['id']}: exclusive must be a boolean")
     exclusive_ids = {item["id"] for item in taxonomy if item.get("exclusive", False)}
     for row_number, row in enumerate(rows, 1):
         labels = row["labels"]
@@ -219,8 +275,8 @@ def check_labels(rows: list[dict], taxonomy: list[dict], path: Path) -> None:
                 f"{location}: exclusive labels cannot be combined with others: "
                 f"{sorted(label_set & exclusive_ids)}"
             )
-        if row["taxonomy_version"] != TAXONOMY_VERSION:
-            raise ValueError(f"{location}: taxonomy_version must be {TAXONOMY_VERSION}")
+        if row["taxonomy_version"] != version:
+            raise ValueError(f"{location}: taxonomy_version must be {version}")
 
 
 def check_mappings(taxonomy: list[dict]) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
@@ -241,67 +297,50 @@ def check_mappings(taxonomy: list[dict]) -> tuple[dict[str, str], dict[str, str]
     return family_map, go_map, compact_map
 
 
-def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
-    """Full acceptance check for a source dataset's prepared texts and annotation decisions."""
-    prep_p = prepared_path(dataset, sources_dir)
-    dec_p = decision_path(dataset, sources_dir)
-
-    if not prep_p.exists():
-        raise FileNotFoundError(f"Prepared texts missing for {dataset}: {prep_p}")
-    if not dec_p.exists():
-        raise FileNotFoundError(f"Annotations missing for {dataset}: {dec_p}")
-
-    taxonomy = read_jsonl(TAXONOMY_PATH)
-    family_map, go_map, compact_map = check_mappings(taxonomy)
-
-    prepared = read_prepared(prep_p, dataset)
-    decisions = read_decisions(dec_p, dataset)
-
-    # Validate labels against taxonomy
-    decision_rows = [revs[-1] for revs in decisions.values()]
-    check_labels(decision_rows, taxonomy, dec_p)
-
+def current_annotations(dataset: str, prepared: list[dict], decisions: dict, version: str = TAXONOMY_VERSION) -> tuple[list[dict], dict]:
+    """Select latest exact-text decisions from validated input for all readers."""
     active_ids = {row["source"]["record_id"] for row in prepared}
-    historical_only = {rid for rid, ver in decisions if ver == TAXONOMY_VERSION} - active_ids
-
+    annotated_ids = {rid for rid, _, ver in decisions if ver == version}
+    historical_only = annotated_ids - active_ids
+    aligned = []
     missing = []
     changed = []
-    family_mappable = 0
-    go_mappable = 0
-    compact_mappable = 0
-    distinct_labels = set()
-
     for row in prepared:
         record_id = row["source"]["record_id"]
-        revisions = decisions.get((record_id, TAXONOMY_VERSION))
+        revisions = decisions.get(decision_key(row, version))
         if not revisions:
-            missing.append(record_id)
+            (changed if record_id in annotated_ids else missing).append(record_id)
             continue
-        decision = revisions[-1]
-        if decision["text"] != row["text"]:
-            changed.append(record_id)
-            continue
-
-        labels = decision["labels"]
-        distinct_labels.update(labels)
-        if set(labels).issubset(family_map):
-            family_mappable += 1
-        if set(labels).issubset(go_map):
-            go_mappable += 1
-        if set(labels).issubset(compact_map):
-            compact_mappable += 1
-
-    return {
+        aligned.append(revisions[-1])
+    return aligned, {
         "dataset": dataset,
         "prepared_count": len(prepared),
-        "annotations_count": len(prepared) - len(missing) - len(changed),
+        "annotations_count": len(aligned),
         "missing_ids": missing,
         "changed_ids": changed,
         "historical_absent_ids": len(historical_only),
-        "distinct_fine_labels": len(distinct_labels),
-        "family_mappable": family_mappable,
-        "go_mappable": go_mappable,
-        "go_compact_mappable": compact_mappable,
+    }
+
+
+def load_current_annotations(dataset: str, prepared: Path, annotations: Path) -> tuple[list[dict], dict]:
+    """Read, validate and select the current fine annotations, without writing."""
+    taxonomy = load_annotation_taxonomy(TAXONOMY_VERSION)
+    rows = read_prepared(prepared, dataset)
+    decisions = read_decisions(annotations, dataset) if annotations.exists() else {}
+    check_labels([row for (_, _, ver), revs in decisions.items() if ver == TAXONOMY_VERSION for row in revs], taxonomy, annotations)
+    return current_annotations(dataset, rows, decisions)
+
+
+def inspect_dataset(dataset: str, sources_dir: Path = SOURCES) -> dict:
+    """Full acceptance check, including training mappings."""
+    aligned, report = load_current_annotations(dataset, prepared_path(dataset, sources_dir), decision_path(dataset, sources_dir))
+    family_map, go_map, compact_map = check_mappings(load_annotation_taxonomy(TAXONOMY_VERSION))
+    return {
+        **report,
+        "distinct_fine_labels": len({label for row in aligned for label in row["labels"]}),
+        "family_mappable": sum(set(row["labels"]).issubset(family_map) for row in aligned),
+        "go_mappable": sum(set(row["labels"]).issubset(go_map) for row in aligned),
+        "go_compact_mappable": sum(set(row["labels"]).issubset(compact_map) for row in aligned),
     }
 
 
@@ -318,10 +357,10 @@ def main() -> None:
         prep_p = prepared_path(args.dataset)
         dec_p = decision_path(args.dataset)
         prepared_rows = {r["source"]["record_id"]: r for r in read_prepared(prep_p, args.dataset)}
-        decisions = read_decisions(dec_p, args.dataset)
+        decisions = read_decisions(dec_p, args.dataset) if dec_p.exists() else {}
         if args.record_id not in prepared_rows:
             raise KeyError(f"{args.record_id}: not found in {prep_p}")
-        revisions = decisions.get((args.record_id, TAXONOMY_VERSION), [])
+        revisions = decisions.get(decision_key(prepared_rows[args.record_id], TAXONOMY_VERSION), [])
         result = {
             "prepared": prepared_rows[args.record_id],
             "decision": revisions[-1] if revisions else None,

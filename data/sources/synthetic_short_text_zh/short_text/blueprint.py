@@ -319,8 +319,9 @@ def generate_expansion_blueprint(
     add_per_label: int,
 ) -> Path:
     BLUEPRINTS_DIR.mkdir(parents=True, exist_ok=True)
+    blueprint_paths = sorted(BLUEPRINTS_DIR.glob("batch_*.jsonl"))
     existing_batch_nums = []
-    for p in list(BLUEPRINTS_DIR.glob("batch_*.jsonl")) + list(BATCHES_DIR.glob("batch_*.jsonl")):
+    for p in blueprint_paths + list(BATCHES_DIR.glob("batch_*.jsonl")):
         m = re.match(r"batch_(\d+)\.jsonl$", p.name)
         if m:
             existing_batch_nums.append(int(m.group(1)))
@@ -328,7 +329,10 @@ def generate_expansion_blueprint(
     batch_id = f"batch_{next_batch_num:02d}"
     out_path = BLUEPRINTS_DIR / f"{batch_id}.jsonl"
 
-    next_seq = max(1200, max_existing_seq(existing)) + 1
+    # Unfinished blueprints already reserve IDs, even before raw text is written.
+    reserved = [json.loads(line) for path in blueprint_paths
+                for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    next_seq = max(1200, max_existing_seq(existing), max_existing_seq(reserved)) + 1
     batch_specs = []
     for idx, label_id in enumerate(target_labels):
         if label_id not in taxonomy:

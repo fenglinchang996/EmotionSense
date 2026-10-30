@@ -13,6 +13,6 @@ data/sources/*/*/*.jsonl.part
 data/sources/*/*/scope/
 data/sources/*/state/
 data/sources/ptt/*/*.jsonl*
-data/sources/ptt/*/.batch-commit.lock
+data/sources/*/*/.batch-commit.lock
 tasks/short_text/annotations/
 

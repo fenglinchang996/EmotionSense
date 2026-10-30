@@ -1,4 +1,4 @@
-"""Export GoEmotions official labels as EmotionSense short-text annotations.
+"""Import GoEmotions official labels while preserving existing decisions.
 
 Reads short_text/prepared.jsonl and maps official ratings into:
     data/sources/goemotions/short_text/annotations.jsonl
@@ -8,8 +8,10 @@ neutral is dropped to respect the project's exclusive taxonomy rule.
 """
 
 import argparse
-import json
 from pathlib import Path
+
+from data.common.annotation_decisions import save_decisions
+from data.common.annotation_inspect import decision_key, read_decisions, read_prepared, same_decision
 
 from ..reader import load_splits
 
@@ -20,10 +22,10 @@ TAXONOMY_VERSION = "fine"
 SPLIT_ORDER = ("train", "dev", "test")
 
 
-def export_annotations(
+def import_official_labels(
     prepared_path: Path = PREPARED_PATH,
     output: Path = OUTPUT,
-) -> list[dict]:
+) -> tuple[int, int]:
     if not prepared_path.exists():
         raise FileNotFoundError(f"Prepared texts missing: {prepared_path}. Run prepare.py first.")
 
@@ -34,14 +36,11 @@ def export_annotations(
     raw_by_id = {}
     for split in SPLIT_ORDER:
         for item in splits[split]:
-            raw_by_id[item["id"]] = item["labels"]
+            raw_by_id[item["id"]] = item
 
     # Read active prepared texts
-    prepared_rows = [
-        json.loads(line)
-        for line in prepared_path.read_text(encoding="utf-8").splitlines()
-        if line.strip()
-    ]
+    prepared_rows = read_prepared(prepared_path, "goemotions")
+    decisions = read_decisions(output, "goemotions") if output.exists() else {}
 
     records = []
     neutral_resolved_count = 0
@@ -53,7 +52,10 @@ def export_annotations(
         if comment_id not in raw_by_id:
             raise KeyError(f"Comment ID {comment_id} not found in raw splits")
 
-        label_indices = raw_by_id[comment_id]
+        official = raw_by_id[comment_id]
+        if row["text"] != official["text"]:
+            raise ValueError(f"{comment_id}: prepared text differs from officially annotated text")
+        label_indices = official["labels"]
         labels = [label_map[idx] for idx in label_indices]
 
         # Resolve neutral exclusivity: if neutral is combined with other emotions,
@@ -77,28 +79,26 @@ def export_annotations(
             },
             "labels": labels,
             "taxonomy_version": TAXONOMY_VERSION,
-            "verified": True,
+            "verified": False,
             "labeler": {
                 "kind": "human",
                 "model": None,
                 "reasoning": None,
             },
         }
+        # Importing official labels cannot grant or revoke project review.
+        revisions = decisions.get(decision_key(record, TAXONOMY_VERSION), [])
+        if revisions and revisions[-1]["verified"] and same_decision(revisions[-1], {**record, "verified": True}):
+            record["verified"] = True
         records.append(record)
 
-    output.parent.mkdir(parents=True, exist_ok=True)
-    content = "".join(
-        json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
-        for record in records
-    )
-    if not output.exists() or output.read_text(encoding="utf-8") != content:
-        output.write_text(content, encoding="utf-8")
+    added, unchanged = save_decisions("goemotions", records, prepared_path, output, change_reason="匯入 GoEmotions 官方標籤")
 
-    print(f"Exported {len(records)} annotations to {output}")
+    print(f"Imported {added} decisions; {unchanged} unchanged -> {output}")
     print(f"  Emotion-only: {emotion_count}")
     print(f"  Pure neutral: {pure_neutral_count}")
     print(f"  Neutral + emotion (neutral dropped): {neutral_resolved_count}")
-    return records
+    return added, unchanged
 
 
 def main() -> None:
@@ -116,7 +116,10 @@ def main() -> None:
         help="Path to short_text/annotations.jsonl",
     )
     args = parser.parse_args()
-    export_annotations(args.prepared, args.output)
+    try:
+        import_official_labels(args.prepared, args.output)
+    except (OSError, ValueError, TypeError) as error:
+        parser.exit(1, f"Error: {error}\n")
 
 
 if __name__ == "__main__":

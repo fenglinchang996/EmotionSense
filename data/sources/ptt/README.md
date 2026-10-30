@@ -14,7 +14,7 @@
 | `short_text/candidates.jsonl` | 從所有逐篇 JSON 收集的短文本推文 | 可重建，不提交 Git |
 | `short_text/annotation-pending.jsonl` | 與既有情緒決策比對後，尚待 LLM 標註的 prepared 紀錄 | 可重建，不提交 Git |
 | `short_text/prepared.jsonl` | 經長度、格式檢查與精確去重後，供短文本任務使用的文字與來源 Id | 可重建，不提交 Git |
-| `short_text/annotations.jsonl` | LLM 情緒標註決策與文字修訂歷史 | 本機保留，另行備份，不提交 Git |
+| `short_text/annotations.jsonl` | LLM 情緒標註決策歷史 | 本機保留，另行備份，不提交 Git |
 
 `crawl-manifest.json` 以「看板 → 頁碼 → 文章 ID」記錄進度。頁面狀態為 `partial` 或 `complete`；文章狀態為 `pending`、`structured`、`excluded`、`raw_only`、`unavailable`（HTTP 404／410）或 `failed`。`fetched_at` 是實際下載 HTML 的時間，未知時為 `null`。爬蟲每處理一篇就寫回進度，停止後可接續。
 
@@ -48,7 +48,8 @@ uv run python -m data.sources.ptt.crawl --board Diary --direction newer --pages 
 uv run python -m data.sources.ptt.structure
 uv run python -m data.sources.ptt.short_text.extract
 uv run python -m data.sources.ptt.prepare --task short_text
-uv run python -m data.sources.ptt.short_text.annotation_pending
+uv run python -m data.common.annotation_pending ptt --taxonomy-version fine \
+  --output data/sources/ptt/short_text/annotation-pending.jsonl
 ```
 
 新看板先讀一次首頁以取得編號頁。`older` 先補未完成或缺漏的頁，再往舊頁前進；`newer` 重新讀目前最大頁碼，然後檢查較新的頁。`--pages` 是每板本次處理的頁數（1–100 頁），選中的頁會處理所有文章。`--page` 重新讀指定頁；搭配 `--retry-failed` 重試該頁先前 `failed` 或 `raw_only` 的文章。`state/` 內已有的舊頁快取會重用，最新頁則會重新下載；日期不作篩選或續抓條件。
@@ -61,7 +62,18 @@ uv run python -m data.sources.ptt.short_text.annotation_pending
 
 `short_text/prepare.py` 直接讀取 candidates，不呼叫模型。PTT 短文本以 100 字元為上限，計算時不含推文交界的換行。超長或含替代字元 `�` 的文字不輸出；相同文字依候選檔順序只保留第一筆來源 Id。超長文字仍留在 candidates 供回查。準備結果只有 `text` 與 `source`，不含 F／G／T 或情緒標籤。截斷或語境不足造成的情緒難以判斷，留待後續標註依 taxonomy 的 `unknown` 定義處理。
 
-開始或接續 LLM 情緒標註前，執行 `short_text/annotation_pending.py`。它將 prepared 與 `short_text/annotations.jsonl` 的最新決策逐筆比對；尚無決策的 Id，或同 Id 文字與最新決策不同的紀錄，寫入 `short_text/annotation-pending.jsonl`。沒有決策檔時，全部 prepared 紀錄都列為待標註。此程式只產生可重建的待標註清單，不產生情緒標籤；LLM 標註結果依[資料目錄規範](../../README.md#短文本情緒標註決策)追加到 `short_text/annotations.jsonl`。
+PTT 使用[共用待標註清單工具](../../README.md#待標註清單)，輸出至 `short_text/annotation-pending.jsonl`。上方指令只補齊 fine 缺漏；指定模型重標時加上本次的 `--model` 與 `--reasoning`，每批完成後以相同參數重建清單。
+
+從清單取出本批文字交由人或指定 LLM 標註，將結果保存為 `short_text/annotation-batch.jsonl`，格式依[正式決策格式](../../README.md#短文本情緒標註決策)。完成本批後執行：
+
+```bash
+uv run python -m data.common.annotation_decisions ptt data/sources/ptt/short_text/annotation-batch.jsonl
+uv run python -m data.common.annotation_inspect ptt
+uv run python -m data.common.annotation_pending ptt --taxonomy-version fine \
+  --output data/sources/ptt/short_text/annotation-pending.jsonl
+```
+
+第一步保存本批決策，第二步唯讀驗收，第三步重建剩餘工作清單。批次檔不參與訓練，可在成功保存後換成下一批。需要改標或人工確認時，使用[共用決策操作](../../README.md#批次保存與唯讀驗收)。
 
 ## 擷取範圍與限制
 

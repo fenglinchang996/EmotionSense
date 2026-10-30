@@ -2,7 +2,7 @@
 
 本來源以四維正交矩陣（種子標籤 × 文本格式 F × 文類 G × 主題 T × 表達顯隱度）合成繁體中文短文本，用來補足稀有情緒類別樣本，並消除 [EmbeddingGemma 2](../../../utils/embeddinggemma.py) 語義向量中的主題與情緒糾纏。
 
-分類定義見 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)，收集範圍三軸代碼見 [`data/text-collection-scope.md`](../../text-collection-scope.md)，下游標註規範見 [`tasks/short_text/README.md`](../../../tasks/short_text/README.md)。
+分類定義見 [`taxonomy/taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl)，收集範圍三軸代碼見 [`data/text-collection-scope.md`](../../text-collection-scope.md)，標註決策規範見[資料目錄](../../README.md#短文本情緒標註決策)。
 
 ## 目錄與檔案結構
 
@@ -22,7 +22,7 @@ data/sources/synthetic_short_text_zh/
     ├── extract.py              # 驗證原始批次並產生候選檔
     ├── prepare.py              # 驗收候選文字並輸出 prepared
     ├── export_scope.py         # 匯出獨立 F／G／T 檔
-    ├── verify.py               # 比對原始種子標籤與盲測重標結果
+    ├── verify.py               # 唯讀檢查對齊與種子標籤命中率
     ├── candidates.jsonl
     ├── prepared.jsonl
     ├── annotations.jsonl
@@ -64,7 +64,7 @@ data/sources/synthetic_short_text_zh/
 
 ## 欄位契約與 `record_id` 規則
 
-- **`record_id` 格式**：`syn-<topic>-<genre>-<NNNN>`（如 `syn-t02-g01-0684`、`syn-t01-g01-0001`）。以小寫主題代碼與文類代碼加上四位全域流水號組成（`0001`–`1200`，增量擴充時自動從目前最大流水號 + 1 接續編號）。此編碼兼具語意可讀性與一對一溯源能力，同時避免在 `short_text/prepared.jsonl` 中洩漏情緒標籤名稱，確保下游重標維持真正的盲測。
+- **`record_id` 格式**：`syn-<topic>-<genre>-<NNNN>`（如 `syn-t02-g01-0684`、`syn-t01-g01-0001`）。以小寫主題代碼與文類代碼加上四位全域流水號組成（`0001`–`1200`，增量擴充時從已生成資料與既有藍圖的最大流水號 + 1 接續編號）。此編碼兼具語意可讀性與一對一溯源能力，同時避免在 `short_text/prepared.jsonl` 中洩漏情緒標籤名稱，確保下游重標維持真正的盲測。
 - **`raw/batches/batch_XX.jsonl` 格式**：
 
 ```json
@@ -108,14 +108,19 @@ data/sources/synthetic_short_text_zh/
    ```
 
 4. **盲測重標（寫入 `raw/blind_annotations/part_XX.jsonl`）**：
-   標註前先與使用者確認 `labeler.model` 與 `labeler.reasoning`（不硬編碼於驗證腳本中）。標註者只讀取 `short_text/prepared.jsonl`（不看 `seed_label`），依 [`taxonomy-fine.jsonl`](../../../taxonomy/taxonomy-fine.jsonl) 標出所有具原文線索支持的 `labels`、`evidence` 與已確認的 `labeler`。
-5. **組裝與對照驗收（輸出 `short_text/annotations.jsonl`）**：
+   標註前先與使用者確認分類版本、`labeler.model` 與 `labeler.reasoning`，再使用[共用待標註清單工具](../../README.md#待標註清單)選取本批。標註者只讀本批 prepared 文字與指定分類定義，不看 `seed_label`。批次統一使用[正式決策格式](../../README.md#短文本情緒標註決策)，完整保留標註時的 `text`、`source`、`taxonomy_version` 與標註結果，不提供精簡格式或自行補入缺漏欄位。
+5. **逐批匯入與對照驗收**：
 
    ```bash
+   uv run python -m data.common.annotation_decisions synthetic_short_text_zh \
+     data/sources/synthetic_short_text_zh/raw/blind_annotations/<batch>.jsonl --taxonomy-version fine
+   uv run python -m data.common.annotation_inspect synthetic_short_text_zh
    uv run python -m data.sources.synthetic_short_text_zh.short_text.verify
    ```
 
-   依 `record_id` 將 `short_text/prepared.jsonl` 的原文與 `raw/blind_annotations/part_XX.jsonl` 的標註結果組裝。已有決策不覆寫，新 ID 追加至 `short_text/annotations.jsonl`，同 ID 的文字修訂須先明確處理。接著檢查每筆紀錄的盲測 `labels` 是否包含原始 `seed_label`、各類別正樣本數與文字唯一性。
+   使用[共用保存入口](../../README.md#批次保存與唯讀驗收)逐批匯入。重標或人工確認時指定 `--revise`／`--confirm` 與 `--change-reason`，不得以目前 prepared 文字補造過去批次缺少的原文。
+
+   `verify.py` 使用共用驗收與歷史選取函式，另外檢查原始生成文字並報告種子標籤命中率、標籤與長度分布。它不讀取盲測分檔、不修改資料，種子命中率也不作為改寫正式答案的依據。
 
 ## 未來增量擴充方式
 
@@ -123,7 +128,7 @@ data/sources/synthetic_short_text_zh/
 
 1. 執行 `uv run python -m data.sources.synthetic_short_text_zh.short_text.blueprint --add-per-label <N>`（或以 `--labels <id1,id2>` 指定特定標籤）。
 2. `short_text/blueprint.py` 會自動掃描 `raw/batches/*.jsonl` 中已存在的紀錄：
-   - 自動從各標籤目前最大序號 + 1 接續編配 `record_id`。
+   - 將已生成資料與尚未完成的藍圖都納入 ID 保留範圍，從全域最大流水號 + 1 接續編號。
    - 統計各標籤目前已涵蓋的 `(T, G, length_tier, style)` 次數，優先挑選出現次數最少的組合。
    - 在新藍圖附上該標籤已生成的既有文本清單（`existing_texts`），供生成時比對，避免重複文字或雷同情境。
-3. 完成新批次的生成後，依序執行 `short_text/extract.py`、`short_text/prepare.py`。盲測重標完成後再執行 `short_text/verify.py`。
+3. 完成新批次的生成後，依序執行 `short_text/extract.py`、`short_text/prepare.py`。依[共用規範](../../README.md#待標註清單)找出未完成的紀錄，分批盲測標註、匯入，再執行唯讀驗收。

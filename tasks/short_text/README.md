@@ -32,7 +32,7 @@ tasks/short_text/
 
 來源的 prepared 與標註決策格式見[資料目錄規範](../../data/README.md)。合併檔與切分檔保留 prepared 提供的 `source_split`。
 
-`merge.py` 掃描各來源的 `short_text/prepared.jsonl`，以 prepared 的紀錄為準，只輸出 Id、原文與分類版本都對得上的決策。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
+`merge.py` 掃描各來源的 `short_text/prepared.jsonl`，以 prepared 的紀錄為準，依來源、Id 與完整原文查找 `fine` 的最新正式決策，選取方式依[決策歷史規範](../../data/README.md#歷史分組與最新決策)。合併保留所選決策已有的 `recorded_at` 與 `change_reason`。來源已移除的 Id 不進入合併檔。合併時由 [`data.common.annotation_inspect`](../../data/common/annotation_inspect.py) 驗證格式、標籤與文字對齊；缺少標註檔、缺少決策或文字變更未處理時，預設停止合併。明確指定 `--skip-unresolved` 才暫時排除這些紀錄。跨來源遇相同文本時，依優先級（人工認可 `verified: true` 優先，同級保留首見）去重保留一筆，確保任務端文本唯一且流程不中斷。
 
 ## 常用指令
 

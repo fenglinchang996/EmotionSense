@@ -22,7 +22,7 @@
    - 總計保留：53,994 筆。
 
 2. **`record_id` 編碼**：
-   直接沿用原資料列的 Reddit 留言 ID（例如 `eebbqej`）。下游任務以 `source.dataset`（`goemotions`）與 `source.record_id` 共同構成全專案唯一鍵。
+   直接沿用原資料列的 Reddit 留言 ID（例如 `eebbqej`）。`source.dataset`（`goemotions`）與 `source.record_id` 用於回查來源，決策歷史依[共用規範](../../README.md#歷史分組與最新決策)分組。
 
 3. **`neutral` 標籤衝突處理**：
    - 經核對原始單一標註者評分（`goemotions_[1-3].csv`），每位個別標註者從未將 `neutral` 與其他情緒並列。
@@ -40,9 +40,11 @@
 # 1. 清洗與去重，輸出標準短文本語料
 uv run python -m data.sources.goemotions.prepare --task short_text
 
-# 2. 轉換官方標籤為本專案決策格式
-uv run python -m data.sources.goemotions.short_text.annotate
+# 2. 匯入官方標籤
+uv run python -m data.sources.goemotions.short_text.import_annotations
 
 # 3. 執行語料與標註格式出廠驗收
 uv run python -m data.common.annotation_inspect goemotions
 ```
+
+`short_text/import_annotations.py` 先核對官方原文與 prepared，再依本頁的 neutral 衝突處理方式轉換標籤。匯入版本固定為 `fine`，透過共用保存工具寫入時間及「匯入 GoEmotions 官方標籤」原因。官方標籤保留 `labeler.kind=human`，新匯入預設 `verified=false`，只有依本專案標準覆核後才以共用確認流程設為 true。重匯入不授予或撤銷既有的專案覆核狀態。首次匯入建立決策，重跑時相同決策略過，不補寫舊紀錄的時間與原因；若與既有修訂不同，會列出衝突 Id 並停止本批寫入。明確改標與人工確認使用[共用決策操作](../../README.md#批次保存與唯讀驗收)。

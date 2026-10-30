@@ -7,6 +7,7 @@ from pathlib import Path
 from data.common.annotation_inspect import (
     OUTPUT_FIELDS,
     TAXONOMY_VERSION,
+    decision_key,
     decision_path,
     inspect_dataset,
     read_decisions,
@@ -54,25 +55,23 @@ def merge_annotations(
             )
 
         decisions = read_decisions(path, dataset)
+        changed_ids = set(report["changed_ids"])
         active_ids = {row["source"]["record_id"] for row in prepared}
         removed += len(
             {
                 record_id
-                for record_id, version in decisions
+                for record_id, _, version in decisions
                 if version == TAXONOMY_VERSION
             }
             - active_ids
         )
         for row in prepared:
             record_id = row["source"]["record_id"]
-            revisions = decisions.get((record_id, TAXONOMY_VERSION))
+            revisions = decisions.get(decision_key(row, TAXONOMY_VERSION))
             if not revisions:
-                missing.append(f"{dataset}/{record_id}")
+                (changed if record_id in changed_ids else missing).append(f"{dataset}/{record_id}")
                 continue
             decision = revisions[-1]
-            if decision["text"] != row["text"]:
-                changed.append(f"{dataset}/{record_id}")
-                continue
             text = row["text"]
             merged = {field: row[field] for field in ("text", "source")}
             merged.update(
@@ -84,8 +83,9 @@ def merge_annotations(
             )
             if "source_split" in row:
                 merged["source_split"] = row["source_split"]
-            if "evidence" in decision:
-                merged["evidence"] = decision["evidence"]
+            for field in ("evidence", "recorded_at", "change_reason"):
+                if field in decision:
+                    merged[field] = decision[field]
 
             if text not in records_by_text:
                 records_by_text[text] = merged

@@ -16,7 +16,8 @@ description: Plan, label, or review prepared short-text records using the projec
    - 使用的 `taxonomy_version`（預設為 `fine`）
    - 若由 LLM 標註，確認 `labeler.model`（實際模型名稱）與 `labeler.reasoning`（思考強度或設定）；LLM 自身未必能得知外部設定，禁止自行猜測或硬編碼。人工標註時兩欄皆為 `null`
    - 輸出檔案路徑（預設為 `data/sources/<dataset>/short_text/annotations.jsonl`，不覆蓋已人工確認 `verified: true` 的紀錄）
-3. **標註與即時驗證**：來源可能持續增刪或改文時，先依[資料目錄的增量標註規範](../../../data/README.md#短文本情緒標註決策)比對最新 prepared 與既有決策。來源已有產生待標註清單的程式就先執行；沒有就與使用者討論如何找出待處理紀錄，不假設每個資料集都有 `annotation-pending.jsonl`。保存符合格式的標註 JSONL 後，執行 `uv run python -m data.common.annotation_inspect <dataset>` 驗證。若只標註部分紀錄，告知使用者範圍與筆數。
+3. **呼叫模型前選取**：依[共用待標註清單工具](../../../data/README.md#待標註清單)，以已確認的 taxonomy version、model 與 reasoning 產生工作清單，再取本批文字。共用工具會依原文群組與最新決策跳過相同 labeler 及已人工確認的紀錄。更換提示詞或規則而需重跑相同 labeler 時，明確使用 `--force`。其他 taxonomy version 必須在選取時就以 `--taxonomy` 指定分類檔，保存時沿用同一設定。
+4. **保存與驗證**：標註者只讀本批原文，依[共用決策保存規範](../../../data/README.md#批次保存與唯讀驗收)匯入。重標使用 `--revise` 並明確提供 `--change-reason`；人工確認使用 `--confirm --change-reason`，保留原 labeler。所有批次使用正式格式，官方人工標籤也須經本專案標準覆核才算 verified。時間由保存工具產生，不自行填寫或改寫正式歷史。執行 `uv run python -m data.common.annotation_inspect <dataset>` 驗收目前 fine 訓練契約，一般流程再以本次相同參數重建清單；`--force` 改依共用文件固定本次批次，逐批執行一次。其他 taxonomy version 在保存時提供對應分類檔驗證。若只標註部分紀錄，告知使用者範圍與筆數。
 
 ## 判讀規則
 
