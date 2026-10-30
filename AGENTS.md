@@ -7,7 +7,7 @@
 - Python 指令一律透過 `uv run` 執行。
 - 核心目錄與入口：
   - `docs/`：任務定義與系統規格（見 `docs/target-definition.md`）。
-  - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見 `taxonomy/taxonomy-map.md`）。
+  - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見[分類定義](taxonomy/taxonomy-fine.md)與[訓練映射](taxonomy/taxonomy-map.md)）。
   - `data/`：語料收集、下載、清洗與各來源的情緒標註決策（見 `data/README.md`；原始資料存於各來源 `raw/`，不提交 Git）。
   - `tasks/`：各任務（如 `tasks/short_text/`）之訓練資料合併、檢查、切分與模型訓練（見 `tasks/short_text/README.md`）。
   - `utils/`：跨任務通用工具（運算裝置偵測、多標籤分類指標計算等）。

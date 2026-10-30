@@ -1,6 +1,6 @@
 # 情緒詞彙來源對照
 
-這是[分類表](taxonomy-map.md)的詞彙索引，不是另一套分類。七套來源共有 **82 個**不同英文名稱，不計中性等標註狀態。詞彙欄以名詞為主；EmpatheticDialogues 的原始標籤多為形容詞，列在來源欄的 `ED（原詞）` 中。`impressed` 沒有精確的情緒名詞對應，保留原詞。分類採用與否、對照方式及原因以[分類表](taxonomy-map.md)為準；來源詞不能自動轉換成逐句標註。
+這是[分類表](taxonomy-fine.md)的詞彙索引，不是另一套分類。七套來源共有 **82 個**不同英文名稱，不計中性等標註狀態。詞彙欄以名詞為主；EmpatheticDialogues 的原始標籤多為形容詞，列在來源欄的 `ED（原詞）` 中。`impressed` 沒有精確的情緒名詞對應，保留原詞。分類採用與否、對照方式及原因以[分類表](taxonomy-fine.md)為準；來源詞不能自動轉換成逐句標註。
 
 來源縮寫：**E**＝[Ekman](https://www.paulekman.com/universal-emotions/)、**P**＝[Plutchik](https://kli.ac.at/webroot/files/file/Evolution%20%26%20Cognition/2001%207-2.pdf)、**S**＝[SemEval-2018](https://aclanthology.org/S18-1001/)、**W**＝[GEW](https://www.unige.ch/cisa/gew)、**Go**＝[GoEmotions](https://aclanthology.org/2020.acl-main.372/)、**H**＝[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)的 *Emotional Language* 類別、**ED**＝[EmpatheticDialogues 論文](../reference/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個標籤。**Go** 以粗體標示；「P 組合」是 Plutchik 的複合情緒。中文及簡述是本專案的工作譯法。
 
@@ -93,4 +93,4 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | disapproval／不贊同（否定） | 對某事持負面評價；純事實否定不算。 | **Go**、H |
 | sarcasm／反諷、挖苦 | 以反話或嘲弄方式表達，情緒未必固定。 | H |
 
-上表未納入中性：SemEval、GEW、GoEmotions 各有「無情緒／其他／中性」選項。本分類另以 unknown 表示「難以判斷／資訊不足」，與中性分開；[分類表](taxonomy-map.md)列出目前採用的家族與輔助類。
+上表未納入中性：SemEval、GEW、GoEmotions 各有「無情緒／其他／中性」選項。本分類另以 unknown 表示「難以判斷／資訊不足」，與中性分開；[分類表](taxonomy-fine.md)列出目前採用的標籤與判讀界線。

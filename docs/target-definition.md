@@ -12,13 +12,12 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 ## 分類詞彙與映射
 
-分類設計與定義見[情緒分類表](../taxonomy/taxonomy-map.md)，候選詞彙來源見[詞彙索引](../taxonomy/taxonomy-survey.md)（共 82 個英文名稱）。標註時使用較細的標籤（`fine`）並保留原資料集標籤，訓練前再透過版本化映射檔合併相近概念，不直接改寫原始標註。
+分類設計與定義見[分類定義](../taxonomy/taxonomy-fine.md)，候選詞彙來源見[詞彙索引](../taxonomy/taxonomy-survey.md)。標註時使用較細的標籤（`fine`）並保留原資料集標籤，訓練前再透過版本化映射檔合併相近概念，不直接改寫原始標註。
 
-| 分類設定 | 規模 | 代表標籤 | 定義與映射檔 |
-| --- | --- | --- | --- |
-| GoEmotions（`go`） | 27 種情緒加中性，共 28 類 | 喜悅、悲傷、憤怒、恐懼、驚訝、感激、困惑、中性 | [`taxonomy-go.jsonl`](../taxonomy/taxonomy-go.jsonl) |
-| EmotionSense 細分類（`fine`） | 45 個情緒標籤、11 個輔助標籤、2 個判斷狀態，共 58 類 | 喜悅、滿足、焦慮、輕蔑、愧疚、無助感、中性、資訊不足 | [`taxonomy-fine.jsonl`](../taxonomy/taxonomy-fine.jsonl) |
-| EmotionSense 家族收攏（`family`） | 見[訓練映射](../taxonomy/taxonomy-map.md#訓練映射) | 喜悅／興奮、滿足／滿意、緊張、後悔／自責、無助感、中性 | [`mapping-fine-to-family-v1.json`](../taxonomy/mapping-fine-to-family-v1.json) |
+| 用途 | 主責文件 |
+| --- | --- |
+| fine 標註定義與分組 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| family、go、go-compact 訓練輸出 | [訓練映射](../taxonomy/taxonomy-map.md#訓練映射) |
 
 不同分類設定即使使用相同標籤 ID，仍須依各自定義解讀，不能只因名稱相同就直接合併資料或比較分數。
 

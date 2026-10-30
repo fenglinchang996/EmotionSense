@@ -5,7 +5,7 @@
 ## 依賴關係
 
 - **語料與決策輸入**：讀取 `data/sources/<dataset>/short_text/prepared.jsonl` 與同來源的 `short_text/annotations.jsonl`。
-- **分類定義**：讀取 `taxonomy/taxonomy-fine.jsonl`，透過 `--mapping family`、`go` 或 `go-compact` 選擇訓練映射。
+- **分類定義**：見[Fine 分類定義](../../taxonomy/taxonomy-fine.md)，程式讀取 `taxonomy/taxonomy-fine.jsonl`，透過 `--mapping family`、`go` 或 `go-compact` 選擇訓練映射。
 - **訓練資料範圍**：各映射的輸出類別與未映射資料排除規則見[訓練映射](../../taxonomy/taxonomy-map.md#訓練映射)。實際訓練與評估筆數可能少於固定切分檔筆數，可用 `stats.py --mapping` 查看。
 
 ## 目錄結構

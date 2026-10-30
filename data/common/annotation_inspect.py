@@ -12,6 +12,7 @@ SOURCES = ROOT / "data" / "sources"
 
 TAXONOMY_PATH = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
 TAXONOMY_VERSION = "fine"
+LABEL_KINDS = frozenset({"emotion", "relational", "appraisal", "motivation", "cognitive", "status"})
 
 FAMILY_MAPPING_PATH = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
 GO_MAPPING_PATH = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
@@ -187,6 +188,15 @@ def check_labels(rows: list[dict], taxonomy: list[dict], path: Path) -> None:
     """Check that every annotation uses valid taxonomy labels."""
     label_id_set = {item["id"] for item in taxonomy}
     for item in taxonomy:
+        kind = item.get("label_kind")
+        if not isinstance(kind, str) or kind not in LABEL_KINDS:
+            raise ValueError(
+                f"{TAXONOMY_PATH}: {item['id']}: label_kind must be one of {sorted(LABEL_KINDS)}"
+            )
+        if "auxiliary_kind" in item:
+            raise ValueError(
+                f"{TAXONOMY_PATH}: {item['id']}: auxiliary_kind is not supported; use label_kind"
+            )
         if "exclusive" in item and not isinstance(item["exclusive"], bool):
             raise ValueError(f"{TAXONOMY_PATH}: {item['id']}: exclusive must be a boolean")
     exclusive_ids = {item["id"] for item in taxonomy if item.get("exclusive", False)}
