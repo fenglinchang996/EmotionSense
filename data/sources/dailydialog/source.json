@@ -1,0 +1,10 @@
+{
+  "language": "en",
+  "source": "https://github.com/diixo/daily-dialogs-dataset",
+  "files": {
+    "ijcnlp_dailydialog.zip": "https://raw.githubusercontent.com/diixo/daily-dialogs-dataset/d74f69c3184b1771f5f92bd06bebffbe42b541bb/ijcnlp_dailydialog.zip"
+  },
+  "expected_sha256": {
+    "ijcnlp_dailydialog.zip": "c641e88cbf21fd7c1b57289387f9107d33fe8685a2b37fe8066b82776535ea89"
+  }
+}
