@@ -102,6 +102,27 @@ candidates 每行一段完整對話，欄位如下：
 
 structured 必須符合來源格式與原始行號，缺檔、空檔、無效欄位、文字前後仍有空白或未知標籤均報錯。全部讀取成功後才原子替換 candidates，內容相同時不重寫。
 
+## long_text 準備
+
+完成 extract 後，在專案根目錄執行：
+
+```bash
+uv run python -m data.sources.dailydialog.prepare --task long_text
+```
+
+來源入口只負責轉交 [`long_text/prepare.py`](long_text/prepare.py)，也可直接執行 `uv run python -m data.sources.dailydialog.long_text.prepare`。
+
+prepare 讀取既有 `long_text/candidates.jsonl`，移除每個 unit 的 emotion／act 後輸出 `long_text/prepared.jsonl`。其餘欄位、文字、發話邊界與順序原樣保留，不新增清洗、篩選或去重。原標籤仍留在 candidates／structured，正式輸出欄位依[共用序列格式](../../sequence-format.md#preparedjsonl)。
+
+輸入驗收包含：
+
+- JSON 結構、必要欄位與型別正確，對話及發話文字非空，文字前後無空白。
+- dataset 為 `dailydialog`、kind 為 `dialogue`、speaker_id 為 `null`，emotion／act 為合法來源名稱。
+- record_id 符合原始切分名稱與六位正行號，與 source_split 對應。允許去重留下的缺號。
+- ID 與完整對話均唯一，重複時報錯，不再次去重。
+
+candidates 缺檔時提示先執行 extract，不自動重跑上游。全部驗收成功後才原子替換 prepared，內容相同時不重寫。終端回報輸出對話數、發話數與各切分筆數，不寫死資料總量，也不產生 annotations。
+
 ## 資料驗收
 
 2026-10-30 下載的 ZIP 為 4,475,921 bytes，SHA-256 與歷史下載紀錄一致。外層與三個內層 ZIP 均通過完整性檢查，解壓檔逐位元組比對一致。
@@ -143,4 +164,12 @@ candidates 共 97,651 個發話。重複對話共 687 組，其中 emotion 衝�
 uv run python -m unittest data.sources.dailydialog.long_text.test_extract
 ```
 
-尚未產生 prepared 或專案標註。
+2026-11-01 完成 prepared 轉換與全量比對。對話數、發話數與切分筆數均與上述 candidates 驗收結果一致。逐筆確認僅移除 emotion／act，文字、speaker_id、ID、切分與所有順序均未變動，輸出符合序列欄位規範。
+
+來源入口與直接執行結果一致，重跑位元組與修改時間不變，raw／structured／candidates 未變動。轉換與異常輸入保護測試：
+
+```bash
+uv run python -m unittest data.sources.dailydialog.long_text.test_prepare
+```
+
+尚未產生專案標註。
