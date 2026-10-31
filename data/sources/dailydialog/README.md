@@ -72,6 +72,36 @@ uv run python -m data.sources.dailydialog.structure
 
 程式先驗證三個切分，再寫入結果。檔案缺漏、空檔、行數或逐發話標籤數量不一致、空白發話、結尾分隔符異常、未知標籤代碼都會報錯，不截斷或自動修復。通過後逐檔原子替換；內容相同時不重寫。structured 可由 raw 重建，不手動維護。
 
+## long_text 擷取
+
+在專案根目錄執行：
+
+```bash
+uv run python -m data.sources.dailydialog.long_text.extract
+```
+
+[`long_text/extract.py`](long_text/extract.py) 依 `test → validation → train` 讀取 structured，每份檔案按原始行序處理，合併輸出 `long_text/candidates.jsonl`。
+
+- 去重鍵是所有 `unit.text` 按順序組成的 tuple。只有發話數量、邊界、順序與文字全部相同，才視為重複。
+- 第一次遇到的對話保留，後續重複的跳過。同切分自然保留原始行號最小者。
+- 保留該筆的 ID 與完整 emotion／act，即使其他副本標籤不同也不改寫、不合併、不清空。
+- 不以單一發話去重，不再清洗文字，不依長度或情緒篩選。structured 保留所有副本供回查。
+
+candidates 每行一段完整對話，欄位如下：
+
+| 欄位 | 內容 |
+| --- | --- |
+| `source` | `dataset` 固定為 `dailydialog`，`record_id` 沿用保留紀錄的 ID。 |
+| `kind` | 固定為 `dialogue`。 |
+| `source_split` | 保留來源切分歸屬，`validation` 依共用序列格式寫為 `dev`；ID 仍保留 `validation-` 前綴。 |
+| `units` | 保留原順序與每個發話的 `text`、`emotion`、`act`，另加 `speaker_id: null`。不推測說話者。 |
+
+後續 prepared／annotations 的欄位及原標籤使用邊界見[共用序列格式](../../sequence-format.md)。
+
+程式在終端輸出各切分的輸入、保留、移除筆數，以及重複組數、emotion 衝突組數、act 衝突組數。一組指相同完整對話的所有副本；只要組內任一副本的某個發話標籤不同，對應欄位就計為一組衝突。同一組可以同時有兩種衝突，統計不影響去重結果，不另存報表檔。
+
+structured 必須符合來源格式與原始行號，缺檔、空檔、無效欄位、文字前後仍有空白或未知標籤均報錯。全部讀取成功後才原子替換 candidates，內容相同時不重寫。
+
 ## 資料驗收
 
 2026-10-30 下載的 ZIP 為 4,475,921 bytes，SHA-256 與歷史下載紀錄一致。外層與三個內層 ZIP 均通過完整性檢查，解壓檔逐位元組比對一致。
@@ -94,4 +124,23 @@ uv run python -m data.sources.dailydialog.structure
 uv run python -m unittest data.sources.dailydialog.test_structure
 ```
 
-目前僅處理分隔與發話前後空白，尚未去重，也未產生 prepared 或專案標註。後續 extract／prepare 的清洗與篩選規則依[共用流程](../../README.md#處理流程)討論確認，再按[序列格式](../../sequence-format.md)輸出。
+2026-10-31 完成 long_text candidates 擷取與全量比對：
+
+| 原始切分 | 輸入對話 | 保留對話 | 移除重複 |
+| --- | ---: | ---: | ---: |
+| test | 1,000 | 996 | 4 |
+| validation | 1,000 | 991 | 9 |
+| train | 11,118 | 10,389 | 729 |
+| 合計 | 13,118 | 12,376 | 742 |
+
+candidates 共 97,651 個發話。重複對話共 687 組，其中 emotion 衝突 346 組、act 衝突 293 組。去重後的切分筆數已不同於原始版本，後續評估需標明使用整理後的資料。
+
+獨立按完整對話分組、依切分優先序與原始行號選取，再逐筆比對 candidates 的文字、標籤、ID、切分與輸出順序，全部一致。ID 與完整對話均唯一，重跑位元組與修改時間不變，raw／structured 未變動。
+
+去重、上下文與發話邊界保留、原標籤優先序、衝突組數與異常輸入測試：
+
+```bash
+uv run python -m unittest data.sources.dailydialog.long_text.test_extract
+```
+
+尚未產生 prepared 或專案標註。

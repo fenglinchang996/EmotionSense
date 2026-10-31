@@ -4,16 +4,16 @@
 
 ## 文件分工
 
-| 要查的內容 | 主責文件 |
-| --- | --- |
-| 處理流程、來源目錄、共通標註欄位與保存操作 | 本文件 |
-| 短文本 prepared／annotations 格式與文字對齊 | [短文本資料格式](short-text-format.md) |
-| 文章、對話與單一短文本序列的格式及快照沿用 | [共用序列資料格式](sequence-format.md) |
-| 情緒分類定義與判讀原則 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
-| 語料範圍、F／G／T 與切分原則 | [文本收集範圍](text-collection-scope.md) |
-| 來源清單、取得狀態與適用任務 | [來源總表](text-source-acquisition-plan.md) |
-| 個別來源的取得方式、清洗、ID 與指令 | 各來源的 README |
-| 合併驗收、切分、統計與訓練 | [短文本任務](../tasks/short_text/README.md) |
+| 查詢內容                                    | 主責文件                                      |
+| ------------------------------------------- | --------------------------------------------- |
+| 處理流程、來源目錄、共通標註欄位與保存操作  | 本文件                                        |
+| 短文本 prepared／annotations 格式與文字對齊 | [短文本資料格式](short-text-format.md)        |
+| 文章、對話與單一短文本序列的格式及快照沿用  | [共用序列資料格式](sequence-format.md)        |
+| 情緒分類定義與判讀原則                      | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| 語料範圍、F／G／T 與切分原則                | [文本收集範圍](text-collection-scope.md)      |
+| 來源清單、取得狀態與適用任務                | [來源總表](text-source-acquisition-plan.md)   |
+| 個別來源的取得方式、清洗、ID 與指令         | 各來源的 README                               |
+| 合併驗收、切分、統計與訓練                  | [短文本任務](../tasks/short_text/README.md)   |
 
 ## 處理流程
 
@@ -23,7 +23,7 @@
 4. **保存與驗收**：每批寫入正式 annotations 後驗收，依本次選取方式接續剩餘工作。模型比較結果先留在候選批次，決定採用後才保存。
 5. **交付任務端**：依任務 README 執行 `merge → split → stats → train`。
 
-目前下方操作指令支援短文本；序列資料依獨立格式文件規劃，尚無對應工具。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註，兩者都遵循本頁流程。
+下方操作指令適用於短文本。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備短文本語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註短文本，兩者都遵循本頁流程。
 
 `data/common/` 放跨任務的下載與連線工具；`data/short_text/` 放短文本共用的標註選取、保存與驗收工具。各來源的清洗與準備實作仍放在 `data/sources/<dataset>/<task>/`，訓練流程由 `tasks/` 負責。
 
@@ -73,15 +73,15 @@ prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-
 
 以下定義適用於兩種資料格式，欄位所在層級見各格式文件。情緒判讀依[分類定義與標註原則](../taxonomy/taxonomy-fine.md#標註原則)。
 
-| 欄位 | 規則 |
-| --- | --- |
-| `labels` | 非空、無重複的分類 ID 陣列，依指定分類版本的定義及互斥規則選標。 |
-| `taxonomy_version` | 標註使用的分類識別名稱，如 `fine`。 |
-| `verified` | 布林值。依本專案分類標準覆核並認可整組標籤後才設為 `true`。官方人工標籤與 LLM 標註匯入時均為 `false`；human 不代表已完成專案覆核。 |
-| `evidence` | LLM 必填，人工可選。指出各個已選標籤對應的原文與原因，或判為 `neutral`／`unknown` 的原因，不寫未選標籤的排除過程。人工改標時須同步修正或移除。 |
-| `labeler` | 標籤產生者，含 `kind`（`llm` 或 `human`）、`model` 與 `reasoning`。LLM 填實際模型名稱，未設定 reasoning 時填 `null`；human 的 model、reasoning 都填 `null`。人工僅認可 LLM 答案時保留原 labeler，自行標註或改標籤才改為 human。 |
-| `recorded_at` | 保存工具產生的 UTC 時間，用於選取最新正式決策。舊紀錄可缺少。 |
-| `change_reason` | 本次新增、修訂或確認的原因，與標籤依據 evidence 不同。舊紀錄可缺少。 |
+| 欄位               | 規則                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `labels`           | 非空、無重複的分類 ID 陣列，依指定分類版本的定義及互斥規則選標。                                                                                                                                                                |
+| `taxonomy_version` | 標註使用的分類識別名稱，如 `fine`。                                                                                                                                                                                             |
+| `verified`         | 布林值。依本專案分類標準覆核並認可整組標籤後才設為 `true`。官方人工標籤與 LLM 標註匯入時均為 `false`；human 不代表已完成專案覆核。                                                                                              |
+| `evidence`         | LLM 必填，人工可選。指出各個已選標籤對應的原文與原因，或判為 `neutral`／`unknown` 的原因，不寫未選標籤的排除過程。人工改標時須同步修正或移除。                                                                                  |
+| `labeler`          | 標籤產生者，含 `kind`（`llm` 或 `human`）、`model` 與 `reasoning`。LLM 填實際模型名稱，未設定 reasoning 時填 `null`；human 的 model、reasoning 都填 `null`。人工僅認可 LLM 答案時保留原 labeler，自行標註或改標籤才改為 human。 |
+| `recorded_at`      | 保存工具產生的 UTC 時間，用於選取最新正式決策。舊紀錄可缺少。                                                                                                                                                                   |
+| `change_reason`    | 本次新增、修訂或確認的原因，與標籤依據 evidence 不同。舊紀錄可缺少。                                                                                                                                                            |
 
 ## 決策歷史與保存規則
 
@@ -100,12 +100,12 @@ annotations 保留每次保存的完整決策，既有紀錄不覆寫。歷史�
 
 **保存結果時再決定要不要新增歷史**，所有來源共用以下規則：
 
-| 情況 | 處理 |
-| --- | --- |
-| 該對齊單位與分類版本沒有決策 | 新增。 |
-| `labels、labeler、verified、evidence` 與最新決策相同 | 略過；labels 順序、recorded_at、change_reason 不算差異。 |
-| 與最新決策不同 | 一般匯入整批報衝突；明確 `--revise` 才新增。 |
-| 人工確認原答案 | `--confirm` 新增 verified=true 的完整決策，保留原標註者與答案。已確認且內容相同時略過。 |
+| 情況                                                 | 處理                                                                                    |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 該對齊單位與分類版本沒有決策                         | 新增。                                                                                  |
+| `labels、labeler、verified、evidence` 與最新決策相同 | 略過；labels 順序、recorded_at、change_reason 不算差異。                                |
+| 與最新決策不同                                       | 一般匯入整批報衝突；明確 `--revise` 才新增。                                            |
+| 人工確認原答案                                       | `--confirm` 新增 verified=true 的完整決策，保留原標註者與答案。已確認且內容相同時略過。 |
 
 保存時比較同一對齊單位的最新決策。原文未變、答案 A → B → A 時，最後一次 A 仍是新修訂。已人工確認的決策，修訂後也必須經人工確認。程式匯入原標籤不依 labeler 跳過，而是產生確定的結果後走保存比較，避免漏掉來源標籤變化或蓋掉人工修訂。
 
