@@ -16,6 +16,10 @@
 
 `fine`→`go-compact` 的[映射檔](mapping-fine-to-go-compact-v1.json)輸出 **24 類**（含 `neutral`）。以 `go` 映射為基礎，進一步將 `annoyance` 併入 `anger`、`excitement` 併入 `joy`、`grief` 併入 `sadness`、`nervousness` 併入 `fear`。其餘來源映射與未映射標籤沿用 `go`；其中 `anxiety` 經收攏後也輸出為 `fear`，此輸出涵蓋害怕、緊張與焦慮。這是專案的精簡方案，不是 GoEmotions 官方分類，也不改動原始 fine 標註定義。
 
+`fine`→`basic` 的[映射檔](mapping-fine-to-basic-v1.json)輸出 **7 類**：`anger`、`disgust`、`fear`、`joy`、`sadness`、`surprise`、`neutral`。這些類別的合併範圍沿用 `go-compact` 的對應群組，其餘 fine 標籤列為 `unmapped_sources`，不改判為 neutral。完整對照以映射 JSON 為準。
+
+`basic` 是可供不同資料來源使用的訓練映射，不是新的標註 taxonomy，也不依 fine 的 `core` 欄位選類別。fine 的核心標記包含 `contempt`，定義見[分類標記說明](taxonomy-fine.md#標註原則)。來源原標籤先由各來源匯入程式對應為 fine，訓練時再套用 basic。映射後仍保留多標籤，不強制取單一類別。
+
 ## 合併依據與輸出解讀
 
 合併類別表示來源標籤的聯集，不表示來源概念同義。完整來源對應與輸出順序以各映射 JSON 為準；細標籤界線只在[分類定義](taxonomy-fine.md)記錄。

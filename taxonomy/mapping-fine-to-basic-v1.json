@@ -1,0 +1,90 @@
+{
+  "source_version": "fine",
+  "target_version": "basic",
+  "mapping_version": "v1",
+  "target_labels": [
+    "anger",
+    "disgust",
+    "fear",
+    "joy",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "target_to_sources": {
+    "anger": [
+      "anger",
+      "annoyance"
+    ],
+    "disgust": [
+      "disgust"
+    ],
+    "fear": [
+      "fear",
+      "horror",
+      "nervousness",
+      "anxiety"
+    ],
+    "joy": [
+      "joy",
+      "contentment",
+      "satisfaction",
+      "excitement"
+    ],
+    "sadness": [
+      "sadness",
+      "grief"
+    ],
+    "surprise": [
+      "surprise"
+    ],
+    "neutral": [
+      "neutral"
+    ]
+  },
+  "unmapped_sources": [
+    "amusement",
+    "love",
+    "adoration",
+    "romance",
+    "caring",
+    "compassion",
+    "admiration",
+    "pride",
+    "triumph",
+    "gratitude",
+    "desire",
+    "optimism",
+    "hope",
+    "relief",
+    "loneliness",
+    "disappointment",
+    "boredom",
+    "contempt",
+    "hate",
+    "jealousy",
+    "envy",
+    "remorse",
+    "regret",
+    "guilt",
+    "embarrassment",
+    "awkwardness",
+    "shame",
+    "pessimism",
+    "hopelessness",
+    "awe",
+    "nostalgia",
+    "approval",
+    "disapproval",
+    "helplessness",
+    "trust",
+    "confidence",
+    "curiosity",
+    "confusion",
+    "doubt",
+    "realization",
+    "interest",
+    "enthusiasm",
+    "unknown"
+  ]
+}
