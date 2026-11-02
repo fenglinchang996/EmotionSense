@@ -47,7 +47,9 @@ def get_mapping_info(mapping_name: str) -> tuple[Path, str]:
     raise ValueError(f"Unsupported mapping: {mapping_name}")
 
 
-def load_mapping(mapping_name: str, taxonomy: list[dict]) -> tuple[dict, dict[str, str]]:
+def load_mapping(
+    mapping_name: str, taxonomy: list[dict]
+) -> tuple[dict, dict[str, str]]:
     label_ids = [item["id"] for item in taxonomy]
     mapping_path, target_scheme = get_mapping_info(mapping_name)
     mapping = json.loads(mapping_path.read_text(encoding="utf-8"))

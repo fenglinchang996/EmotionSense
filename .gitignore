@@ -16,4 +16,5 @@ data/sources/*/state/
 data/sources/ptt/*/*.jsonl*
 data/sources/*/*/.batch-commit.lock
 tasks/short_text/annotations/
+tasks/long_text/annotations/
 
