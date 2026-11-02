@@ -16,7 +16,7 @@
 | [Project Gutenberg](https://www.gutenberg.org/policy/robot_access.html) | 英文、偏舊 | 長篇小說、散文、詩詞 | 無 | 未下載 | 長文本 | 按作品挑選並保留章節；與當代口語分開評估。 |
 | [MovieNet](https://movienet.github.io/) | 多國電影；釋出文字主要為英文 | 本機展開 479 份劇本、815 份字幕，另有影音標註 | 無逐句情緒 | **已下載並展開**；[來源說明](sources/movienet/README.md) | 長文本、對話（英文） | 片單含中國、香港、臺灣電影，但本機劇本與字幕沒有可用的中文對話文本；先核對劇本／字幕對應、角色、句界及使用條件。字幕行不等於句子。 |
 | [MELD](https://github.com/declare-lab/MELD) | 英文影集 | 13,708 則對話發話 | 七類情緒 | **已下載**；train／dev／test CSV 齊全 | 對話 | 影集表演情境與純文字不同；保留說話者、對話和集數。 |
-| [DailyDialog](https://aclanthology.org/I17-1099/) | 英文學習網站的日常對話 | 13,118 段雙人對話，平均約 8 次發話 | 六類情緒＋no emotion，逐發話標註；另有對話行為與主題 | **已產出 long_text candidates**；處理規則與驗收見[來源說明](sources/dailydialog/README.md) | 長文本序列、對話 | 下一步準備 long_text prepared。[資料卡](https://huggingface.co/datasets/li2017dailydialog/daily_dialog)標示 CC BY-NC-SA 4.0。 |
+| [DailyDialog](https://aclanthology.org/I17-1099/) | 英文學習網站的日常對話 | 13,118 段雙人對話，平均約 8 次發話 | 六類情緒＋no emotion，逐發話標註；另有對話行為與主題 | **已產出 long_text fine 候選與整合標註**；處理規則與驗收見[來源說明](sources/dailydialog/README.md) | 長文本序列、對話 | 可透過 basic 映射作七分類基準，匯入標註尚未逐筆覆核。[資料卡](https://huggingface.co/datasets/li2017dailydialog/daily_dialog)標示 CC BY-NC-SA 4.0。 |
 | [CPED](https://github.com/scutcyr/CPED) | 簡中影劇 | 132,762 則對話發話 | 13 類情緒，另有對話標註 | **已下載**；[來源清單](sources/cped/source.json)的三個切分檔齊全 | 對話 | 中國大陸語域，不作臺灣繁中測試集；保留對話結構。 |
 | [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues) | 英文對話 | 約 99,000 則發話、約 23,000 段對話 | 32 種**情境**情緒 | **已下載**；原始封裝檔齊全 | 對話 | 情境標籤不是逐句真值，使用前須重新標註；[非商業授權](https://github.com/facebookresearch/EmpatheticDialogues/blob/main/LICENSE)。 |
 | [Multi-Session Chat](https://parl.ai/projects/msc/) | 英文自然對話 | 跨 session 的多輪真人對話 | 無逐句情緒 | 未下載 | 對話 | 保留完整 session 與說話者，需自行逐發話標註。 |

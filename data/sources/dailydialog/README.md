@@ -123,6 +123,27 @@ prepare 讀取既有 `long_text/candidates.jsonl`，移除每個 unit 的 emotio
 
 candidates 缺檔時提示先執行 extract，不自動重跑上游。全部驗收成功後才原子替換 prepared，內容相同時不重寫。終端回報輸出對話數、發話數與各切分筆數，不寫死資料總量，也不產生 annotations。
 
+## long_text 原標籤匯入與整合
+
+完成 prepared 後執行：
+
+```bash
+uv run python -m data.sources.dailydialog.long_text.import_annotations
+uv run python -m data.long_text.integrate_annotations dailydialog \
+  --taxonomy-version fine \
+  --labeler '{"kind":"human","model":null,"reasoning":null}'
+```
+
+[`long_text/import_annotations.py`](long_text/import_annotations.py) 以 prepared 為範圍，依 record_id 查找 candidates，核對完整文字、發話邊界、順序、speaker_id、kind 與切分。缺少對應來源或內容不符時報錯，不重跑上游。
+
+來源 emotion 依程式的 `LABEL_MAP` 轉為 fine：`happiness → joy`、`no emotion → neutral`，其餘五類同名對應。這是來源標籤的初始匯入答案，尤其 neutral 採近似對應，尚未依 fine 逐筆覆核。act 不匯入，原始標籤仍留在 candidates／structured。
+
+每次匯入新增一份 `long_text/annotations_candidate/<時間>-original.jsonl`。每筆保存完整快照及全部 units 的決策，taxonomy_version 為 fine，record 層級的 labeler 為 human、model／reasoning 為 null，verified 為 false。沒有來源 evidence 就省略，不補造理由。欄位與快照規則見[序列格式](../../sequence-format.md)。
+
+匯入會查找所有既有候選批次。相同完整快照、分類、標註者與來源決策已存在時，不新增批次、不刷新時間，避免重跑匯入覆蓋後續修訂。來源答案變動時新增完整 record，既有批次保留。
+
+共用 [`integrate_annotations.py`](../../long_text/integrate_annotations.py) 依指定分類與標註者整合成 `long_text/annotations.jsonl`。任一 prepared record 缺少相符的完整候選就報錯。全部通過才替換輸出，內容相同時不重寫。訓練七類輸出使用[泛用 basic 映射](../../../taxonomy/taxonomy-map.md#訓練映射)。
+
 ## 資料驗收
 
 2026-10-30 下載的 ZIP 為 4,475,921 bytes，SHA-256 與歷史下載紀錄一致。外層與三個內層 ZIP 均通過完整性檢查，解壓檔逐位元組比對一致。
@@ -172,4 +193,22 @@ uv run python -m unittest data.sources.dailydialog.long_text.test_extract
 uv run python -m unittest data.sources.dailydialog.long_text.test_prepare
 ```
 
-尚未產生專案標註。
+2026-11-02 完成 fine 候選批次與 annotations 整合。結果覆蓋上述 prepared 全部對話與發話，完整快照與逐 unit 標籤皆對齊。labeler／verified 均在 record 層級，保留來源人工標註及原保存時間，verified=false。來源標籤數量如下：
+
+| 匯入標籤 | 發話數 |
+| --- | ---: |
+| neutral | 81,328 |
+| anger | 922 |
+| disgust | 313 |
+| fear | 153 |
+| joy | 12,169 |
+| sadness | 1,067 |
+| surprise | 1,699 |
+
+重匯入不新增批次，重整合的 annotations 位元組與修改時間不變。raw／structured／candidates／prepared 的 SHA-256 均與調整前一致。
+
+完整候選、原標籤對照、labeler／taxonomy 篩選、evidence 保留、A → B → A、時間衝突與重跑測試：
+
+```bash
+uv run python -m unittest data.sources.dailydialog.long_text.test_import_annotations
+```

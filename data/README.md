@@ -1,6 +1,6 @@
 # 語料與標註處理
 
-`data/` 負責取得語料、準備任務資料與保存標註決策。`prepared.jsonl` 是目前資料的依據，`annotations.jsonl` 是正式標註歷史，任務端驗收兩者後再合併訓練。
+`data/` 負責取得語料、準備任務資料與保存標註決策。`prepared.jsonl` 是目前文本的依據。短文本以 `annotations.jsonl` 保存決策歷史；長文本以 `annotations_candidate/` 保存完整候選批次，再與 prepared 整合成 `annotations.jsonl` 交給任務端。
 
 ## 文件分工
 
@@ -20,7 +20,7 @@
 1. **評估來源**：查閱來源總表、官方說明與來源 README，檢查語言、上下文完整性、原標籤和使用限制。先確認清洗規則與 `record_id` 方案，再準備資料。
 2. **準備語料**：依來源 README 取得原始資料、清洗並輸出任務的 `prepared.jsonl`。原標籤保留供回查，不直接當作專案答案。
 3. **選取與標註**：決定分類版本、標註者與範圍，產生待標註清單，依分類定義分批標註。
-4. **保存與驗收**：每批寫入正式 annotations 後驗收，依本次選取方式接續剩餘工作。模型比較結果先留在候選批次，決定採用後才保存。
+4. **保存與驗收**：短文本依下方決策保存操作執行。長文本每批保存完整 record 候選，再指定分類版本與標註者整合，規則見[序列格式](sequence-format.md)。
 5. **交付任務端**：依任務 README 執行 `merge → split → stats → train`。
 
 下方操作指令適用於短文本。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備短文本語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註短文本，兩者都遵循本頁流程。
@@ -50,6 +50,8 @@ data/sources/<dataset>/
 ```
 
 只建立來源實際支援的任務目錄。新增長文本流程時，在來源下建立與 `short_text/` 同層的 `long_text/`，由自己的 `prepare.py` 產出 `prepared.jsonl`。原始資料與完整結構不按任務複製。
+
+長文本另保存 `long_text/annotations_candidate/<批次>.jsonl` 與整合結果 `long_text/annotations.jsonl`。候選批次保留歷史，整合結果可重建。各來源的匯入程式產生候選，共用整合程式放在 `data/long_text/`。
 
 來源根目錄的 `prepare.py` 只負責選擇任務，不包含清洗或標註規則。執行 `uv run python -m data.sources.<dataset>.prepare --task short_text` 會轉交給 `short_text/prepare.py`，其餘參數原樣傳入。也可直接執行 `uv run python -m data.sources.<dataset>.short_text.prepare`；任務專用參數以此指令加上 `--help` 查看。
 
@@ -85,7 +87,9 @@ prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-
 
 ## 決策歷史與保存規則
 
-annotations 保留每次保存的完整決策，既有紀錄不覆寫。歷史的對齊單位分別依[短文本文字對齊](short-text-format.md#文字對齊與沿用)與[序列快照對齊](sequence-format.md#快照對齊與標註沿用)。
+本節適用於短文本 annotations 歷史。長文本使用候選批次與整合結果，依[序列快照對齊](sequence-format.md#快照對齊與標註沿用)處理。
+
+短文本 annotations 保留每次保存的完整決策，既有紀錄不覆寫，對齊單位依[短文本文字對齊](short-text-format.md#文字對齊與沿用)。
 
 單純修改或刪除 prepared 資料不新增標註事件，完成新標註後才保存決策。
 
@@ -98,7 +102,7 @@ annotations 保留每次保存的完整決策，既有紀錄不覆寫。歷史�
 
 `change_reason` 記錄為何新增或修改決策，與解釋標籤依據的 `evidence` 不同。修訂及人工確認必須透過 `--change-reason` 明確提供本次原因，套用整批；不同原因拆成不同批次。複製既有決策時，其 `change_reason` 不會被當成本次修訂理由。新分組未提供原因時，工具記為「新增標註決策」；來源匯入工具可提供固定、明確的匯入原因。
 
-**保存結果時再決定要不要新增歷史**，所有來源共用以下規則：
+**保存結果時再決定要不要新增歷史**，短文本來源共用以下規則：
 
 | 情況                                                 | 處理                                                                                    |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -163,7 +167,9 @@ uv run python -m data.short_text.annotation_decisions <dataset> batch.jsonl \
 ## 保存原則
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git。可由檔案網址取得的來源以 `source.json` 記錄網址與校驗碼；其他來源依其 README 記錄取得方式。
-- 中間候選檔、待標註清單與準備結果不提交 Git。情緒標註決策保存在來源任務的 `annotations.jsonl`，一般來源可提交 Git；PTT 的文章與推文語料以及標註決策不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
+- 語料 candidates、待標註清單與 prepared 不提交 Git。
+- 長文本 annotations_candidate 標註批次與整合後 annotations 不提交 Git。候選批次中的 LLM 標註與人工修訂須另行備份；整合結果可由 prepared 與候選批次重建。
+- 短文本 annotations 一般來源可提交 Git。PTT 的文章、推文與標註不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 
 個別來源的檔案安排與操作方法，見其來源目錄下的說明或程式。
