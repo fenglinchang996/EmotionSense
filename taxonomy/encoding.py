@@ -3,9 +3,35 @@
 from pathlib import Path
 
 
+def _build_source_to_target(grouped: dict, location: str) -> dict[str, str]:
+    """Reverse grouped rules, checking that each source has one target."""
+    source_to_target = {}
+    for target, sources in grouped.items():
+        if (
+            not isinstance(sources, list)
+            or not sources
+            or any(not isinstance(source, str) or not source for source in sources)
+        ):
+            raise ValueError(
+                f"{location}: {target}: source labels must be a nonempty list of strings"
+            )
+        for source in sources:
+            if source in source_to_target:
+                raise ValueError(
+                    f"{location}: duplicate source label {source}: "
+                    f"{source_to_target[source]} and {target}"
+                )
+            source_to_target[source] = target
+    return source_to_target
+
+
 def check_mapping(
-    mapping: dict, label_ids: list[str], source_version: str,
-    target_version: str, mapping_version: str, mapping_path: Path
+    mapping: dict,
+    label_ids: list[str],
+    source_version: str,
+    target_version: str,
+    mapping_version: str,
+    mapping_path: Path,
 ) -> dict[str, str]:
     """Validate grouped rules and build a source-to-target lookup."""
     location = str(mapping_path)
@@ -25,7 +51,9 @@ def check_mapping(
         or any(not isinstance(item, str) or not item for item in target_ids)
         or len(target_ids) != len(set(target_ids))
     ):
-        raise ValueError(f"{location}: target_labels must be a nonempty list of unique strings")
+        raise ValueError(
+            f"{location}: target_labels must be a nonempty list of unique strings"
+        )
 
     grouped = mapping.get("target_to_sources")
     if not isinstance(grouped, dict):
@@ -36,23 +64,7 @@ def check_mapping(
             f"extra output classes {sorted(set(grouped) - set(target_ids))}"
         )
 
-    source_to_target = {}
-    for target, sources in grouped.items():
-        if (
-            not isinstance(sources, list)
-            or not sources
-            or any(not isinstance(source, str) or not source for source in sources)
-        ):
-            raise ValueError(
-                f"{location}: {target}: source labels must be a nonempty list of strings"
-            )
-        for source in sources:
-            if source in source_to_target:
-                raise ValueError(
-                    f"{location}: duplicate source label {source}: "
-                    f"{source_to_target[source]} and {target}"
-                )
-            source_to_target[source] = target
+    source_to_target = _build_source_to_target(grouped, location)
 
     unmapped = mapping.get("unmapped_sources", [])
     if (
@@ -60,10 +72,14 @@ def check_mapping(
         or any(not isinstance(source, str) or not source for source in unmapped)
         or len(unmapped) != len(set(unmapped))
     ):
-        raise ValueError(f"{location}: unmapped_sources must be a list of unique strings")
+        raise ValueError(
+            f"{location}: unmapped_sources must be a list of unique strings"
+        )
     overlap = set(source_to_target) & set(unmapped)
     if overlap:
-        raise ValueError(f"{location}: mapped and unmapped source labels overlap: {sorted(overlap)}")
+        raise ValueError(
+            f"{location}: mapped and unmapped source labels overlap: {sorted(overlap)}"
+        )
     source_ids = set(label_ids)
     covered = set(source_to_target) | set(unmapped)
     if covered != source_ids:
@@ -75,7 +91,7 @@ def check_mapping(
 
 
 def map_labels(labels: list[str], source_to_target: dict[str, str]) -> list[str]:
-    """Map source IDs to unique target IDs, preserving their first occurrence."""
+    """Map source labels to unique target labels, preserving their first occurrence."""
     mapped = []
     seen = set()
     for label in labels:
@@ -89,7 +105,7 @@ def map_labels(labels: list[str], source_to_target: dict[str, str]) -> list[str]
 
 
 def multi_hot(mapped_labels: list[str], target_labels: list[str]) -> list[int]:
-    """Encode mapped target IDs using the mapping's fixed label order."""
+    """Encode mapped target labels using the mapping's fixed label order."""
     target_index = {label: index for index, label in enumerate(target_labels)}
     encoded = [0] * len(target_labels)
     for label in mapped_labels:
