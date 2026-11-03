@@ -1,5 +1,18 @@
-"""Long-text annotation merge skeleton; no executable workflow yet."""
+"""Merge integrated source annotations into the long-text task dataset."""
 
-# Read the integrated source annotations using common.read_jsonl.
-# Keep complete records and their original order.
-# Write them to common.FULL_PATH using common.write_jsonl.
+from .common import FULL_PATH, SOURCE_PATH, read_jsonl, write_jsonl
+
+
+def merge_annotations() -> int:
+    records = read_jsonl(SOURCE_PATH)
+    write_jsonl(FULL_PATH, records)
+    return len(records)
+
+
+def main() -> None:
+    count = merge_annotations()
+    print(f"Merged {count} records into {FULL_PATH}")
+
+
+if __name__ == "__main__":
+    main()
