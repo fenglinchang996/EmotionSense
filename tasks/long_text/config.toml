@@ -1,0 +1,27 @@
+[taxonomy]
+mapping = "basic"
+mapping_version = "v1"
+
+[embedding]
+dim = 768
+batch_size = 64
+
+[model]
+nhead = 4
+num_layers = 2
+dropout = 0.2
+
+[train]
+batch_size = 32
+epochs = 10
+learning_rate = 0.0001
+weight_decay = 0.01
+seed = 42
+output = "long_text_current.pt"
+
+[evaluate]
+checkpoint = "long_text_current.pt"
+batch_size = 32
+split = "dev"
+threshold = 0.4
+

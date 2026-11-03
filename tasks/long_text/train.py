@@ -1,0 +1,288 @@
+from pathlib import Path
+
+import sentence_transformers
+import torch
+import torch.nn.functional as F
+from torch import nn, optim
+from torch.nn.utils.rnn import pad_sequence
+from torch.utils.data import DataLoader, Dataset
+
+from taxonomy.encoding import map_labels, multi_hot
+from utils import get_device
+from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
+
+from .common import (
+    ROOT,
+    SPLIT_NAMES,
+    SPLITS_DIR,
+    load_config,
+    load_mapping,
+    read_jsonl,
+)
+from .embedding import get_vectors, load_encoder
+from .model import SequenceClassifier
+
+ARTIFACTS_DIR = ROOT / "artifacts"
+
+
+class SequenceDataset(Dataset):
+    def __init__(
+        self, vectors: list[torch.Tensor], targets: list[list[list[int]]]
+    ) -> None:
+        self.samples = [
+            (sequence_vectors, torch.tensor(sequence_targets, dtype=torch.float32))
+            for sequence_vectors, sequence_targets in zip(vectors, targets, strict=True)
+        ]
+
+    def __len__(self):
+        return len(self.samples)
+
+    def __getitem__(self, index):
+        return self.samples[index]
+
+
+def load_training_data(mapping_name: str, mapping_version: str):
+    mapping, source_to_target = load_mapping(mapping_name, mapping_version)
+    target_labels = mapping["target_labels"]
+
+    splits = {}
+    targets = {}
+
+    for name in SPLIT_NAMES:
+        path = SPLITS_DIR / f"long-text.{name}.jsonl"
+        rows = read_jsonl(path)
+        splits[name] = rows
+
+        sequence_targets = []
+        for row in rows:
+            unit_targets = []
+            for unit in row["units"]:
+                mapped_labels = map_labels(unit["labels"], source_to_target)
+                unit_targets.append(multi_hot(mapped_labels, target_labels))
+            sequence_targets.append(unit_targets)
+
+        targets[name] = sequence_targets
+
+    return target_labels, splits, targets
+
+
+def vector_cache_path(split_name: str) -> Path:
+    return ARTIFACTS_DIR / f"long_text_{split_name}_vectors.pt"
+
+
+def vector_metadata(split_name: str, dim: int) -> dict:
+    split_path = SPLITS_DIR / f"long-text.{split_name}.jsonl"
+
+    return {
+        "split_mtime_ns": split_path.stat().st_mtime_ns,
+        "model_id": MODEL_ID,
+        "model_revision": MODEL_REVISION,
+        "sentence_transformers_version": sentence_transformers.__version__,
+        "prompt": CLASSIFICATION_PROMPT,
+        "dim": dim,
+        "dtype": "float32",
+        "normalize_embeddings": True,
+    }
+
+
+def load_training_vectors(
+    splits: dict[str, list[dict]],
+    embedding_config: dict,
+) -> dict[str, list[torch.Tensor]]:
+    result = {}
+    encoder = None
+
+    for name in SPLIT_NAMES:
+        path = vector_cache_path(name)
+        metadata = vector_metadata(name, embedding_config["dim"])
+
+        if path.exists():
+            saved = torch.load(path, map_location="cpu", weights_only=True)
+            if saved["metadata"] == metadata:
+                result[name] = saved["vectors"]
+                print(f"Loaded cached vectors: {path}")
+                continue
+
+        if encoder is None:
+            encoder = load_encoder()
+
+        vectors = get_vectors(
+            splits[name],
+            encoder,
+            dim=embedding_config["dim"],
+            batch_size=embedding_config["batch_size"],
+            show_progress_bar=True,
+        )
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({"metadata": metadata, "vectors": vectors}, path)
+
+        result[name] = vectors
+        print(f"Saved vectors: {path}")
+
+    return result
+
+
+def collate_batch(batch):
+    sequence_vectors = []
+    sequence_targets = []
+    sequence_masks = []
+
+    for vectors, targets in batch:
+        sequence_vectors.append(vectors)
+        sequence_targets.append(targets)
+        sequence_masks.append(torch.ones(len(vectors), dtype=torch.bool))
+
+    inputs = pad_sequence(sequence_vectors, batch_first=True)
+    labels = pad_sequence(sequence_targets, batch_first=True)
+    valid_mask = pad_sequence(sequence_masks, batch_first=True)
+
+    return inputs, labels, valid_mask
+
+
+def make_loaders(vectors, targets, batch_size: int = 32):
+    loaders = {}
+
+    for name in SPLIT_NAMES:
+        dataset = SequenceDataset(vectors[name], targets[name])
+
+        loaders[name] = DataLoader(
+            dataset,
+            batch_size=batch_size,
+            shuffle=(name == "train"),
+            collate_fn=collate_batch,
+        )
+
+    return loaders
+
+
+def compute_loss(
+    logits: torch.Tensor, targets: torch.Tensor, valid_mask: torch.Tensor
+) -> torch.Tensor:
+    valid_logits = logits[valid_mask]
+    valid_targets = targets[valid_mask]
+
+    return F.binary_cross_entropy_with_logits(valid_logits, valid_targets)
+
+
+def train_one_epoch(
+    model: nn.Module,
+    loader: DataLoader,
+    optimizer: optim.Optimizer,
+    device: torch.device,
+) -> float:
+    model.train()
+
+    total_loss = 0.0
+    total_units = 0
+
+    for inputs, targets, valid_mask in loader:
+        inputs = inputs.to(device)
+        targets = targets.to(device)
+        valid_mask = valid_mask.to(device)
+
+        optimizer.zero_grad()
+
+        logits = model(inputs, valid_mask)
+        loss = compute_loss(logits, targets, valid_mask)
+
+        loss.backward()
+        optimizer.step()
+
+        unit_count = valid_mask.sum().item()
+        total_loss += loss.item() * unit_count
+        total_units += unit_count
+
+    return total_loss / total_units
+
+
+@torch.inference_mode()
+def evaluate_loss(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
+    model.eval()
+
+    total_loss = 0.0
+    total_units = 0
+
+    for inputs, targets, valid_mask in loader:
+        inputs = inputs.to(device)
+        targets = targets.to(device)
+        valid_mask = valid_mask.to(device)
+
+        logits = model(inputs, valid_mask)
+        loss = compute_loss(logits, targets, valid_mask)
+
+        unit_count = valid_mask.sum().item()
+        total_loss += loss.item() * unit_count
+        total_units += unit_count
+
+    return total_loss / total_units
+
+
+def main():
+    config = load_config()
+    taxonomy_config = config["taxonomy"]
+    train_config = config["train"]
+    embedding_config = config["embedding"]
+    epochs = train_config["epochs"]
+    batch_size = train_config["batch_size"]
+
+    device = torch.device(get_device())
+    print(f"Device: {device}")
+
+    target_labels, splits, targets = load_training_data(
+        taxonomy_config["mapping"], taxonomy_config["mapping_version"]
+    )
+    vectors = load_training_vectors(splits, embedding_config)
+    loaders = make_loaders(vectors, targets, batch_size=batch_size)
+
+    torch.manual_seed(train_config["seed"])
+
+    model_config = {
+        "n_labels": len(target_labels),
+        "dim": embedding_config["dim"],
+        **config["model"],
+    }
+
+    model = SequenceClassifier(**model_config).to(device)
+
+    optimizer = optim.AdamW(
+        model.parameters(),
+        lr=train_config["learning_rate"],
+        weight_decay=train_config["weight_decay"],
+    )
+
+    best_dev_loss = float("inf")
+    checkpoint_path = ARTIFACTS_DIR / train_config["output"]
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+
+    for epoch in range(1, epochs + 1):
+        train_loss = train_one_epoch(model, loaders["train"], optimizer, device)
+        dev_loss = evaluate_loss(model, loaders["dev"], device)
+
+        print(
+            f"Epoch {epoch:02d}/{epochs} "
+            f"train_loss={train_loss:.4f} "
+            f"dev_loss={dev_loss:.4f}"
+        )
+
+        if dev_loss < best_dev_loss:
+            best_dev_loss = dev_loss
+
+            torch.save(
+                {
+                    "model_state": model.state_dict(),
+                    "taxonomy_config": taxonomy_config,
+                    "embedding_config": embedding_config,
+                    "train_config": train_config,
+                    "model_config": model_config,
+                    "target_labels": target_labels,
+                    "epoch": epoch,
+                    "dev_loss": dev_loss,
+                },
+                checkpoint_path,
+            )
+            print(f"Saved best model: {checkpoint_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,9 +1,14 @@
 """Shared paths and JSONL helpers for long-text tasks."""
 
 import json
+import tomllib
 from pathlib import Path
+from typing import Any
+
+from taxonomy.encoding import check_mapping
 
 TASK_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = TASK_DIR / "config.toml"
 ROOT = TASK_DIR.parent.parent
 
 SOURCE_PATH = (
@@ -14,6 +19,9 @@ FULL_PATH = ANNOTATIONS_DIR / "long-text.full.jsonl"
 
 SPLITS_DIR = ANNOTATIONS_DIR / "splits"
 SPLIT_NAMES = ("train", "dev", "test")
+
+TAXONOMY_VERSION = "fine"
+TAXONOMY_PATH = ROOT / "taxonomy" / f"taxonomy-{TAXONOMY_VERSION}.jsonl"
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -43,3 +51,23 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def load_config(path: Path = CONFIG_PATH) -> dict:
+    content = path.read_text(encoding="utf-8")
+    return tomllib.loads(content)
+
+
+def load_mapping(name: str, version: str) -> tuple[dict, dict[str, str]]:
+    taxonomy = read_jsonl(TAXONOMY_PATH)
+    label_ids: list[str] = [item["id"] for item in taxonomy]
+
+    mapping_path = (
+        ROOT / "taxonomy" / f"mapping-{TAXONOMY_VERSION}-to-{name}-{version}.json"
+    )
+    mapping: dict[str, Any] = json.loads(mapping_path.read_text(encoding="utf-8"))
+    source_to_target = check_mapping(
+        mapping, label_ids, TAXONOMY_VERSION, name, version, mapping_path
+    )
+
+    return mapping, source_to_target
