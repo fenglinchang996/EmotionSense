@@ -1,4 +1,4 @@
-from .common import CANDIDATES, TASK_DIR, read_records, write_records
+from .common import EXTRACTED, TASK_DIR, read_records, write_records
 
 STRUCTURED = TASK_DIR.parent / "structured"
 SPLITS = ("test", "validation", "train")
@@ -35,13 +35,13 @@ def extract_records():
 
 def main():
     records = extract_records()
-    write_records(CANDIDATES, records)
+    write_records(EXTRACTED, records)
 
     print(f"Dialogus count: {len(records)}")
     print(f"Line count: { sum(len(record["units"]) for record in records) }")
-    print(f"Output: {CANDIDATES}")
+    print(f"Output: {EXTRACTED}")
 
-    output_records = read_records(CANDIDATES)
+    output_records = read_records(EXTRACTED)
     first = next(output_records)
     print(f"first record:\n{first}")
 

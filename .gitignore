@@ -7,8 +7,9 @@ data/sources/*/raw/
 data/sources/*/structured/
 data/sources/*/*/candidates.jsonl
 data/sources/*/*/prepared.jsonl
+data/sources/*/long_text/extracted.jsonl
 data/sources/*/long_text/annotations.jsonl
-data/sources/*/long_text/annotations_candidate/
+data/sources/*/long_text/annotation_runs/
 data/sources/*/*/annotation-pending.jsonl
 data/sources/*/*/*.jsonl.tmp
 data/sources/*/*/*.jsonl.part

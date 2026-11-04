@@ -17,7 +17,7 @@
     2. **標註決策**：標註結果存於各來源 `<task>/annotations.jsonl`。短文本可由 [`data/short_text/annotation_inspect.py`](data/short_text/annotation_inspect.py) 即時進行出廠驗收，任務端 `merge.py` 時自動強制全檢。
     3. **任務訓練**：任務端自來源 annotations 一站式驗收合併、切分並訓練模型（`merge -> split -> stats -> train`）。
   - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認清洗規則與 `record_id` 方案後才執行。
-  - **多任務統一入口**：來源根目錄的 `prepare.py` 只依 `--task`（如 `short_text`）轉交給 `<task>/prepare.py`。各任務各自準備資料，輸出至 `<task>/prepared.jsonl`；`raw/` 與 `structured/` 由來源共用。目錄規範見 [`data/README.md`](data/README.md)。
+  - **任務準備入口**：直接執行來源的 `<task>/prepare.py` 即可。來源可視需要提供根目錄的 `prepare.py --task` 轉交任務。目錄規範見 [`data/README.md`](data/README.md#來源目錄結構與準備規範)。
 
 ## 文件與溝通原則
 

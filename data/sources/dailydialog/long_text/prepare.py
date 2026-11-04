@@ -1,10 +1,10 @@
-from .common import CANDIDATES, PREPARED, read_records, write_records
+from .common import EXTRACTED, PREPARED, read_records, write_records
 
 
 def prepare_records():
     records = []
 
-    for record in read_records(CANDIDATES):
+    for record in read_records(EXTRACTED):
         records.append(
             {
                 **record,

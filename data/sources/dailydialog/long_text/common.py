@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 TASK_DIR = Path(__file__).resolve().parent
-CANDIDATES = TASK_DIR / "candidates.jsonl"
+EXTRACTED = TASK_DIR / "extracted.jsonl"
 PREPARED = TASK_DIR / "prepared.jsonl"
 
 
