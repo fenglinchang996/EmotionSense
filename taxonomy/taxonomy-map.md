@@ -18,7 +18,7 @@
 
 `fine`→`basic` 的[映射檔](mapping-fine-to-basic-v1.json)輸出 **7 類**：`anger`、`disgust`、`fear`、`joy`、`sadness`、`surprise`、`neutral`。這些類別的合併範圍沿用 `go-compact` 的對應群組，其餘 fine 標籤列為 `unmapped_sources`，不改判為 neutral。完整對照以映射 JSON 為準。
 
-`basic` 是可供不同資料來源使用的訓練映射，不是新的標註 taxonomy，也不依 fine 的 `core` 欄位選類別。fine 的核心標記包含 `contempt`，定義見[分類標記說明](taxonomy-fine.md#標註原則)。來源原標籤先由各來源匯入程式對應為 fine，訓練時再套用 basic。映射後仍保留多標籤，不強制取單一類別。
+`basic` 是可供不同資料來源使用的訓練映射，不是新的標註 taxonomy，也不依 fine 的 `core` 欄位選類別。fine 的核心標記包含 `contempt`，定義見[分類標記說明](taxonomy-fine.md#分組與閱讀方式)。來源原標籤先由各來源匯入程式對應為 fine，訓練時再套用 basic。映射後仍保留多標籤，不強制取單一類別。
 
 ## 合併依據與輸出解讀
 

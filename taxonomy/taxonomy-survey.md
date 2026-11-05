@@ -64,7 +64,7 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | optimism／樂觀 | 預期未來會有好結果，或對此有信心。 | P 組合（anticipation＋joy）、S、**Go** |
 | hope／希望 | 對想要的結果仍抱有可能實現的期待。 | ED（hopeful） |
 | determination／決心 | 堅定要達成目標或採取行動。 | H |
-| realization／恍然大悟 | 突然意識到或理解。 | **Go**、H |
+| realization／恍然大悟 | 意識到某件事或有所領悟。 | **Go**、H |
 | confusion／困惑 | 不理解或不知如何解讀。 | **Go**、H |
 | doubt／懷疑 | 對某事是否真實或可靠存疑。 | H |
 | nervousness／緊張 | 不安、焦慮或緊繃，不必涉及恐懼。 | **Go** |
