@@ -35,6 +35,8 @@ def run_codex(
         model,
         "-c",
         f"model_reasoning_effort={json.dumps(reasoning)}",
+        "-c",
+        "project_doc_max_bytes=0",
         "--sandbox",
         "read-only",
         "--skip-git-repo-check",

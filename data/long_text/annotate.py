@@ -1,6 +1,8 @@
 import argparse
 import json
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from hashlib import sha256
+from itertools import islice
 from pathlib import Path
 
 from data.long_text.candidates import write_batch_candidates
@@ -74,23 +76,18 @@ def create_run(
     return run_dir
 
 
-def run_batches(run_dir: Path, *, max_batches: int | None = None) -> None:
+def run_batches(
+    run_dir: Path, *, max_batches: int | None = None, workers: int = 1
+) -> None:
     config = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     taxonomy = json.loads((run_dir / "taxonomy.json").read_text(encoding="utf-8"))
     schema = build_response_schema(taxonomy)
 
-    completed = 0
-    for name in config["batches"]:
-        batch_dir = run_dir / name
-
-        if (batch_dir / "candidate.jsonl").is_file():
-            print(f"{name}: 已完成，跳過")
-            continue
-
+    def run_one(batch_dir: Path) -> None:
         records = json.loads((batch_dir / "input.json").read_text(encoding="utf-8"))
         prompt = (batch_dir / "prompt.txt").read_text(encoding="utf-8")
 
-        print(f"{name}: 標註 {len(records)} 段對話")
+        print(f"{batch_dir.name}: 標註 {len(records)} 段對話")
         run_codex(
             prompt,
             schema,
@@ -107,9 +104,34 @@ def run_batches(run_dir: Path, *, max_batches: int | None = None) -> None:
             reasoning=config["reasoning"],
             taxonomy_version=config["taxonomy_version"],
         )
-        completed += 1
-        if max_batches is not None and completed >= max_batches:
+        print(f"{batch_dir.name}: 已完成", flush=True)
+
+    pending = []
+    for name in config["batches"]:
+        batch_dir = run_dir / name
+        if (batch_dir / "candidate.jsonl").is_file():
+            print(f"{name}: 已完成，跳過")
+            continue
+        pending.append(batch_dir)
+        if max_batches is not None and len(pending) >= max_batches:
             break
+
+    if workers == 1:
+        for batch_dir in pending:
+            run_one(batch_dir)
+        return
+
+    remaining = iter(pending)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        active = {
+            pool.submit(run_one, batch_dir) for batch_dir in islice(remaining, workers)
+        }
+        while active:
+            finished, active = wait(active, return_when=FIRST_COMPLETED)
+            for job in finished:
+                job.result()
+            for batch_dir in islice(remaining, len(finished)):
+                active.add(pool.submit(run_one, batch_dir))
 
 
 def main() -> None:
@@ -123,6 +145,9 @@ def main() -> None:
         command.add_argument("dataset")
         command.add_argument("run_name")
         command.add_argument("--max-batches", type=int, help="本次最多新完成幾批")
+        command.add_argument(
+            "--workers", type=int, default=1, help="同時執行的批次數，預設 1"
+        )
 
     start.add_argument("--batch-size", type=int, default=argparse.SUPPRESS)
     start.add_argument("--model", default=argparse.SUPPRESS)
@@ -132,9 +157,13 @@ def main() -> None:
     options = vars(parser.parse_args())
     command = options.pop("command")
     max_batches = options.pop("max_batches")
+    workers = options.pop("workers", 1)
 
     if max_batches is not None and max_batches < 1:
         parser.error("--max-batches 必須大於 0")
+
+    if workers < 1:
+        parser.error("--workers 必須大於 0")
 
     if command == "start":
         run_dir = create_run(**options)
@@ -145,7 +174,7 @@ def main() -> None:
         if not (run_dir / "run.json").is_file():
             parser.error(f"找不到可續跑的 run：{run_dir}")
 
-    run_batches(run_dir, max_batches=max_batches)
+    run_batches(run_dir, max_batches=max_batches, workers=workers)
 
 
 if __name__ == "__main__":
