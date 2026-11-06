@@ -47,10 +47,10 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 | `labeler` | 整筆標註的產生者，包含 kind、model、reasoning。 |
 | `verified` | 整筆標註是否已依專案標準覆核。只覆核部分 units 時仍為 false。 |
 | `recorded_at` | 本批候選保存時間，同一批共用 UTC ISO 8601 字串，以 Z 結尾。 |
-| `decisions` | 完整決策陣列，必須涵蓋全部 units。 |
-| `decisions[].unit_index` | 零起算整數，不可重複、缺號或超出 units 範圍。 |
-| `decisions[].labels` | 該單位的情緒標籤。 |
-| `decisions[].evidence` | 該單位的判斷依據，可引用其他 units。LLM 必填。 |
+| `units[].llm_labels` | LLM 對該單位的情緒標籤。 |
+| `units[].llm_evidence` | LLM 對該單位的判斷依據，可引用同段其他 units。 |
+
+模型的 `response.json` 使用 `decisions` 與 `unit_index` 回傳精簡答案。驗收後，寫入候選時把 labels／evidence 放進對應 unit 的 llm_labels／llm_evidence，原文取自輸入，候選不另存 decisions。
 
 候選的 `verified` 為 false。程式驗收會核對 record 與 unit 的順序、標籤組合和 evidence；通過驗收不等於人工覆核。
 
@@ -59,17 +59,13 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
   "source": {"dataset": "example", "record_id": "dialogue-001"},
   "kind": "dialogue",
   "units": [
-    {"text": "我終於考過了，好開心！", "speaker_id": null},
-    {"text": "謝謝你這段時間陪我準備。", "speaker_id": null}
+    {"text": "我終於考過了，好開心！", "speaker_id": null, "llm_labels": ["joy"], "llm_evidence": "「好開心」表達通過考試的喜悅。"},
+    {"text": "謝謝你這段時間陪我準備。", "speaker_id": null, "llm_labels": ["gratitude"], "llm_evidence": "感謝對方在準備考試期間的陪伴。"}
   ],
   "taxonomy_version": "fine",
   "labeler": {"kind": "llm", "model": "example-model", "reasoning": null},
   "verified": false,
-  "recorded_at": "2026-11-02T00:00:00.000001Z",
-  "decisions": [
-    {"unit_index": 0, "labels": ["joy"], "evidence": "「好開心」表達通過考試的喜悅。"},
-    {"unit_index": 1, "labels": ["gratitude"], "evidence": "感謝對方在準備考試期間的陪伴。"}
-  ]
+  "recorded_at": "2026-11-02T00:00:00.000001Z"
 }
 ```
 
@@ -86,6 +82,22 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 ## annotations.jsonl
 
 任務端讀取來源目錄的 `long_text/annotations.jsonl`，以 `units[].labels` 作為逐句訓練答案，並保留完整上下文與來源切分。LLM 試跑寫的是各批次的候選檔，不產生或更新這份正式輸入。
+
+[integrate.py](long_text/integrate.py) 負責產生正式輸入，模式由使用者明確選擇，操作見 [DailyDialog 整合指令](sources/dailydialog/README.md#整合正式標註)。
+
+| 可用標註 | 最終 labels |
+| --- | --- |
+| 只有來源 | 來源標籤映射後的結果。缺少來源答案或全部映射為空時報錯，不補 neutral／unknown。 |
+| 只有 LLM | 沿用 llm_labels，不需要來源映射檔。 |
+| 兩者皆有 | 保留兩邊的實質情緒並去重，移除 neutral／unknown；若沒有實質情緒，使用 LLM 的 neutral／unknown。 |
+
+有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。映射檔可獨立調整後重新整合，不必重跑 LLM。
+
+輸出保留 prepared 的欄位，每個 unit 加上 `labels`。缺少 original_labels 時補 `[]`。record 層的 `taxonomy_version` 記錄所用分類，`verified` 為 false。LLM 模式另保留 unit 的 `llm_labels`／`llm_evidence`，以及 record 的 `run_id`、`llm_labeler` 和候選原本的 `recorded_at`。純來源模式不產生 LLM 欄位，也不虛構原標註時間。
+
+LLM 模式固定比較目前 `taxonomy/taxonomy-<run 版本>.jsonl` 與 run 保存的 taxonomy，要求完整 ID 集合相同，順序不影響結果；不一致時列出目前新增與缺少的 ID。若另傳 `--taxonomy-version`，版本名稱也必須與 run 一致。這項檢查只確認標籤集合，不比較定義文字或 exclusive；整合時的分類規則仍使用 run 副本。
+
+整合先寫暫存檔，全部成功才替換 annotations。未完成的 run 不以來源標籤補齊缺少的候選。
 
 ## 訓練邊界
 

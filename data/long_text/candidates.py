@@ -23,14 +23,20 @@ def write_batch_candidates(
                 "source": record["source"],
                 "kind": record["kind"],
                 "units": [
-                    {"text": unit["text"], "speaker_id": unit["speaker_id"]}
-                    for unit in record["units"]
+                    {
+                        "text": unit["text"],
+                        "speaker_id": unit["speaker_id"],
+                        "llm_labels": decision["labels"],
+                        "llm_evidence": decision["evidence"],
+                    }
+                    for unit, decision in zip(
+                        record["units"], answer["decisions"], strict=True
+                    )
                 ],
                 "taxonomy_version": taxonomy_version,
                 "labeler": labeler,
                 "verified": False,
                 "recorded_at": recorded_at,
-                "decisions": answer["decisions"],
             }
             file.write(json.dumps(candidate, ensure_ascii=False) + "\n")
 

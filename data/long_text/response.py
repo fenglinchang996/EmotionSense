@@ -15,6 +15,7 @@ def build_response_schema(taxonomy: list[dict]) -> dict:
     decision = object_schema(
         {
             "unit_index": {"type": "integer"},
+            "evidence": {"type": "string"},
             "labels": {
                 "type": "array",
                 "items": {
@@ -22,7 +23,6 @@ def build_response_schema(taxonomy: list[dict]) -> dict:
                     "enum": [label["id"] for label in taxonomy],
                 },
             },
-            "evidence": {"type": "string"},
         }
     )
 
