@@ -172,7 +172,7 @@ def main() -> None:
             task_directory(options["dataset"]) / "annotation_runs" / options["run_name"]
         )
         if not (run_dir / "run.json").is_file():
-            parser.error(f"找不到可續跑的 run：{run_dir}")
+            parser.error(f"找不到可執行的 run：{run_dir}")
 
     run_batches(run_dir, max_batches=max_batches, workers=workers)
 

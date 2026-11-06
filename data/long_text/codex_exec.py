@@ -1,8 +1,27 @@
 import json
 import subprocess
+import time
 from pathlib import Path
 
 from data.long_text.response import validate_response
+
+
+def is_capacity_error(path: Path) -> bool:
+    lines = path.read_text(encoding="utf-8").splitlines()
+
+    if not lines:
+        return False
+
+    try:
+        event = json.loads(lines[-1])
+    except json.JSONDecodeError:
+        return False
+
+    return (
+        event.get("type") == "turn.failed"
+        and event.get("error", {}).get("message")
+        == "Selected model is at capacity. Please try a different model."
+    )
 
 
 def run_codex(
@@ -20,7 +39,6 @@ def run_codex(
     work_dir.mkdir(exist_ok=True)
 
     response_path = batch_dir / "response.json"
-    response_path.unlink(missing_ok=True)
 
     schema_path = batch_dir / "schema.json"
     schema_path.write_text(json.dumps(schema, ensure_ascii=False), encoding="utf-8")
@@ -49,21 +67,37 @@ def run_codex(
         "-",
     ]
 
-    with (
-        (batch_dir / "events.jsonl").open("w", encoding="utf-8") as events,
-        (batch_dir / "stderr.log").open("w", encoding="utf-8") as errors,
-    ):
-        subprocess.run(
-            command,
-            cwd=work_dir,
-            input=prompt,
-            text=True,
-            encoding="utf-8",
-            stdout=events,
-            stderr=errors,
-            check=True,
-            timeout=600,
-        )
+    for attempt in range(4):  # 第一次執行，加上最多三次重試
+        response_path.unlink(missing_ok=True)
+
+        try:
+            with (
+                (batch_dir / "events.jsonl").open("w", encoding="utf-8") as events,
+                (batch_dir / "stderr.log").open("w", encoding="utf-8") as errors,
+            ):
+                subprocess.run(
+                    command,
+                    cwd=work_dir,
+                    input=prompt,
+                    text=True,
+                    encoding="utf-8",
+                    stdout=events,
+                    stderr=errors,
+                    check=True,
+                    timeout=600,
+                )
+            return
+
+        except subprocess.CalledProcessError:
+            if attempt == 3 or not is_capacity_error(batch_dir / "events.jsonl"):
+                raise
+
+            print(
+                f"{batch_dir.name}: 模型暫時滿載，"
+                f"60 秒後重試（{attempt + 1}/3）",
+                flush=True,
+            )
+            time.sleep(60)
 
 
 def validate_events(path: Path) -> None:
