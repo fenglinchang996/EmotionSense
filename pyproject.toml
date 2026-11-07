@@ -9,5 +9,6 @@ dependencies = [
     "sentence-transformers>=6.2.0",
     "pillow>=13.0.0",
     "torchvision>=0.29.1",
+    "fastapi[standard]>=0.162.2",
 ]
 
