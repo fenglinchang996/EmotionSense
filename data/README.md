@@ -1,6 +1,6 @@
 # 語料與標註處理
 
-`data/` 負責取得語料、準備任務資料與保存標註決策。`prepared.jsonl` 是目前文本的依據。短文本以 `annotations.jsonl` 保存決策歷史；長文本以 `annotations_candidate/` 保存完整候選批次，再與 prepared 整合成 `annotations.jsonl` 交給任務端。
+`data/` 負責取得語料、準備任務資料與保存標註決策。`prepared.jsonl` 是目前文本的依據。短文本以 `annotations.jsonl` 保存決策歷史；長文本的 LLM 標註依 run 保存完整候選批次，操作方式見 [長文本標註與整合](long_text/README.md)。
 
 ## 文件分工
 
@@ -8,8 +8,10 @@
 | ------------------------------------------- | --------------------------------------------- |
 | 處理流程、來源目錄、共通標註欄位與保存操作  | 本文件                                        |
 | 短文本 prepared／annotations 格式與文字對齊 | [短文本資料格式](short-text-format.md)        |
-| 文章、對話與單一短文本序列的格式及快照沿用  | [共用序列資料格式](sequence-format.md)        |
-| 情緒分類定義與判讀原則                      | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| 文章、對話與單一短文本序列的格式及標註批次  | [共用序列資料格式](sequence-format.md)        |
+| 長文本 LLM 標註、續跑與正式整合 | [長文本共用流程](long_text/README.md) |
+| 情緒分類定義與判讀界線                      | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| 通用標註原則                                | [標註原則](../taxonomy/annotation-rules.md) |
 | 語料範圍、F／G／T 與切分原則                | [文本收集範圍](text-collection-scope.md)      |
 | 來源清單、取得狀態與適用任務                | [來源總表](text-source-acquisition-plan.md)   |
 | 個別來源的取得方式、清洗、ID 與指令         | 各來源的 README                               |
@@ -20,7 +22,7 @@
 1. **評估來源**：查閱來源總表、官方說明與來源 README，檢查語言、上下文完整性、原標籤和使用限制。先確認清洗規則與 `record_id` 方案，再準備資料。
 2. **準備語料**：依來源 README 取得原始資料、清洗並輸出任務的 `prepared.jsonl`。原標籤保留供回查，不直接當作專案答案。
 3. **選取與標註**：決定分類版本、標註者與範圍，產生待標註清單，依分類定義分批標註。
-4. **保存與驗收**：短文本依下方決策保存操作執行。長文本每批保存完整 record 候選，再指定分類版本與標註者整合，規則見[序列格式](sequence-format.md)。
+4. **保存與驗收**：短文本依下方決策保存操作執行。長文本驗收成功後才寫入該批候選，欄位見[序列格式](sequence-format.md#llm-候選標註)。
 5. **交付任務端**：依任務 README 執行 `merge → split → stats → train`。
 
 下方操作指令適用於短文本。Agent 執行時可使用 [dataset-onboarding](../.agents/skills/dataset-onboarding/SKILL.md) 準備短文本語料、[short-text-labeling](../.agents/skills/short-text-labeling/SKILL.md) 標註短文本，兩者都遵循本頁流程。
@@ -39,7 +41,7 @@ data/sources/<dataset>/
 ├── structured/             # 按需提供完整原文結構（不提交 Git）
 ├── crawl.py                # 按需提供來源取得工具
 ├── structure.py            # 按需提供原始格式解析工具
-├── prepare.py              # 統一入口，依 --task 轉交任務實作
+├── prepare.py              # 選用，依 --task 轉交任務實作
 └── short_text/
     ├── extract.py          # 建議提供，擷取文字與穩定 Id
     ├── prepare.py          # 短文本專用的準備與驗收規則
@@ -51,9 +53,9 @@ data/sources/<dataset>/
 
 只建立來源實際支援的任務目錄。新增長文本流程時，在來源下建立與 `short_text/` 同層的 `long_text/`，由自己的 `prepare.py` 產出 `prepared.jsonl`。原始資料與完整結構不按任務複製。
 
-長文本另保存 `long_text/annotations_candidate/<批次>.jsonl` 與整合結果 `long_text/annotations.jsonl`。候選批次保留歷史，整合結果可重建。各來源的匯入程式產生候選，共用整合程式放在 `data/long_text/`。
+長文本的標註與正式整合操作見[共用流程](long_text/README.md)，資料契約見[序列格式](sequence-format.md)。
 
-來源根目錄的 `prepare.py` 只負責選擇任務，不包含清洗或標註規則。執行 `uv run python -m data.sources.<dataset>.prepare --task short_text` 會轉交給 `short_text/prepare.py`，其餘參數原樣傳入。也可直接執行 `uv run python -m data.sources.<dataset>.short_text.prepare`；任務專用參數以此指令加上 `--help` 查看。
+可直接執行任務模組，例如 `uv run python -m data.sources.<dataset>.short_text.prepare`。若來源另有根目錄的 `prepare.py`，也可執行 `uv run python -m data.sources.<dataset>.prepare --task short_text`。這個入口只選擇任務，並將其餘參數原樣傳給任務模組。
 
 ### `structured/` 中間結構（選用）
 
@@ -73,7 +75,7 @@ prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-
 
 ## 共通標註欄位
 
-以下定義適用於兩種資料格式，欄位所在層級見各格式文件。情緒判讀依[分類定義與標註原則](../taxonomy/taxonomy-fine.md#標註原則)。
+以下定義適用於兩種資料格式，欄位所在層級見各格式文件。情緒判讀依[標註原則](../taxonomy/annotation-rules.md)與[分類定義](../taxonomy/taxonomy-fine.md)。
 
 | 欄位               | 規則                                                                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,7 +89,7 @@ prepared 的欄位、去重與切分要求見[短文本資料格式](short-text-
 
 ## 決策歷史與保存規則
 
-本節適用於短文本 annotations 歷史。長文本使用候選批次與整合結果，依[序列快照對齊](sequence-format.md#快照對齊與標註沿用)處理。
+本節適用於短文本 annotations 歷史。長文本的批次與續跑規則見[序列格式](sequence-format.md#run-與批次)。
 
 短文本 annotations 保留每次保存的完整決策，既有紀錄不覆寫，對齊單位依[短文本文字對齊](short-text-format.md#文字對齊與沿用)。
 
@@ -168,7 +170,7 @@ uv run python -m data.short_text.annotation_decisions <dataset> batch.jsonl \
 
 - 原始資料存於各來源 `raw/`，保留來源原貌，不提交 Git。可由檔案網址取得的來源以 `source.json` 記錄網址與校驗碼；其他來源依其 README 記錄取得方式。
 - 語料 candidates、待標註清單與 prepared 不提交 Git。
-- 長文本 annotations_candidate 標註批次與整合後 annotations 不提交 Git。候選批次中的 LLM 標註與人工修訂須另行備份；整合結果可由 prepared 與候選批次重建。
+- 長文本的 `annotation_runs/` 與 `annotations.jsonl` 不提交 Git。要保留 LLM 標註結果，請備份整個 run 目錄。
 - 短文本 annotations 一般來源可提交 Git。PTT 的文章、推文與標註不提交 Git，須另行備份。其餘未提交的資料需要跨環境保留時也須備份。
 - 資料取得狀態與限制以[來源總表](text-source-acquisition-plan.md)為準。
 

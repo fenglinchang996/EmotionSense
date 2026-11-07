@@ -77,13 +77,13 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 - 批次輸入：`input.json` 保存該批完整 prepared records；`prompt.txt` 保存送給模型的指令、分類定義與對話。模型對每段對話獨立判斷所有 units。
 - 批次輸出：`response.json` 是模型依 schema 回傳的答案，`events.jsonl` 是執行事件。只有整批驗收通過才將暫存檔替換為 `candidate.jsonl`；續跑據此辨識已完成的批次。
 
-一次 run 的結果由該 run 的批次清單決定，不依時間跨 run 挑選候選。試跑與續跑方式見 [DailyDialog README](sources/dailydialog/README.md#llm-標註試跑)。
+一次 run 的結果由該 run 的批次清單決定，不依時間跨 run 挑選候選。建立 run 與續跑方式見 [長文本標註流程](long_text/README.md#llm-標註)。
 
 ## annotations.jsonl
 
-任務端讀取來源目錄的 `long_text/annotations.jsonl`，以 `units[].labels` 作為逐句訓練答案，並保留完整上下文與來源切分。LLM 試跑寫的是各批次的候選檔，不產生或更新這份正式輸入。
+任務端讀取來源目錄的 `long_text/annotations.jsonl`，以 `units[].labels` 作為逐句訓練答案，並保留完整上下文與來源切分。LLM 標註寫入各批次的候選檔，不產生或更新這份正式輸入。
 
-[integrate.py](long_text/integrate.py) 負責產生正式輸入，模式由使用者明確選擇，操作見 [DailyDialog 整合指令](sources/dailydialog/README.md#整合正式標註)。
+[integrate.py](long_text/integrate.py) 負責產生正式輸入，模式由使用者明確選擇，操作見 [長文本整合指令](long_text/README.md#整合正式標註)。
 
 | 可用標註 | 最終 labels |
 | --- | --- |
@@ -91,7 +91,9 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 | 只有 LLM | 沿用 llm_labels，不需要來源映射檔。 |
 | 兩者皆有 | 保留兩邊的實質情緒並去重，移除 neutral／unknown；若沒有實質情緒，使用 LLM 的 neutral／unknown。 |
 
-有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。映射檔可獨立調整後重新整合，不必重跑 LLM。
+指定 `--run` 時可加上 `--llm-only`，讓最終 labels 直接使用 llm_labels，即使有來源標籤也不合併。original_labels 仍保留供回查，此模式不讀取或驗證來源映射檔。
+
+其餘模式有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。映射檔可獨立調整後重新整合，不必重跑 LLM。
 
 輸出保留 prepared 的欄位，每個 unit 加上 `labels`。缺少 original_labels 時補 `[]`。record 層的 `taxonomy_version` 記錄所用分類，`verified` 為 false。LLM 模式另保留 unit 的 `llm_labels`／`llm_evidence`，以及 record 的 `run_id`、`llm_labeler` 和候選原本的 `recorded_at`。純來源模式不產生 LLM 欄位，也不虛構原標註時間。
 

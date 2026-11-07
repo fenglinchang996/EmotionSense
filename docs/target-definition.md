@@ -25,7 +25,7 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 文章、對話與短文本採用共用 Transformer Encoder 與單一多標籤分類頭，統一以 `fine` 標註，再套用訓練映射。每個文本單位先取得 EmbeddingGemma 2 向量，加上位置編碼後依序送入 Encoder，利用前後文逐單位分類。第一版不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
 
-三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。目前已實作的短文本訓練入口見[短文本任務](../tasks/short_text/README.md)，共用序列管線尚未實作。
+三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。短文本訓練入口見[短文本任務](../tasks/short_text/README.md)。長文本的[標註與整合](../data/long_text/README.md)與[任務訓練](../tasks/long_text/README.md)各有獨立入口。
 
 部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將 Transformer Encoder 與分類器轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
 
