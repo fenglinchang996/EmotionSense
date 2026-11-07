@@ -44,6 +44,7 @@ class SequenceDataset(Dataset):
 def load_training_data(mapping_name: str, mapping_version: str):
     mapping, source_to_target = load_mapping(mapping_name, mapping_version)
     target_labels = mapping["target_labels"]
+    unmapped_sources = set(mapping["unmapped_sources"])
 
     splits = {}
     targets = {}
@@ -54,11 +55,25 @@ def load_training_data(mapping_name: str, mapping_version: str):
         splits[name] = rows
 
         sequence_targets = []
+
         for row in rows:
+            if row.get("taxonomy_version") != mapping["source_version"]:
+                raise ValueError(
+                    f"{row['source']}: "
+                    f"taxonomy_version={row.get('taxonomy_version')!r}, "
+                    f"expected {mapping['source_version']!r}"
+                )
+
             unit_targets = []
+
             for unit in row["units"]:
-                mapped_labels = map_labels(unit["labels"], source_to_target)
+                labels = [
+                    label for label in unit["labels"] if label not in unmapped_sources
+                ]
+                mapped_labels = map_labels(labels, source_to_target)
+
                 unit_targets.append(multi_hot(mapped_labels, target_labels))
+
             sequence_targets.append(unit_targets)
 
         targets[name] = sequence_targets
@@ -126,18 +141,19 @@ def load_training_vectors(
 def collate_batch(batch):
     sequence_vectors = []
     sequence_targets = []
-    sequence_masks = []
+    sequence_input_masks = []
 
     for vectors, targets in batch:
         sequence_vectors.append(vectors)
         sequence_targets.append(targets)
-        sequence_masks.append(torch.ones(len(vectors), dtype=torch.bool))
+        sequence_input_masks.append(torch.ones(len(vectors), dtype=torch.bool))
 
     inputs = pad_sequence(sequence_vectors, batch_first=True)
-    labels = pad_sequence(sequence_targets, batch_first=True)
-    valid_mask = pad_sequence(sequence_masks, batch_first=True)
+    targets = pad_sequence(sequence_targets, batch_first=True)
+    input_mask = pad_sequence(sequence_input_masks, batch_first=True)
+    target_mask = input_mask & targets.bool().any(dim=-1)
 
-    return inputs, labels, valid_mask
+    return inputs, targets, input_mask, target_mask
 
 
 def make_loaders(vectors, targets, batch_size: int = 32):
@@ -157,10 +173,10 @@ def make_loaders(vectors, targets, batch_size: int = 32):
 
 
 def compute_loss(
-    logits: torch.Tensor, targets: torch.Tensor, valid_mask: torch.Tensor
+    logits: torch.Tensor, targets: torch.Tensor, target_mask: torch.Tensor
 ) -> torch.Tensor:
-    valid_logits = logits[valid_mask]
-    valid_targets = targets[valid_mask]
+    valid_logits = logits[target_mask]
+    valid_targets = targets[target_mask]
 
     return F.binary_cross_entropy_with_logits(valid_logits, valid_targets)
 
@@ -176,22 +192,29 @@ def train_one_epoch(
     total_loss = 0.0
     total_units = 0
 
-    for inputs, targets, valid_mask in loader:
+    for inputs, targets, input_mask, target_mask in loader:
+        unit_count = target_mask.sum().item()
+        if unit_count == 0:
+            continue
+
         inputs = inputs.to(device)
         targets = targets.to(device)
-        valid_mask = valid_mask.to(device)
+        input_mask = input_mask.to(device)
+        target_mask = target_mask.to(device)
 
         optimizer.zero_grad()
 
-        logits = model(inputs, valid_mask)
-        loss = compute_loss(logits, targets, valid_mask)
+        logits = model(inputs, input_mask)
+        loss = compute_loss(logits, targets, target_mask)
 
         loss.backward()
         optimizer.step()
 
-        unit_count = valid_mask.sum().item()
         total_loss += loss.item() * unit_count
         total_units += unit_count
+
+    if total_units == 0:
+        raise ValueError("訓練資料沒有可用的映射答案")
 
     return total_loss / total_units
 
@@ -203,17 +226,24 @@ def evaluate_loss(model: nn.Module, loader: DataLoader, device: torch.device) ->
     total_loss = 0.0
     total_units = 0
 
-    for inputs, targets, valid_mask in loader:
+    for inputs, targets, input_mask, target_mask in loader:
+        unit_count = target_mask.sum().item()
+        if unit_count == 0:
+            continue
+
         inputs = inputs.to(device)
         targets = targets.to(device)
-        valid_mask = valid_mask.to(device)
+        input_mask = input_mask.to(device)
+        target_mask = target_mask.to(device)
 
-        logits = model(inputs, valid_mask)
-        loss = compute_loss(logits, targets, valid_mask)
+        logits = model(inputs, input_mask)
+        loss = compute_loss(logits, targets, target_mask)
 
-        unit_count = valid_mask.sum().item()
         total_loss += loss.item() * unit_count
         total_units += unit_count
+
+    if total_units == 0:
+        raise ValueError("驗證資料沒有可用的映射答案")
 
     return total_loss / total_units
 

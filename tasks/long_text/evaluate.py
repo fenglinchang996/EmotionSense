@@ -30,18 +30,25 @@ def evaluate_metrics(
     predictions = []
     actuals = []
 
-    for inputs, targets, valid_mask in loader:
+    for inputs, targets, input_mask, target_mask in loader:
+        if not target_mask.any().item():
+            continue
+
         inputs = inputs.to(device)
         targets = targets.to(device)
-        valid_mask = valid_mask.to(device)
+        input_mask = input_mask.to(device)
+        target_mask = target_mask.to(device)
 
-        logits = model(inputs, valid_mask)
-        scores = logits[valid_mask].sigmoid()
+        logits = model(inputs, input_mask)
+        scores = logits[target_mask].sigmoid()
         predicted = scores >= threshold
-        actual = targets[valid_mask].bool()
+        actual = targets[target_mask].bool()
 
         predictions.append(predicted.cpu())
         actuals.append(actual.cpu())
+
+    if not predictions:
+        raise ValueError("評估資料沒有可用的映射答案")
 
     return classification_metrics(
         torch.cat(predictions, dim=0), torch.cat(actuals, dim=0), target_labels
@@ -58,12 +65,12 @@ def print_metrics(metrics: dict):
         )
     print()
     print(
-        f"{'label':<12} {'support':>8} {'predicted':>10} "
+        f"{'label':<16} {'support':>8} {'predicted':>10} "
         f"{'precision':>10} {'recall':>10} {'f1':>10}"
     )
     for item in metrics["per_label"]:
         print(
-            f"{item['label']:<12} "
+            f"{item['label']:<16} "
             f"{item['support']:>8} "
             f"{item['predicted']:>10} "
             f"{item['precision']:>10.4f} "

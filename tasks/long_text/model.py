@@ -39,9 +39,9 @@ class SequenceClassifier(nn.Module):
         )
         self.classifier = nn.Linear(dim, n_labels)
 
-    def forward(self, x: torch.Tensor, valid_mask: torch.Tensor):
+    def forward(self, x: torch.Tensor, input_mask: torch.Tensor):
         x = self.input_norm(x)
         x = add_positional_encoding(x)
-        x = self.encoder(x, src_key_padding_mask=~valid_mask)
+        x = self.encoder(x, src_key_padding_mask=~input_mask)
 
         return self.classifier(x)
