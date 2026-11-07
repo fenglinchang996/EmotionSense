@@ -5,10 +5,9 @@ from torch.utils.data import DataLoader
 from utils import get_device
 from utils.metrics import classification_metrics
 
-from .common import load_config
+from .common import get_checkpoint_path, load_config
 from .model import SequenceClassifier
 from .train import (
-    ARTIFACTS_DIR,
     SequenceDataset,
     collate_batch,
     load_training_data,
@@ -88,7 +87,8 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    checkpoint_path = ARTIFACTS_DIR / evaluate_config["checkpoint"]
+    checkpoint_path = get_checkpoint_path(config)
+    print(f"Checkpoint: {checkpoint_path}")
     checkpoint = torch.load(
         checkpoint_path,
         map_location="cpu",

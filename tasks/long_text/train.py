@@ -12,18 +12,16 @@ from utils import get_device
 from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
 
 from .common import (
-    ROOT,
+    ARTIFACTS_DIR,
     SPLIT_NAMES,
     SPLITS_DIR,
+    get_checkpoint_path,
     load_config,
     load_mapping,
     read_jsonl,
 )
 from .embedding import get_vectors, load_encoder
 from .model import SequenceClassifier
-
-ARTIFACTS_DIR = ROOT / "artifacts"
-
 
 class SequenceDataset(Dataset):
     def __init__(
@@ -138,6 +136,26 @@ def load_training_vectors(
     return result
 
 
+def compute_pos_weight(
+    sequence_targets: list[list[list[int]]],
+    min_weight: float = 1.0,
+    max_weight: float = 10.0,
+) -> torch.Tensor:
+    targets = torch.tensor(
+        [target for sequence in sequence_targets for target in sequence],
+        dtype=torch.float32,
+    )
+    targets = targets[targets.bool().any(dim=-1)]
+
+    positive = targets.sum(dim=0)
+    if (positive == 0).any():
+        raise ValueError("訓練資料有類別缺少正例，無法計算 pos_weight")
+
+    negative = len(targets) - positive
+
+    return (negative / positive).sqrt().clamp(min=min_weight, max=max_weight)
+
+
 def collate_batch(batch):
     sequence_vectors = []
     sequence_targets = []
@@ -173,12 +191,17 @@ def make_loaders(vectors, targets, batch_size: int = 32):
 
 
 def compute_loss(
-    logits: torch.Tensor, targets: torch.Tensor, target_mask: torch.Tensor
+    logits: torch.Tensor,
+    targets: torch.Tensor,
+    target_mask: torch.Tensor,
+    pos_weight: torch.Tensor | None = None,
 ) -> torch.Tensor:
     valid_logits = logits[target_mask]
     valid_targets = targets[target_mask]
 
-    return F.binary_cross_entropy_with_logits(valid_logits, valid_targets)
+    return F.binary_cross_entropy_with_logits(
+        valid_logits, valid_targets, pos_weight=pos_weight
+    )
 
 
 def train_one_epoch(
@@ -186,6 +209,7 @@ def train_one_epoch(
     loader: DataLoader,
     optimizer: optim.Optimizer,
     device: torch.device,
+    pos_weight: torch.Tensor | None = None,
 ) -> float:
     model.train()
 
@@ -205,7 +229,7 @@ def train_one_epoch(
         optimizer.zero_grad()
 
         logits = model(inputs, input_mask)
-        loss = compute_loss(logits, targets, target_mask)
+        loss = compute_loss(logits, targets, target_mask, pos_weight=pos_weight)
 
         loss.backward()
         optimizer.step()
@@ -220,7 +244,12 @@ def train_one_epoch(
 
 
 @torch.inference_mode()
-def evaluate_loss(model: nn.Module, loader: DataLoader, device: torch.device) -> float:
+def evaluate_loss(
+    model: nn.Module,
+    loader: DataLoader,
+    device: torch.device,
+    pos_weight: torch.Tensor | None = None,
+) -> float:
     model.eval()
 
     total_loss = 0.0
@@ -237,7 +266,7 @@ def evaluate_loss(model: nn.Module, loader: DataLoader, device: torch.device) ->
         target_mask = target_mask.to(device)
 
         logits = model(inputs, input_mask)
-        loss = compute_loss(logits, targets, target_mask)
+        loss = compute_loss(logits, targets, target_mask, pos_weight=pos_weight)
 
         total_loss += loss.item() * unit_count
         total_units += unit_count
@@ -262,6 +291,11 @@ def main():
     target_labels, splits, targets = load_training_data(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
+    pos_weight = (
+        compute_pos_weight(targets["train"]).to(device)
+        if train_config["use_pos_weight"]
+        else None
+    )
     vectors = load_training_vectors(splits, embedding_config)
     loaders = make_loaders(vectors, targets, batch_size=batch_size)
 
@@ -282,12 +316,16 @@ def main():
     )
 
     best_dev_loss = float("inf")
-    checkpoint_path = ARTIFACTS_DIR / train_config["output"]
+    checkpoint_path = get_checkpoint_path(config)
     checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
 
     for epoch in range(1, epochs + 1):
-        train_loss = train_one_epoch(model, loaders["train"], optimizer, device)
-        dev_loss = evaluate_loss(model, loaders["dev"], device)
+        train_loss = train_one_epoch(
+            model, loaders["train"], optimizer, device, pos_weight=pos_weight
+        )
+        dev_loss = evaluate_loss(
+            model, loaders["dev"], device, pos_weight=pos_weight
+        )
 
         print(
             f"Epoch {epoch:02d}/{epochs} "

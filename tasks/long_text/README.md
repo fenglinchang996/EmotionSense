@@ -44,9 +44,25 @@ uv run python -m tasks.long_text.split
 
 來源 annotations 更新後，依序重跑上述指令。
 
+## 模型檔與評估
+
+訓練與評估共用 [config.toml](config.toml)，由 `taxonomy.mapping` 與 `train.use_pos_weight` 自動選擇 `artifacts/` 下的模型檔，不另外設定輸出或讀取檔名。例如 mapping 為 `go-compact` 時：
+
+| `train.use_pos_weight` | 模型檔 |
+| --- | --- |
+| `false` | `long_text_go_compact.pt` |
+| `true` | `long_text_go_compact_weighted.pt` |
+
+相同 mapping 與加權開關的訓練會更新同一個模型檔，保存 dev loss 最低的 epoch。評估依相同設定選檔，再使用 checkpoint 保存的模型與 mapping 設定；`evaluate` 區段只設定 batch size、資料切分與門檻。選定版本尚未訓練時，評估不會自動改讀另一個版本。
+
+```bash
+uv run python -m tasks.long_text.train
+uv run python -m tasks.long_text.evaluate
+```
+
 ## 規格與來源
 
 - 欄位與序列保存規則：[共用序列格式](../../data/sequence-format.md)。
 - LLM 標註與正式整合：[長文本共用流程](../../data/long_text/README.md)。
 - DailyDialog 準備、來源映射與驗收：[來源 README](../../data/sources/dailydialog/README.md)。
-- 訓練採用 fine → basic 七分類映射，合併與切分檔仍保存 fine 標註：[訓練映射](../../taxonomy/taxonomy-map.md)。
+- 訓練映射由 config 選擇，合併與切分檔仍保存 fine 標註：[訓練映射](../../taxonomy/taxonomy-map.md)。
