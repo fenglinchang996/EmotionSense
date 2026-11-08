@@ -1,6 +1,6 @@
 import "./App.css";
 import { useState } from "react";
-import type { Emotion } from "./types";
+import type { PredictResponse } from "./types";
 import { EMOTIONS } from "./constants";
 import { usePredictShortText } from "./hooks/usePredictShortText";
 
@@ -11,25 +11,30 @@ const inputTextAreaStyle =
   " " +
   "rounded-[8px] border border-gray-300 p-[16px]";
 
+const EMOTION_THRESHOLD = 0.35;
+
 function App() {
   const [text, setText] = useState("");
-  const [emotions, setEmotions] = useState<Emotion[] | null>(null);
+  const [predictionResult, setPredictionResult] = useState<PredictResponse | null>(null);
+
+  const emotions = (predictionResult?.emotions ?? [])
+    .filter((item) => item.score >= EMOTION_THRESHOLD)
+    .map((matchedPrediction) => {
+      const emotion = EMOTIONS.find((emotion) => emotion.id === matchedPrediction.id);
+      if (!emotion) return undefined;
+      return { emotion, score: matchedPrediction.score };
+    })
+    .filter((item) => item !== undefined);
 
   const { predict } = usePredictShortText();
 
   async function handleAnalyze() {
     const trimText = text.trim();
     if (!trimText) return;
-    setEmotions(null);
+    setPredictionResult(null);
     try {
       const result = await predict(text);
-      const emotionIds = result?.emotions?.map((item) => item.id);
-      if (emotionIds.length !== 0) {
-        const emotions = emotionIds
-          .map((id) => EMOTIONS.find((item) => item.id === id))
-          .filter((item) => item !== undefined);
-        setEmotions(emotions);
-      }
+      setPredictionResult(result);
     } catch (error) {
       console.error("分析失敗： ", error);
     }
@@ -47,7 +52,13 @@ function App() {
             value={text}
             onChange={(event) => {
               setText(event.target.value);
-              setEmotions(null);
+              setPredictionResult(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+
+              event.preventDefault();
+              handleAnalyze();
             }}
             aria-label="待分析的文本"
             className={inputTextAreaStyle}
@@ -67,13 +78,25 @@ function App() {
         </section>
         <section className="my-[32px] border-t border-gray-200 py-[24px]">
           <h2 className="text-[18px]">分析結果</h2>
-          <p className="my-[12px] text-[24px]">
-            {emotions && emotions.length > 0 ? (
-              <span>{emotions.map((item) => `${item.zh}  ${item.emoji}`).join(" ")}</span>
+          <div className="my-[12px] text-[24px]">
+            {emotions.length > 0 ? (
+              <div>
+                {emotions.map((item) => (
+                  <p key={item.emotion.id}>
+                    {`${item.emotion.emoji} ${item.emotion.zh} ${(item.score * 100).toFixed(0)}%`}
+                  </p>
+                ))}
+                <div className="py-[12px] text-[16px] text-gray-500">
+                  <p>百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。</p>
+                  <p>目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。</p>
+                </div>
+              </div>
             ) : (
-              <span className="text-gray-500">尚未分析</span>
+              <span className="text-gray-500">
+                {predictionResult === null ? "尚未分析" : "無法明確判斷情緒"}
+              </span>
             )}
-          </p>
+          </div>
         </section>
       </main>
     </div>

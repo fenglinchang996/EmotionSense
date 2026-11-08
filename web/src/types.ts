@@ -4,3 +4,14 @@ export type Emotion = {
   en: string;
   emoji: string;
 };
+
+export type EmotionPrediction = {
+  id: string;
+  score: number;
+};
+
+export type PredictResponse = {
+  emotions: EmotionPrediction[];
+  mode: "fake" | "model";
+  taxonomy: "go-compact";
+};
