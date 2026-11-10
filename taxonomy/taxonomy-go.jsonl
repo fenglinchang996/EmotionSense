@@ -1,28 +1,28 @@
-{"id":"admiration","zh":"欽佩","polarity":"Positive","definition_zh":"認為某事令人印象深刻或值得尊敬。","sources":["GoEmotions"]}
-{"id":"amusement","zh":"覺得有趣或好笑","polarity":"Positive","definition_zh":"覺得某事好笑或受到娛樂。","sources":["GoEmotions"]}
-{"id":"anger","zh":"憤怒","polarity":"Negative","definition_zh":"強烈的不悅或敵對感。","sources":["GoEmotions"]}
-{"id":"annoyance","zh":"煩躁","polarity":"Negative","definition_zh":"輕微的憤怒或煩躁。","sources":["GoEmotions"]}
-{"id":"approval","zh":"認同","polarity":"Positive","definition_zh":"對某事持有或表達正面看法。","sources":["GoEmotions"]}
-{"id":"caring","zh":"關懷","polarity":"Positive","definition_zh":"對他人表現善意與關心。","sources":["GoEmotions"]}
-{"id":"confusion","zh":"困惑","polarity":"Ambiguous","definition_zh":"缺乏理解或感到不確定。","sources":["GoEmotions"]}
-{"id":"curiosity","zh":"好奇","polarity":"Ambiguous","definition_zh":"強烈想知道或學習某事。","sources":["GoEmotions"]}
-{"id":"desire","zh":"渴望","polarity":"Positive","definition_zh":"強烈想要某事物，或希望某事發生。","sources":["GoEmotions"]}
-{"id":"disappointment","zh":"失望","polarity":"Negative","definition_zh":"因希望或期待未實現而感到悲傷或不滿。","sources":["GoEmotions"]}
-{"id":"disapproval","zh":"不贊同（否定）","polarity":"Negative","definition_zh":"對某事持有或表達負面看法。","sources":["GoEmotions"]}
-{"id":"disgust","zh":"厭惡","polarity":"Negative","definition_zh":"對令人不快或冒犯的事物感到厭惡或強烈不贊同。","sources":["GoEmotions"]}
-{"id":"embarrassment","zh":"尷尬","polarity":"Negative","definition_zh":"感到不自在、羞愧或尷尬。","sources":["GoEmotions"]}
-{"id":"excitement","zh":"興奮","polarity":"Positive","definition_zh":"強烈熱忱與期待的感受。","sources":["GoEmotions"]}
-{"id":"fear","zh":"恐懼","polarity":"Negative","definition_zh":"感到害怕或擔憂。","sources":["GoEmotions"]}
-{"id":"gratitude","zh":"感激","polarity":"Positive","definition_zh":"感謝與欣賞的感受。","sources":["GoEmotions"]}
-{"id":"grief","zh":"悲痛","polarity":"Negative","definition_zh":"強烈的悲傷，尤其因某人去世而起。","sources":["GoEmotions"]}
-{"id":"joy","zh":"喜悅","polarity":"Positive","definition_zh":"愉悅與快樂的感受。","sources":["GoEmotions"]}
-{"id":"love","zh":"愛、喜愛","polarity":"Positive","definition_zh":"對人或事物強烈的正向珍視與喜愛。","sources":["GoEmotions"]}
-{"id":"nervousness","zh":"緊張","polarity":"Negative","definition_zh":"忐忑、擔憂或焦慮。","sources":["GoEmotions"]}
-{"id":"optimism","zh":"樂觀","polarity":"Positive","definition_zh":"對未來或某事成功抱持希望與信心。","sources":["GoEmotions"]}
-{"id":"pride","zh":"自豪","polarity":"Positive","definition_zh":"因自身或關係密切者的成就而感到愉悅或滿足。","sources":["GoEmotions"]}
-{"id":"realization","zh":"恍然大悟","polarity":"Ambiguous","definition_zh":"開始意識到某件事。","sources":["GoEmotions"]}
-{"id":"relief","zh":"如釋重負","polarity":"Positive","definition_zh":"焦慮或痛苦解除後感到安心與放鬆。","sources":["GoEmotions"]}
-{"id":"remorse","zh":"懊悔","polarity":"Negative","definition_zh":"後悔或感到愧疚。","sources":["GoEmotions"]}
-{"id":"sadness","zh":"悲傷","polarity":"Negative","definition_zh":"情緒上的痛苦或哀傷。","sources":["GoEmotions"]}
-{"id":"surprise","zh":"驚訝","polarity":"Ambiguous","definition_zh":"因意料之外的事而感到驚訝或錯愕。","sources":["GoEmotions"]}
-{"id":"neutral","zh":"中性","polarity":null,"definition_zh":"無法確定文本表達了上述任何情緒時選用。","exclusive":true,"sources":["GoEmotions"]}
+{"id":"admiration","zh":"讚嘆、欽佩","polarity":"Positive","definition_en":"Finding something impressive or worthy of respect.","sources":["GoEmotions"]}
+{"id":"amusement","zh":"覺得有趣或好笑","polarity":"Positive","definition_en":"Finding something funny or being entertained.","sources":["GoEmotions"]}
+{"id":"anger","zh":"憤怒","polarity":"Negative","definition_en":"A strong feeling of displeasure or antagonism.","sources":["GoEmotions"]}
+{"id":"annoyance","zh":"煩躁","polarity":"Negative","definition_en":"Mild anger, irritation.","sources":["GoEmotions"]}
+{"id":"approval","zh":"認同","polarity":"Positive","definition_en":"Having or expressing a favorable opinion.","sources":["GoEmotions"]}
+{"id":"caring","zh":"關懷","polarity":"Positive","definition_en":"Displaying kindness and concern for others.","sources":["GoEmotions"]}
+{"id":"confusion","zh":"困惑","polarity":"Ambiguous","definition_en":"Lack of understanding, uncertainty.","sources":["GoEmotions"]}
+{"id":"curiosity","zh":"好奇","polarity":"Ambiguous","definition_en":"A strong desire to know or learn something.","sources":["GoEmotions"]}
+{"id":"desire","zh":"渴望","polarity":"Positive","definition_en":"A strong feeling of wanting something or wishing for something to happen.","sources":["GoEmotions"]}
+{"id":"disappointment","zh":"失望","polarity":"Negative","definition_en":"Sadness or displeasure caused by the nonfulfillment of one’s hopes or expectations.","sources":["GoEmotions"]}
+{"id":"disapproval","zh":"不贊同、反對","polarity":"Negative","definition_en":"Having or expressing an unfavorable opinion.","sources":["GoEmotions"]}
+{"id":"disgust","zh":"厭惡","polarity":"Negative","definition_en":"Revulsion or strong disapproval aroused by something unpleasant or offensive.","sources":["GoEmotions"]}
+{"id":"embarrassment","zh":"尷尬、羞愧","polarity":"Negative","definition_en":"Self-consciousness, shame, or awkwardness.","sources":["GoEmotions"]}
+{"id":"excitement","zh":"興奮","polarity":"Positive","definition_en":"Feeling of great enthusiasm and eagerness.","sources":["GoEmotions"]}
+{"id":"fear","zh":"恐懼","polarity":"Negative","definition_en":"Being afraid or worried.","sources":["GoEmotions"]}
+{"id":"gratitude","zh":"感激","polarity":"Positive","definition_en":"A feeling of thankfulness and appreciation.","sources":["GoEmotions"]}
+{"id":"grief","zh":"悲痛","polarity":"Negative","definition_en":"Intense sorrow, especially caused by someone’s death.","sources":["GoEmotions"]}
+{"id":"joy","zh":"喜悅","polarity":"Positive","definition_en":"A feeling of pleasure and happiness.","sources":["GoEmotions"]}
+{"id":"love","zh":"愛、喜愛","polarity":"Positive","definition_en":"A strong positive emotion of regard and affection.","sources":["GoEmotions"]}
+{"id":"nervousness","zh":"緊張、焦慮","polarity":"Negative","definition_en":"Apprehension, worry, anxiety.","sources":["GoEmotions"]}
+{"id":"optimism","zh":"樂觀、抱有希望","polarity":"Positive","definition_en":"Hopefulness and confidence about the future or the success of something.","sources":["GoEmotions"]}
+{"id":"pride","zh":"自豪","polarity":"Positive","definition_en":"Pleasure or satisfaction due to ones own achievements or the achievements of those with whom one is closely associated.","sources":["GoEmotions"]}
+{"id":"realization","zh":"察覺、明白","polarity":"Ambiguous","definition_en":"Becoming aware of something.","sources":["GoEmotions"]}
+{"id":"relief","zh":"鬆一口氣","polarity":"Positive","definition_en":"Reassurance and relaxation following release from anxiety or distress.","sources":["GoEmotions"]}
+{"id":"remorse","zh":"後悔、愧疚","polarity":"Negative","definition_en":"Regret or guilty feeling.","sources":["GoEmotions"]}
+{"id":"sadness","zh":"難過、悲傷","polarity":"Negative","definition_en":"Emotional pain, sorrow.","sources":["GoEmotions"]}
+{"id":"surprise","zh":"驚訝","polarity":"Ambiguous","definition_en":"Feeling astonished, startled by something unexpected.","sources":["GoEmotions"]}
+{"id":"neutral","zh":"中性","polarity":null,"definition_en":"If raters were not certain about any emotion being expressed, they were asked to select Neutral.","exclusive":true,"sources":["GoEmotions"]}

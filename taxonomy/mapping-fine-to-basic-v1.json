@@ -21,14 +21,10 @@
     ],
     "fear": [
       "fear",
-      "horror",
-      "nervousness",
-      "anxiety"
+      "nervousness"
     ],
     "joy": [
       "joy",
-      "contentment",
-      "satisfaction",
       "excitement"
     ],
     "sadness": [
@@ -43,40 +39,29 @@
     ]
   },
   "unmapped_sources": [
+    "satisfaction",
     "amusement",
     "love",
-    "adoration",
-    "romance",
     "caring",
-    "compassion",
     "admiration",
     "pride",
-    "triumph",
     "gratitude",
     "desire",
     "optimism",
-    "hope",
     "relief",
     "loneliness",
     "disappointment",
     "boredom",
     "contempt",
-    "hate",
     "jealousy",
     "envy",
     "remorse",
-    "regret",
-    "guilt",
     "embarrassment",
-    "awkwardness",
-    "shame",
     "pessimism",
-    "hopelessness",
     "awe",
     "nostalgia",
     "approval",
     "disapproval",
-    "helplessness",
     "trust",
     "confidence",
     "curiosity",
@@ -84,7 +69,6 @@
     "doubt",
     "realization",
     "interest",
-    "enthusiasm",
     "unknown"
   ]
 }

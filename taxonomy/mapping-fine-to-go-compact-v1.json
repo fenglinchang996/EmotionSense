@@ -43,8 +43,7 @@
       "approval"
     ],
     "caring": [
-      "caring",
-      "compassion"
+      "caring"
     ],
     "confusion": [
       "confusion"
@@ -65,37 +64,27 @@
       "disgust"
     ],
     "embarrassment": [
-      "embarrassment",
-      "awkwardness",
-      "shame"
+      "embarrassment"
     ],
     "fear": [
       "fear",
-      "horror",
-      "nervousness",
-      "anxiety"
+      "nervousness"
     ],
     "gratitude": [
       "gratitude"
     ],
     "joy": [
       "joy",
-      "contentment",
-      "satisfaction",
       "excitement"
     ],
     "love": [
-      "love",
-      "adoration",
-      "romance"
+      "love"
     ],
     "optimism": [
-      "optimism",
-      "hope"
+      "optimism"
     ],
     "pride": [
-      "pride",
-      "triumph"
+      "pride"
     ],
     "realization": [
       "realization"
@@ -104,9 +93,7 @@
       "relief"
     ],
     "remorse": [
-      "remorse",
-      "regret",
-      "guilt"
+      "remorse"
     ],
     "sadness": [
       "sadness",
@@ -120,22 +107,19 @@
     ]
   },
   "unmapped_sources": [
+    "satisfaction",
     "loneliness",
     "boredom",
     "contempt",
-    "hate",
     "jealousy",
     "envy",
     "pessimism",
-    "hopelessness",
     "awe",
     "nostalgia",
-    "helplessness",
     "trust",
     "confidence",
     "doubt",
     "interest",
-    "enthusiasm",
     "unknown"
   ]
 }
