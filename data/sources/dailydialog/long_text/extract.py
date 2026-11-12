@@ -4,6 +4,23 @@ STRUCTURED = TASK_DIR.parent / "structured"
 SPLITS = ("test", "validation", "train")
 
 
+def collapse_repeated_dialogue(units):
+    texts = tuple(unit["text"] for unit in units)
+    count = len(texts)
+
+    for block_size in range(2, count // 2 + 1):
+        if count % block_size != 0:
+            continue
+
+        block = texts[:block_size]
+        repeats = count // block_size
+
+        if block * repeats == texts:
+            return units[:block_size]
+
+    return units
+
+
 def extract_records():
     seen = set()
     records = []
@@ -12,7 +29,8 @@ def extract_records():
         path = STRUCTURED / f"{split}.jsonl"
 
         for record in read_records(path):
-            key = tuple(unit["text"] for unit in record["units"])
+            units = collapse_repeated_dialogue(record["units"])
+            key = tuple(unit["text"] for unit in units)
 
             if key in seen:
                 continue
@@ -26,7 +44,10 @@ def extract_records():
                     },
                     "kind": "dialogue",
                     "source_split": "dev" if split == "validation" else split,
-                    "units": [{**unit, "speaker_id": None} for unit in record["units"]],
+                    "units": [
+                        {**unit, "speaker_id": "A" if index % 2 == 0 else "B"}
+                        for index, unit in enumerate(units)
+                    ],
                 }
             )
 

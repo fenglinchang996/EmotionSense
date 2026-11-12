@@ -87,13 +87,13 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 
 | 可用標註 | 最終 labels |
 | --- | --- |
-| 只有來源 | 來源標籤映射後的結果。缺少來源答案或全部映射為空時報錯，不補 neutral／unknown。 |
-| 只有 LLM | 沿用 llm_labels，不需要來源映射檔。 |
+| 只有來源 | 來源標籤對應後的結果。缺少來源答案或全部對應為空時報錯，不補 neutral／unknown。 |
+| 只有 LLM | 沿用 llm_labels，不需要來源對應檔。 |
 | 兩者皆有 | 保留兩邊的實質情緒並去重，移除 neutral／unknown；若沒有實質情緒，使用 LLM 的 neutral／unknown。 |
 
-指定 `--run` 時可加上 `--llm-only`，讓最終 labels 直接使用 llm_labels，即使有來源標籤也不合併。original_labels 仍保留供回查，此模式不讀取或驗證來源映射檔。
+指定 `--run` 時可加上 `--llm-only`，讓最終 labels 直接使用 llm_labels，即使有來源標籤也不合併。original_labels 仍保留供回查，此模式不讀取或驗證來源對應檔。
 
-其餘模式有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。映射檔可獨立調整後重新整合，不必重跑 LLM。
+其餘模式有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。對應檔可獨立調整後重新整合，不必重跑 LLM。
 
 輸出保留 prepared 的欄位，每個 unit 加上 `labels`。缺少 original_labels 時補 `[]`。record 層的 `taxonomy_version` 記錄所用分類，`verified` 為 false。LLM 模式另保留 unit 的 `llm_labels`／`llm_evidence`，以及 record 的 `run_id`、`llm_labeler` 和候選原本的 `recorded_at`。純來源模式不產生 LLM 欄位，也不虛構原標註時間。
 
@@ -103,7 +103,7 @@ LLM 模式固定比較目前 `taxonomy/taxonomy-<run 版本>.jsonl` 與 run 保�
 
 ## 訓練邊界
 
-- 訓練時依[訓練映射](../taxonomy/taxonomy-map.md)轉換輸出，不改寫候選標註。
+- 訓練時依[分類對應](../taxonomy/taxonomy-map.md)轉換輸出，不改寫候選標註。
 - prepared 保留完整序列。截斷、滑動視窗與 padding 由任務端處理。
 - 資料切分以完整 record 及來源關聯群組處理，依[原文保留與切分原則](text-collection-scope.md#原文保留與切分原則)，不把同一篇文章或對話拆到不同切分。
 - 模型輸入與架構見[模型與部署方向](../docs/target-definition.md#模型與部署方向)。original_labels、evidence、labeler 等標註資訊供回查，不作為情緒模型的文本輸入。
