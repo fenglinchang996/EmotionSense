@@ -15,3 +15,14 @@ export type PredictResponse = {
   mode: "fake" | "model";
   taxonomy: "go-compact";
 };
+
+export type UnitPrediction = {
+  text: string;
+  emotions: EmotionPrediction[];
+};
+
+export type LongTextPredictResponse = {
+  units: UnitPrediction[];
+  mode: "model";
+  taxonomy: "go-compact";
+};
