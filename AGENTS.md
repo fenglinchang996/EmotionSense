@@ -13,11 +13,11 @@
   - `utils/`：跨任務通用工具（運算裝置偵測、多標籤分類指標計算等）。
 - 資料與任務管道原則：
   - **三段式分層管線**：
-    1. **語料準備**：各來源依資料特性清洗（`extract.py` 擷取與 `screen` 篩選為軟性建議），硬性要求產出符合規格的 `<task>/prepared.jsonl`。
-    2. **標註決策**：標註結果存於各來源 `<task>/annotations.jsonl`。短文本可由 [`data/short_text/annotation_inspect.py`](data/short_text/annotation_inspect.py) 即時進行出廠驗收，任務端 `merge.py` 時自動強制全檢。
-    3. **任務訓練**：任務端自來源 annotations 一站式驗收合併、切分並訓練模型（`merge -> split -> stats -> train`）。
+    1. **語料準備**：各來源透過 `structure.py`、`extract.py`、`prepare.py` 清洗與轉換，統一產出符合 [`data/sequence-format.md`](data/sequence-format.md) 的 `prepared.jsonl`。
+    2. **標註與整合**：透過 [`data/annotation/`](data/annotation/README.md) 執行 LLM 批次標註（`annotate.py`）與正式整合（`integrate.py`），產出各來源的 `annotations.jsonl`。
+    3. **任務訓練**：任務端自來源 `annotations.jsonl` 合併、切分並訓練模型（`merge -> split -> stats -> train`）。
   - **引入前先評估與討論**：引入新資料集或為任務準備資料時，必須先查閱 `data/text-source-acquisition-plan.md` 評估語料特性與任務適配性，並向使用者確認清洗規則與 `record_id` 方案後才執行。
-  - **任務準備入口**：直接執行來源的 `<task>/prepare.py` 即可。來源可視需要提供根目錄的 `prepare.py --task` 轉交任務。目錄規範見 [`data/README.md`](data/README.md#來源目錄結構與準備規範)。
+  - **來源目錄規範**：統一放置於 `data/sources/<dataset>/`，不再分設 `short_text/` 或 `long_text/` 子目錄。詳細結構見 [`data/README.md`](data/README.md#來源目錄結構與準備規範)。
 
 ## 文件與溝通原則
 
