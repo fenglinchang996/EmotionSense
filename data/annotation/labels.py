@@ -14,6 +14,10 @@ def map_original_labels(
     for original_label in original_labels:
         labels.update(label_mapping[original_label])
 
+    emotion_labels = labels - {"neutral", "unknown"}
+    if emotion_labels:
+        return sorted(emotion_labels)
+
     return sorted(labels)
 
 

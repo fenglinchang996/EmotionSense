@@ -3,8 +3,8 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-from data.long_text.annotate import ROOT, task_directory
-from data.long_text.labels import (
+from data.annotation.annotate import ROOT, task_directory
+from data.annotation.labels import (
     load_taxonomy,
     map_original_labels,
     merge_labels,
@@ -129,7 +129,9 @@ def integrate(
             row["taxonomy_version"] = taxonomy_version
             if run_name is not None:
                 row["run_id"] = run_name
-            file.write(json.dumps(row, ensure_ascii=False) + "\n")
+            file.write(
+                json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
+            )
     temp.replace(output)
     return output
 

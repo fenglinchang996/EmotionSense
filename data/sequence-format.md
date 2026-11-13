@@ -12,7 +12,7 @@
 
 保留來源的句界、發話邊界與原順序，不把整筆標籤複製給拆出的句子。原來源若有不同標註單位，先確認切分方案與原標籤的對應方式。完整原文、段落與來源單位 ID 留在共用的 raw／structured 供回查。
 
-來源目錄安排見[來源目錄規範](README.md#來源目錄結構與準備規範)。既有短文本沿用[短文本格式](short-text-format.md)，可在共用任務載入時轉成單一 unit。
+來源目錄安排見[來源目錄規範](README.md#來源目錄結構與準備規範)。
 
 prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 record。下方展開的 JSON 僅供閱讀，實際物件占一行。
 
@@ -39,7 +39,7 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 
 ## LLM 候選標註
 
-每份 `long_text/annotation_runs/<run>/<batch>/candidate.jsonl` 保存一個整批驗收成功的結果。每筆包含模型讀到的 source、kind、有序的 text／speaker_id 快照，以及每個 unit 的情緒決策。模型不看來源的 original_labels；候選也不保存 original_labels 或 source_split。
+每份 `annotation_runs/<run>/<batch>/candidate.jsonl` 保存一個整批驗收成功的結果。每筆包含模型讀到的 source、kind、有序的 text／speaker_id 快照，以及每個 unit 的情緒決策。模型不看來源的 original_labels；候選也不保存 original_labels 或 source_split。
 
 | 欄位 | 規則 |
 | --- | --- |
@@ -77,13 +77,13 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 - 批次輸入：`input.json` 保存該批完整 prepared records；`prompt.txt` 保存送給模型的指令、分類定義與對話。模型對每段對話獨立判斷所有 units。
 - 批次輸出：`response.json` 是模型依 schema 回傳的答案，`events.jsonl` 是執行事件。只有整批驗收通過才將暫存檔替換為 `candidate.jsonl`；續跑據此辨識已完成的批次。
 
-一次 run 的結果由該 run 的批次清單決定，不依時間跨 run 挑選候選。建立 run 與續跑方式見 [長文本標註流程](long_text/README.md#llm-標註)。
+一次 run 的結果由該 run 的批次清單決定，不依時間跨 run 挑選候選。建立 run 與續跑方式見 [標註與整合流程](annotation/README.md#llm-標註)。
 
 ## annotations.jsonl
 
-任務端讀取來源目錄的 `long_text/annotations.jsonl`，以 `units[].labels` 作為逐句訓練答案，並保留完整上下文與來源切分。LLM 標註寫入各批次的候選檔，不產生或更新這份正式輸入。
+任務端讀取來源目錄的 `annotations.jsonl`，以 `units[].labels` 作為訓練答案，並保留完整上下文與來源切分。LLM 標註寫入各批次的候選檔，不產生或更新這份正式輸入。
 
-[integrate.py](long_text/integrate.py) 負責產生正式輸入，模式由使用者明確選擇，操作見 [長文本整合指令](long_text/README.md#整合正式標註)。
+[integrate.py](annotation/integrate.py) 負責產生正式輸入，模式由使用者明確選擇，操作見 [整合指令](annotation/README.md#整合正式標註)。
 
 | 可用標註 | 最終 labels |
 | --- | --- |

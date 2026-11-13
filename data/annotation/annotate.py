@@ -5,17 +5,17 @@ from hashlib import sha256
 from itertools import islice
 from pathlib import Path
 
-from data.long_text.candidates import write_batch_candidates
-from data.long_text.codex_exec import read_batch_result, run_codex
-from data.long_text.labels import load_taxonomy
-from data.long_text.prompt import build_prompt
-from data.long_text.response import build_response_schema
+from data.annotation.candidates import write_batch_candidates
+from data.annotation.codex_exec import read_batch_result, run_codex
+from data.annotation.labels import load_taxonomy
+from data.annotation.prompt import build_prompt
+from data.annotation.response import build_response_schema
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def task_directory(dataset: str) -> Path:
-    return ROOT / "data" / "sources" / dataset / "long_text"
+    return ROOT / "data" / "sources" / dataset
 
 
 def write_json(path: Path, value) -> None:

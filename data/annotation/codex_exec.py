@@ -3,7 +3,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from data.long_text.response import validate_response
+from data.annotation.response import validate_response
 
 
 def is_capacity_error(path: Path) -> bool:
@@ -67,7 +67,7 @@ def run_codex(
         "-",
     ]
 
-    for attempt in range(4):  # 第一次執行，加上最多三次重試
+    for attempt in range(4):
         response_path.unlink(missing_ok=True)
 
         try:
@@ -93,8 +93,7 @@ def run_codex(
                 raise
 
             print(
-                f"{batch_dir.name}: 模型暫時滿載，"
-                f"60 秒後重試（{attempt + 1}/3）",
+                f"{batch_dir.name}: 模型暫時滿載，" f"60 秒後重試（{attempt + 1}/3）",
                 flush=True,
             )
             time.sleep(60)

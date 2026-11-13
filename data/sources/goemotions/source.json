@@ -2,6 +2,7 @@
   "language": "en",
   "source": "https://github.com/google-research/google-research/tree/master/goemotions",
   "files": {
+    "README.md": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/README.md",
     "train.tsv": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/train.tsv",
     "dev.tsv": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/dev.tsv",
     "test.tsv": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/test.tsv",
@@ -9,12 +10,10 @@
     "ekman_mapping.json": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/ekman_mapping.json",
     "sentiment_mapping.json": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/sentiment_mapping.json",
     "sentiment_dict.json": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/sentiment_dict.json",
-    "full_dataset/README.md": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/full_dataset/README.md",
-    "goemotions_1.csv": "https://storage.googleapis.com/gresearch/goemotions/data/full_dataset/goemotions_1.csv",
-    "goemotions_2.csv": "https://storage.googleapis.com/gresearch/goemotions/data/full_dataset/goemotions_2.csv",
-    "goemotions_3.csv": "https://storage.googleapis.com/gresearch/goemotions/data/full_dataset/goemotions_3.csv"
+    "full_dataset/README.md": "https://raw.githubusercontent.com/google-research/google-research/3ef52111c1fabc301880818f5a547570e926a76b/goemotions/data/full_dataset/README.md"
   },
   "expected_sha256": {
+    "README.md": "c882c69be9f400129bce8535319606434481a085be9c20263930670890e171a7",
     "train.tsv": "1c254a142be5c00e80d819b9ae1bbd36d94b2eeb8f4b1271846508d57e57d9c5",
     "dev.tsv": "575489c079c9de1097062a01738f998590d6b7ead66dd1c9fd1d2ba01fd8bc62",
     "test.tsv": "0587b2dd8b27b97352adbfc3fb083d46005c8946657fdc2b1ca8b1cc7f1f8be4",
@@ -22,9 +21,6 @@
     "ekman_mapping.json": "d6b1fea382917c1685c42e1324a0344106be9390f52a3850ce032656d103a328",
     "sentiment_mapping.json": "801f6f028082141bd38541a4b14d65b33bdc55d29c7b2aaa029fefecf206f76b",
     "sentiment_dict.json": "801f6f028082141bd38541a4b14d65b33bdc55d29c7b2aaa029fefecf206f76b",
-    "full_dataset/README.md": "92664756f97434d93f6a2211f1987bf98e34e1483ba6b120b7fd5cf84c55d35c",
-    "goemotions_1.csv": "cac049036bad5d68d1081f72b65f2cc51e4df82af05e3e22cfa747051cac1af3",
-    "goemotions_2.csv": "f699ecc5aa425c1720c1d02475f1e41815244b680bd75b282eb770d2c76cd84d",
-    "goemotions_3.csv": "467f1e7191af00f2e76cc7f425885c2dc304bea8aff284b10e8c460d22f2e1af"
+    "full_dataset/README.md": "92664756f97434d93f6a2211f1987bf98e34e1483ba6b120b7fd5cf84c55d35c"
   }
 }

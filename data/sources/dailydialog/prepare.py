@@ -26,13 +26,10 @@ def main():
     records = prepare_records()
     write_records(PREPARED, records)
 
-    print(f"Dialogue count: {len(records)}")
+    print(f"Record count: {len(records)}")
     print(f"Unit count: {sum(len(record['units']) for record in records)}")
     print(f"Output: {PREPARED}")
-
-    output_records = read_records(PREPARED)
-    first = next(output_records)
-    print(f"first record:\n{first}")
+    print(f"first record:\n{records[0]}")
 
 
 if __name__ == "__main__":

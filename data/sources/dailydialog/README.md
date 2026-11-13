@@ -72,70 +72,54 @@ uv run python -m data.sources.dailydialog.structure
 
 程式先驗證三個切分，再寫入結果。檔案缺漏、空檔、行數或逐發話標籤數量不一致、空白發話、結尾分隔符異常、未知標籤代碼都會報錯，不截斷或自動修復。通過後逐檔原子替換；內容相同時不重寫。structured 可由 raw 重建，不手動維護。
 
-## long_text 擷取
+## 擷取（extract）
 
 在專案根目錄執行：
 
 ```bash
-uv run python -m data.sources.dailydialog.long_text.extract
+uv run python -m data.sources.dailydialog.extract
 ```
 
-[`long_text/extract.py`](long_text/extract.py) 依 `test → validation → train` 讀取 structured，每份檔案按原始行序處理，合併輸出 `long_text/candidates.jsonl`。
+[`extract.py`](extract.py) 依 `test → validation → train` 讀取 structured，每份檔案按原始行序處理，合併輸出 `extracted.jsonl`。
 
-- 去重鍵是所有 `unit.text` 按順序組成的 tuple。只有發話數量、邊界、順序與文字全部相同，才視為重複。
+- 先處理單筆內的完整重複區塊：整筆由至少兩句的相同區塊重複組成時，只保留第一個區塊及其標籤。
+- 再以處理後所有 `unit.text` 按順序組成的 tuple 做跨紀錄去重。只有發話數量、邊界、順序與文字全部相同，才視為重複。
 - 第一次遇到的對話保留，後續重複的跳過。同切分自然保留原始行號最小者。
 - 保留該筆的 ID 與完整 emotion／act，即使其他副本標籤不同也不改寫、不合併、不清空。
 - 不以單一發話去重，不再清洗文字，不依長度或情緒篩選。structured 保留所有副本供回查。
 
-candidates 每行一段完整對話，欄位如下：
+`extracted.jsonl` 每行一段完整對話，欄位如下：
 
 | 欄位 | 內容 |
 | --- | --- |
 | `source` | `dataset` 固定為 `dailydialog`，`record_id` 沿用保留紀錄的 ID。 |
 | `kind` | 固定為 `dialogue`。 |
 | `source_split` | 保留來源切分歸屬，`validation` 依共用序列格式寫為 `dev`；ID 仍保留 `validation-` 前綴。 |
-| `units` | 保留原順序與每個發話的 `text`、`emotion`、`act`，另加 `speaker_id: null`。不推測說話者。 |
+| `units` | 保留去重後的發話順序及其 `text`、`emotion`、`act`。依雙人輪替結構，從第一句起交替填入 `speaker_id: "A"`、`"B"`；代號僅適用於該筆對話，是依順序推導，非來源提供的身分標註。 |
 
 後續 prepared／annotations 的欄位及原標籤使用邊界見[共用序列格式](../../sequence-format.md)。
 
-程式在終端輸出各切分的輸入、保留、移除筆數，以及重複組數、emotion 衝突組數、act 衝突組數。一組指相同完整對話的所有副本；只要組內任一副本的某個發話標籤不同，對應欄位就計為一組衝突。同一組可以同時有兩種衝突，統計不影響去重結果，不另存報表檔。
+程式輸出對話數、發話數、檔案路徑與第一筆擷取結果。
 
-structured 必須符合來源格式與原始行號，缺檔、空檔、無效欄位、文字前後仍有空白或未知標籤均報錯。全部讀取成功後才原子替換 candidates，內容相同時不重寫。
-
-## long_text 準備
+## 準備（prepare）
 
 完成 extract 後，在專案根目錄執行：
 
 ```bash
-uv run python -m data.sources.dailydialog.long_text.prepare
+uv run python -m data.sources.dailydialog.prepare
 ```
 
-直接執行 [`long_text/prepare.py`](long_text/prepare.py)。
+直接執行 [`prepare.py`](prepare.py)。
 
-prepare 讀取既有 `long_text/candidates.jsonl`，將每個 unit 的 emotion 放入 `original_labels` 陣列，例如 `"happiness"` 轉成 `["happiness"]`，不保留 emotion／act 欄位。輸出為 `long_text/prepared.jsonl`。文字、speaker_id、來源資訊、發話邊界與順序原樣保留，不新增清洗、篩選或去重。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
+prepare 讀取既有 `extracted.jsonl`，將每個 unit 的 emotion 放入 `original_labels` 陣列，例如 `"happiness"` 轉成 `["happiness"]`，不保留 emotion／act 欄位。輸出為 `prepared.jsonl`。文字、speaker_id、來源資訊、發話邊界與順序原樣保留，不新增清洗、篩選或去重。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
 
-讀取全部資料並完成轉換後，透過 `long_text/common.py` 的 JSONL 工具覆寫 prepared。終端回報對話數與發話數，不產生 annotations。
+讀取全部資料並完成轉換後，透過 `common.py` 的 JSONL 工具覆寫 prepared。終端回報對話數與發話數，不產生 annotations。
 
-## long_text 原標籤匯入與整合
+## 來源標籤與後續處理
 
-完成 prepared 後執行：
+來源對照以 [label_mapping.json](label_mapping.json) 為準。DailyDialog 的無情緒來源類別可用於保留官方七類基準，但不表示經過 fine 逐句覆核。
 
-```bash
-uv run python -m data.sources.dailydialog.long_text.import_annotations
-uv run python -m data.long_text.integrate_annotations dailydialog \
-  --taxonomy-version fine \
-  --labeler '{"kind":"human","model":null,"reasoning":null}'
-```
-
-[`long_text/import_annotations.py`](long_text/import_annotations.py) 以 prepared 為範圍，依 record_id 查找 candidates，核對完整文字、發話邊界、順序、speaker_id、kind 與切分。缺少對應來源或內容不符時報錯，不重跑上游。
-
-來源 emotion 依程式的 `LABEL_MAP` 轉為 fine：`happiness → joy`、`no emotion → neutral`，其餘五類同名對應。這是來源標籤的初始匯入答案，尤其 neutral 採近似對應，尚未依 fine 逐筆覆核。act 不匯入，原始標籤仍留在 candidates／structured。
-
-每次匯入新增一份 `long_text/annotations_candidate/<時間>-original.jsonl`。每筆保存完整快照及全部 units 的決策，taxonomy_version 為 fine，record 層級的 labeler 為 human、model／reasoning 為 null，verified 為 false。沒有來源 evidence 就省略，不補造理由。欄位與快照規則見[序列格式](../../sequence-format.md)。
-
-匯入會查找所有既有候選批次。相同完整快照、分類、標註者與來源決策已存在時，不新增批次、不刷新時間，避免重跑匯入覆蓋後續修訂。來源答案變動時新增完整 record，既有批次保留。
-
-共用 [`integrate_annotations.py`](../../long_text/integrate_annotations.py) 依指定分類與標註者整合成 `long_text/annotations.jsonl`。任一 prepared record 缺少相符的完整候選就報錯。全部通過才替換輸出，內容相同時不重寫。訓練七類輸出使用[泛用 basic 映射](../../../taxonomy/taxonomy-map.md#訓練映射)。
+完成 prepared 後，依[標註與整合流程](../../annotation/README.md)操作，`<dataset>` 使用 `dailydialog`。欄位與標籤合併規則見[共用序列格式](../../sequence-format.md#annotationsjsonl)。
 
 ## 資料驗收
 
@@ -159,49 +143,17 @@ uv run python -m data.long_text.integrate_annotations dailydialog \
 uv run python -m unittest data.sources.dailydialog.test_structure
 ```
 
-2026-10-31 完成 long_text candidates 擷取與全量比對：
+現有 long_text 產物於 2026-11-12 重建並完成全量比對，已套用單筆內完整區塊去重與 A／B 代號：
 
 | 原始切分 | 輸入對話 | 保留對話 | 移除重複 |
 | --- | ---: | ---: | ---: |
 | test | 1,000 | 996 | 4 |
 | validation | 1,000 | 991 | 9 |
-| train | 11,118 | 10,389 | 729 |
-| 合計 | 13,118 | 12,376 | 742 |
+| train | 11,118 | 10,385 | 733 |
+| 合計 | 13,118 | 12,372 | 746 |
 
-candidates 共 97,651 個發話。重複對話共 687 組，其中 emotion 衝突 346 組、act 衝突 293 組。去重後的切分筆數已不同於原始版本，後續評估需標明使用整理後的資料。
+擷取結果共 97,564 個發話。單筆內區塊去重後，重複對話共 690 組，其中 emotion 衝突 348 組、act 衝突 294 組。去重後的切分筆數已不同於原始版本，後續評估需標明使用整理後的資料。
 
-獨立按完整對話分組、依切分優先序與原始行號選取，再逐筆比對 candidates 的文字、標籤、ID、切分與輸出順序，全部一致。ID 與完整對話均唯一，重跑位元組與修改時間不變，raw／structured 未變動。
+獨立辨識完整重複區塊、按縮短後的完整對話分組，依切分優先序與原始行號選取，再逐筆比對擷取結果的文字、標籤、ID、切分、A／B 代號與輸出順序，全部一致。ID 與完整對話均唯一。
 
-去重、上下文與發話邊界保留、原標籤優先序、衝突組數與異常輸入測試：
-
-```bash
-uv run python -m unittest data.sources.dailydialog.long_text.test_extract
-```
-
-2026-11-01 完成 prepared 轉換與全量比對。對話數、發話數與切分筆數均與上述 candidates 驗收結果一致。逐筆確認僅移除 emotion／act，文字、speaker_id、ID、切分與所有順序均未變動，輸出符合序列欄位規範。
-
-當次驗收確認重跑位元組與修改時間不變，raw／structured／candidates 未變動。轉換與異常輸入保護測試：
-
-```bash
-uv run python -m unittest data.sources.dailydialog.long_text.test_prepare
-```
-
-2026-11-02 完成 fine 候選批次與 annotations 整合。結果覆蓋上述 prepared 全部對話與發話，完整快照與逐 unit 標籤皆對齊。labeler／verified 均在 record 層級，保留來源人工標註及原保存時間，verified=false。來源標籤數量如下：
-
-| 匯入標籤 | 發話數 |
-| --- | ---: |
-| neutral | 81,328 |
-| anger | 922 |
-| disgust | 313 |
-| fear | 153 |
-| joy | 12,169 |
-| sadness | 1,067 |
-| surprise | 1,699 |
-
-重匯入不新增批次，重整合的 annotations 位元組與修改時間不變。raw／structured／candidates／prepared 的 SHA-256 均與調整前一致。
-
-完整候選、原標籤對照、labeler／taxonomy 篩選、evidence 保留、A → B → A、時間衝突與重跑測試：
-
-```bash
-uv run python -m unittest data.sources.dailydialog.long_text.test_import_annotations
-```
+prepared 與擷取結果的對話數、發話數和順序一致，轉換只調整 unit 欄位。

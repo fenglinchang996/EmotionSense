@@ -38,6 +38,8 @@ def write_batch_candidates(
                 "verified": False,
                 "recorded_at": recorded_at,
             }
-            file.write(json.dumps(candidate, ensure_ascii=False) + "\n")
+            file.write(
+                json.dumps(candidate, ensure_ascii=False, separators=(",", ":")) + "\n"
+            )
 
     temp_path.replace(path)

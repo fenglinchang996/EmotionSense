@@ -1,20 +1,34 @@
-"""Dispatch data preparation to the selected task.
-
-Task options: uv run python -m data.sources.goemotions.short_text.prepare --help
-"""
-
-import argparse
-
-from .short_text.prepare import main as prepare_short_text
-
-PREPARERS = {"short_text": prepare_short_text}
+from .common import EXTRACTED, PREPARED, read_records, write_records
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task", required=True, choices=PREPARERS)
-    args, task_args = parser.parse_known_args()
-    PREPARERS[args.task](task_args)
+def prepare_records():
+    records = []
+
+    for record in read_records(EXTRACTED):
+        records.append(
+            {
+                **record,
+                "units": [
+                    {
+                        "text": unit["text"],
+                        "speaker_id": unit["speaker_id"],
+                        "original_labels": unit["emotions"],
+                    }
+                    for unit in record["units"]
+                ],
+            }
+        )
+    return records
+
+
+def main():
+    records = prepare_records()
+    write_records(PREPARED, records)
+
+    print(f"Record count: {len(records)}")
+    print(f"Unit count: {sum(len(record['units']) for record in records)}")
+    print(f"Output: {PREPARED}")
+    print(f"first record:\n{records[0]}")
 
 
 if __name__ == "__main__":
