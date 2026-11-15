@@ -1,0 +1,27 @@
+[data]
+datasets = ["goemotions"]
+
+[taxonomy]
+mapping = "go-compact"
+mapping_version = "v1"
+
+[embedding]
+dim = 768
+batch_size = 64
+
+[model]
+hidden_dim = 64
+dropout = 0.2
+
+[train]
+batch_size = 256
+epochs = 100
+learning_rate = 0.001
+weight_decay = 0.01
+seed = 42
+use_pos_weight = true
+
+[evaluate]
+batch_size = 256
+split = "test"
+threshold = 0.5

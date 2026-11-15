@@ -1,63 +1,66 @@
-"""Shared paths, taxonomy mapping loaders, and configuration for short_text tasks."""
-
 import json
+import tomllib
 from pathlib import Path
+from typing import Any
 
 from taxonomy.encoding import check_mapping
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_SOURCES_DIR = ROOT / "data" / "sources"
+TASK_DIR = Path(__file__).resolve().parent
+CONFIG_PATH = TASK_DIR / "config.toml"
+ROOT = TASK_DIR.parent.parent
+ARTIFACTS_DIR = ROOT / "artifacts"
+SOURCES_DIR = ROOT / "data" / "sources"
 
-TAXONOMY_PATH = ROOT / "taxonomy" / "taxonomy-fine.jsonl"
-TAXONOMY_VERSION = "fine"
-
-ANNOTATIONS_DIR = Path(__file__).resolve().parent / "annotations"
+ANNOTATIONS_DIR = TASK_DIR / "annotations"
 FULL_PATH = ANNOTATIONS_DIR / "short-text.full.jsonl"
+
 SPLITS_DIR = ANNOTATIONS_DIR / "splits"
 SPLIT_NAMES = ("train", "dev", "test")
-SPLIT_PATHS = {name: SPLITS_DIR / f"short-text.{name}.jsonl" for name in SPLIT_NAMES}
-ARTIFACTS_DIR = ROOT / "artifacts"
 
-FAMILY_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-family-v1.json"
-GO_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-v1.json"
-GO_COMPACT_MAPPING = ROOT / "taxonomy" / "mapping-fine-to-go-compact-v1.json"
-MAPPING_NAMES = ("family", "go", "go-compact")
-GO_TAXONOMY = ROOT / "taxonomy" / "taxonomy-go.jsonl"
+TAXONOMY_VERSION = "fine"
+TAXONOMY_PATH = ROOT / "taxonomy" / f"taxonomy-{TAXONOMY_VERSION}.jsonl"
 
 
 def read_jsonl(path: Path) -> list[dict]:
-    """Read JSON Lines; include the file and line number in parse errors."""
     rows = []
     with path.open(encoding="utf-8") as stream:
-        for line_number, line in enumerate(stream, 1):
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError as error:
-                raise ValueError(f"{path}:{line_number}: {error.msg}") from error
+        for line in stream:
+            row = json.loads(line)
+            rows.append(row)
+
     return rows
 
 
-def get_mapping_info(mapping_name: str) -> tuple[Path, str]:
-    if mapping_name == "family":
-        return FAMILY_MAPPING, "family"
-    if mapping_name == "go":
-        return GO_MAPPING, "go"
-    if mapping_name == "go-compact":
-        return GO_COMPACT_MAPPING, "go-compact"
-    raise ValueError(f"Unsupported mapping: {mapping_name}")
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as file:
+        for row in rows:
+            line = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+            file.write(line + "\n")
 
 
-def load_mapping(
-    mapping_name: str, taxonomy: list[dict]
-) -> tuple[dict, dict[str, str]]:
-    label_ids = [item["id"] for item in taxonomy]
-    mapping_path, target_scheme = get_mapping_info(mapping_name)
-    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
-    source_to_target = check_mapping(
-        mapping, label_ids, TAXONOMY_VERSION, target_scheme, "v1", mapping_path
+def load_config(path: Path = CONFIG_PATH) -> dict:
+    with path.open("rb") as file:
+        return tomllib.load(file)
+
+
+def get_checkpoint_path(config: dict) -> Path:
+    mapping_name = config["taxonomy"]["mapping"].replace("-", "_")
+    use_pos_weight = config["train"]["use_pos_weight"]
+    return (
+        ARTIFACTS_DIR
+        / f"short_text_{mapping_name}{'_weighted' if use_pos_weight else ''}.pt"
     )
-    if mapping_name == "go":
-        go_ids = [item["id"] for item in read_jsonl(GO_TAXONOMY)]
-        if mapping["target_labels"] != go_ids:
-            raise ValueError(f"{mapping_path}: target_labels must match {GO_TAXONOMY}")
+
+
+def load_mapping(name: str, version: str) -> tuple[dict, dict[str, str]]:
+    taxonomy = read_jsonl(TAXONOMY_PATH)
+    label_ids: list[str] = [item["id"] for item in taxonomy]
+    mapping_path = (
+        ROOT / "taxonomy" / f"mapping-{TAXONOMY_VERSION}-to-{name}-{version}.json"
+    )
+    mapping: dict[str, Any] = json.loads(mapping_path.read_text(encoding="utf-8"))
+    source_to_target = check_mapping(
+        mapping, label_ids, TAXONOMY_VERSION, name, version, mapping_path
+    )
     return mapping, source_to_target

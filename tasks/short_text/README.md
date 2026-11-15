@@ -1,80 +1,79 @@
-# 短文本情緒分類任務 (`tasks/short_text`)
+# 短文本情緒辨識任務
 
-本目錄負責短文本情緒多標籤分類任務，涵蓋資料合併檢查、切分與模型訓練。各來源的標註決策保存在 `data/sources/<dataset>/short_text/annotations.jsonl`。
+本目錄處理短文本的多標籤情緒分類資料，以短文本資料來源完成標註合併、切分、訓練、評估與推論。
 
-## 依賴關係
+## 檔案分工
 
-- **語料與決策輸入**：讀取 `data/sources/<dataset>/short_text/prepared.jsonl` 與同來源的 `short_text/annotations.jsonl`。
-- **分類定義**：見[Fine 分類定義](../../taxonomy/taxonomy-fine.md)，程式讀取 `taxonomy/taxonomy-fine.jsonl`，透過 `--mapping family`、`go` 或 `go-compact` 選擇訓練映射。
-- **訓練資料範圍**：各映射的輸出類別與未映射資料排除規則見[訓練映射](../../taxonomy/taxonomy-map.md#訓練映射)。實際訓練與評估筆數可能少於固定切分檔筆數，可用 `stats.py --mapping` 查看。
+| 檔案           | 內容                                                                        |
+| -------------- | --------------------------------------------------------------------------- |
+| `config.toml`  | 資料集清單、分類對應、Embedding、模型結構、訓練與評估設定。                 |
+| `common.py`    | 任務路徑、JSONL 讀寫、設定與分類對應載入。                                  |
+| `merge.py`     | 依 `config.toml` 的 `datasets` 清單讀取來源 `annotations.jsonl` 並去重。    |
+| `split.py`     | 依 `source_split`（無則依來源 ID 固定按 8:1:1）分入 train、dev、test。      |
+| `embedding.py` | 載入 EmbeddingGemma 編碼器、計算句向量與快取 `metadata`（`texts_sha256`）。 |
+| `model.py`     | 單句向量多標籤分類器（`Classifier`）。                                      |
+| `train.py`     | 建立／讀取向量快取、訓練模型並保存最佳 dev loss 權重。                      |
+| `evaluate.py`  | 評估指定切分之整體 Micro／Macro 與各類別指標。                              |
+| `predict.py`   | 載入訓練完成的模型進行互動式短文本情緒預測。                                |
 
-## 目錄結構
+## 資料流
+
+`來源 annotations → merge → short-text.full.jsonl → split → train／dev／test`
+
+輸入由 [config.toml](config.toml) 的 `[data] datasets` 指定（讀取對應的 `data/sources/<dataset>/annotations.jsonl`）。標註整合方式見[共用序列格式](../../data/sequence-format.md#annotationsjsonl)。
+
+合併時依 unit 文字跨來源去重，切分優先沿用 `source_split`，無固定切分時依 `dataset:record_id` 雜湊固定分入 `train`、`dev`、`test`：
 
 ```text
-tasks/short_text/
-├── README.md               # 任務說明與操作指令（本檔）
-├── common.py               # 任務路徑常數與分類映射載入
-├── annotations/             # 從來源 prepared 與標註決策產生的任務資料（受 Git 忽略）
-│   ├── short-text.full.jsonl # 合併後的完整標註
-│   └── splits/
-│       ├── short-text.train.jsonl # 固定的訓練集
-│       ├── short-text.dev.jsonl   # 固定的驗證集
-│       └── short-text.test.jsonl  # 固定的測試集
-├── merge.py                # 一站式驗收並合併各來源標註至 short-text.full.jsonl
-├── split.py                # 切分 train / dev / test
-├── stats.py                # 統計指定標註檔或切分檔
-├── train.py                # 訓練多標籤分類模型
-├── evaluate.py             # 評估模型於指定切分之整體與各類別詳細指標
-└── predict.py              # 互動與單句推論 CLI
+annotations/
+├── short-text.full.jsonl
+└── splits/
+    ├── short-text.train.jsonl
+    ├── short-text.dev.jsonl
+    └── short-text.test.jsonl
 ```
 
-## 合併驗收
+上述檔案皆可重新產生，不提交 Git。
 
-`merge.py` 讀取各來源的 prepared 與 annotations，依[短文本對齊規則](../../data/short-text-format.md#文字對齊與沿用)選取目前文字的最新 `fine` 決策。由 [`data.short_text.annotation_inspect`](../../data/short_text/annotation_inspect.py) 強制驗收格式、標籤與文字對齊。
+## 操作方式
 
-- 缺少標註檔、缺少決策或改文尚未重標時，預設停止合併。使用者決定暫時排除時才加 `--skip-unresolved`。
-- 跨來源相同文字只保留一筆：`verified: true` 優先，同級保留首見。
-- 合併檔與切分檔保留 prepared 的 `source_split`，以及所選決策已有的 `recorded_at`、`change_reason`。
-
-## 常用指令
+在專案根目錄執行：
 
 ```bash
-# 1. 一站式驗收並合併各來源標註至 annotations/short-text.full.jsonl
+# 1. 合併 config.toml 指定的來源整合標註
 uv run python -m tasks.short_text.merge
-# 使用者決定暫不納入尚未標註或文字已變動的紀錄時，才加上 --skip-unresolved
 
-# 2. 驗證並產生固定的 train / dev / test 檔案
+# 2. 產生 train／dev／test 切分
 uv run python -m tasks.short_text.split
-
-# 3. 查看切分的標籤統計與分類映射分布
-uv run python -m tasks.short_text.stats \
-  short-text.train.jsonl short-text.dev.jsonl short-text.test.jsonl \
-  --mapping family
-
-# 也可只查看合併檔
-uv run python -m tasks.short_text.stats short-text.full.jsonl --mapping family
-
-# 4. 訓練多標籤分類模型
-uv run python -m tasks.short_text.train --mapping family
-
-# 使用精簡映射訓練（沿用固定切分，不需重新 merge 或 split）
-uv run python -m tasks.short_text.train --mapping go-compact
-
-# 5. 評估切分指標（支援自訂門檻與類別排序）
-uv run python -m tasks.short_text.evaluate --mapping family --split test
-uv run python -m tasks.short_text.evaluate --mapping go-compact --split test
-uv run python -m tasks.short_text.evaluate --mapping family --split test --threshold 0.35 --sort-by f1
-
-# 6. 單句或互動式情緒預測（可選 --threshold 與 --top-k）
-uv run python -m tasks.short_text.predict --text "這部電影很好看！" --mapping family
-uv run python -m tasks.short_text.predict --text "這部電影很好看！" --threshold 0.6 --top-k 3
-uv run python -m tasks.short_text.predict --mapping family  # 互動模式
 ```
 
-`stats.py` 接受 `annotations/` 或 `annotations/splits/` 內的檔名，不需輸入路徑。輸入兩個以上檔案時，各檔筆數占比以所有輸入檔案的筆數總和為分母。一般 label 占比以各檔總筆數為分母；映射後的 label 占比以可映射筆數為分母。多標籤資料的各項占比可合計超過 100%。
+來源 annotations 或 `config.toml` 的 `datasets` 更新後，依序重跑上述指令。
 
-`split.py` 優先沿用 `source_split`。來源只有 train/test 時，若原 train 至少有兩筆，便依固定雜湊順序取約一成作 dev，原 test 保持不變。沒有 `source_split` 的來源則依來源 ID 固定切為 8:1:1。`source_split` 記錄來源原切分，最後的資料集切分由輸出檔名表示。自動分出的 dev 以單筆紀錄為單位；同作者、作品或討論串的來源須先依[切分互斥原則](../../data/text-collection-scope.md#原文保留與切分原則)確認適用性。
+## 模型檔與評估
 
-`train.py` 只讀三個切分檔，不會重新切分。來源標註變動後，依序重跑 `merge.py`、`split.py`、`train.py`。訓練時在驗證集（dev）監控 loss，實作 Early Stopping（預設 `--patience 12`）並自動回滾保存 dev loss 最低之最佳權重 checkpoint。訓練產物包含各切分的特徵向量快取（`artifacts/short_text_<mapping>_<split>_vectors.pt`）與分類器權重（`artifacts/short_text_<mapping>_classifier.pt`）。訓練時比較檔案修改時間：哪個切分檔變動就重算哪個向量；訓練集變動則重訓分類器；映射變動則全部重算並重訓。`--force` 會重算全部向量並重訓。
+訓練、評估與預測共用 [config.toml](config.toml)，由 `taxonomy.mapping` 與 `train.use_pos_weight` 自動選擇 `artifacts/` 下的模型檔。例如 mapping 為 `go-compact` 時：
 
-`predict.py` 預設判定門檻為 `--threshold 0.5`，並列出模型分數最高的前 `--top-k 5` 個情緒家族。高於門檻的標籤會在輸出前標記星號（★）。
+| `train.use_pos_weight` | 模型檔                              |
+| ---------------------- | ----------------------------------- |
+| `false`                | `short_text_go_compact.pt`          |
+| `true`                 | `short_text_go_compact_weighted.pt` |
+
+向量快取存於 `artifacts/short_text_<split>_vector.pt`，以切分文本內容的 `texts_sha256` 與編碼器設定檢查有效性；切換分類對應時可直接重用同一份向量快取。
+
+```bash
+# 訓練模型
+uv run python -m tasks.short_text.train
+
+# 評估模型
+uv run python -m tasks.short_text.evaluate
+
+# 互動式預測
+uv run python -m tasks.short_text.predict
+```
+
+## 規格與來源
+
+- 欄位與序列保存規則：[共用序列格式](../../data/sequence-format.md)。
+- LLM 標註與正式整合：[標註與整合流程](../../data/annotation/README.md)。
+- GoEmotions 準備與來源對應：[來源 README](../../data/sources/goemotions/README.md)。
+- 分類對應：[分類對應](../../taxonomy/taxonomy-map.md)。
