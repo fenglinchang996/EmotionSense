@@ -1,0 +1,22 @@
+{
+  "language": "zh",
+  "source": "https://github.com/AIM3-RUC/RUCM3ED",
+  "files": {
+    "annotation.json": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/annotation.json",
+    "relation_annotation_release.json": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/relation_annotation_release.json",
+    "splitInfo/movie_list_train.txt": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/splitInfo/movie_list_train.txt",
+    "splitInfo/movie_list_val.txt": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/splitInfo/movie_list_val.txt",
+    "splitInfo/movie_list_test.txt": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/splitInfo/movie_list_test.txt",
+    "splitInfo/movie_list_total.txt": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/splitInfo/movie_list_total.txt",
+    "README.md": "https://raw.githubusercontent.com/AIM3-RUC/RUCM3ED/5d33b00ea82dd05383bab520e65225edfd0c5743/README.md"
+  },
+  "expected_sha256": {
+    "annotation.json": "2e969d3e90cdb19c08096d9427d3efbc1abca927fe55ffa58733659966b1b30c",
+    "relation_annotation_release.json": "2e8112694c7002d66cd8341bfba66ec362ac08b9a0e7db4fd05fd0c95e49cab4",
+    "splitInfo/movie_list_train.txt": "a96af33ee87deb1a7df6a61bf5c11924f687ef69cf5120c2955851c56e46354b",
+    "splitInfo/movie_list_val.txt": "23c3b2946e4046e9ba72c88cae5e67332b2fa26244a221eccff69b07523da72c",
+    "splitInfo/movie_list_test.txt": "51b09d2541db314753cd89b3178d37adac061a463c3683071d040c3514dee65f",
+    "splitInfo/movie_list_total.txt": "2f6bd3be1b9c38c0535e4420e2b900722d8cb01229a3a3b1ced0a99b377130bc",
+    "README.md": "a120a3b4eb152c3f7a33f21823f4cafa6d439b7c5b2dd5f2e057357821e6e18c"
+  }
+}

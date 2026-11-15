@@ -121,29 +121,15 @@ prepare 讀取既有 `extracted.jsonl`，將每個 unit 的 emotion 放入 `orig
 
 完成 prepared 後，依[標註與整合流程](../../annotation/README.md)操作，`<dataset>` 使用 `dailydialog`。欄位與標籤合併規則見[共用序列格式](../../sequence-format.md#annotationsjsonl)。
 
+## 正式標註
+
+目前採用 `annotation_runs/fine-2026-11-14/` 的完整結果，共 248 批，每批最多 50 段對話。標註模型為 `gpt-6-sol`、推理設定 `medium`，實際分類、原則與提示以 run 內快照為準。
+
+正式 `annotations.jsonl` 以 `--llm-only` 整合，全部 `labels` 與候選 `llm_labels` 一致，不混入來源標籤。`original_labels` 僅保留供回查，`verified` 維持 `false`。52 則 `unknown` 原樣保留。執行方式與欄位契約見[標註與整合流程](../../annotation/README.md)及[序列格式](../../sequence-format.md)。
+
 ## 資料驗收
 
-2026-10-30 下載的 ZIP 為 4,475,921 bytes，SHA-256 與歷史下載紀錄一致。外層與三個內層 ZIP 均通過完整性檢查，解壓檔逐位元組比對一致。
-
-2026-10-31 完成 structured 整合與全量比對：
-
-| 切分 | 對話檔行數 | 情緒檔行數 | 對話行為檔行數 | structured 紀錄數 | 發話數 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| train | 11,118 | 11,118 | 11,118 | 11,118 | 87,170 |
-| validation | 1,000 | 1,000 | 1,000 | 1,000 | 8,069 |
-| test | 1,000 | 1,000 | 1,000 | 1,000 | 7,740 |
-
-每筆 ID 唯一，所有發話文字與原分隔結果移除前後空白後完全一致，英文標籤反向對照代碼後與原檔逐項一致。重跑後三份輸出的位元組與修改時間不變，raw 檔案與壓縮包內容仍一致。原始重複紀錄與標籤歧異原樣保留。
-
-全量的文字、情緒、對話行為與主題檔各有 13,118 行。下載來源的 `readme.txt` 將對話總數寫為 11,318，與實際檔案不符，盤點以實際行數為準。
-
-轉換與異常輸入測試：
-
-```bash
-uv run python -m unittest data.sources.dailydialog.test_structure
-```
-
-現有 long_text 產物於 2026-11-12 重建並完成全量比對，已套用單筆內完整區塊去重與 A／B 代號：
+下載包的預期雜湊見 [source.json](source.json)。原始三個切分共 13,118 段對話；來源 readme 的 11,318 為不一致記載，以實際檔案為準。
 
 | 原始切分 | 輸入對話 | 保留對話 | 移除重複 |
 | --- | ---: | ---: | ---: |
@@ -152,8 +138,12 @@ uv run python -m unittest data.sources.dailydialog.test_structure
 | train | 11,118 | 10,385 | 733 |
 | 合計 | 13,118 | 12,372 | 746 |
 
-擷取結果共 97,564 個發話。單筆內區塊去重後，重複對話共 690 組，其中 emotion 衝突 348 組、act 衝突 294 組。去重後的切分筆數已不同於原始版本，後續評估需標明使用整理後的資料。
+整理後共 97,564 則發言。prepared 與 extracted 的原文、說話者、ID、切分及順序一致；正式標註與 prepared 逐筆對齊。ID 與完整對話均唯一，標籤合法且符合互斥規則。去重後筆數不同於原始資料集，後續評估使用整理後的切分。
 
-獨立辨識完整重複區塊、按縮短後的完整對話分組，依切分優先序與原始行號選取，再逐筆比對擷取結果的文字、標籤、ID、切分、A／B 代號與輸出順序，全部一致。ID 與完整對話均唯一。
+來源轉換測試：
 
-prepared 與擷取結果的對話數、發話數和順序一致，轉換只調整 unit 欄位。
+```bash
+uv run python -m unittest data.sources.dailydialog.test_structure
+```
+
+訓練與評估入口見[長文本任務](../../../tasks/long_text/README.md)。

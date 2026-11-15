@@ -9,7 +9,6 @@
 | 來源 | 語言／語域 | 型態／範圍 | 原標籤 | 本機狀態 | 適用任務 | 主要限制／下一步 |
 | --- | --- | --- | --- | --- | --- | --- |
 | [GoEmotions](https://github.com/google-research/google-research/tree/master/goemotions) | 英文 Reddit | 約 54,000 則短留言 | 27 情緒＋中性，多標籤 | **已下載**；[來源清單](sources/goemotions/source.json)的 11 檔齊全 | 短文本 | 沿用原資料列；作英文基準，標籤映射另定。 |
-| [Chinese EmoBank](https://github.com/NYCU-NLP/Chinese-EmoBank) | 繁體字，語域待核 | CVAS 約 2,600 筆單句；CVAT 為多句文本，另有詞及短語 | 正負向、喚醒度；無情緒類別 | **已下載**；[來源清單](sources/chinese_emobank/source.json)的 25 檔齊全 | 短文本（CVAS、CVAT） | 以原資料列準備短文本；公開檔筆數與編碼問題見[來源說明](sources/chinese_emobank/README.md)。詞與短語不作短文本語料。 |
 | [BRIGHTER `chn`](https://huggingface.co/datasets/brighter-dataset/BRIGHTER-emotion-categories) | 簡中微博 | 8,326 則文本，已有 train／dev／test | 六類情緒可複選；皆無為中性 | 未下載 | 短文本 | 部分貼文含多句；沿用原貼文，不拆句繼承整篇標籤。 |
 | [Ren-CECps](https://aclanthology.org/D09-1150/) | 中文部落格 | 論文記載 35,096 句，附篇章結構 | 八類情緒及強度 | 未下載 | 短文本、長文本 | 先確認原始語料可取得與使用條件；按原篇切分，標籤需映射。 |
 | [PTT](https://www.ptt.cc/) | 臺灣繁中論壇 | 文章與回覆串；本機已有 3,020 篇原始 HTML | 無 | **已試抓**；爬取程式及結構化樣本在本機，見[來源說明](sources/ptt/README.md) | 長文本、對話（短文本可提取推文） | 需篩原創、主題、個資與使用條件；保留主文、回覆和原串關係。 |
@@ -42,7 +41,7 @@
 | [tw-novel-1.1B／tw-kid-story-0.26M](https://huggingface.co/datasets/lianghsun/tw-novel-1.1B) | 繁體小說／童話 | 章節切片與短篇故事 | 無 | 未下載 | 長文本 | 前者混有簡轉繁作品，兩者來源與權利追溯不足；暫不作訓練資料。 |
 | [Wesnoth 戰役](https://github.com/wesnoth/wesnoth/tree/master/data/campaigns) | 英文遊戲敘事 | 分支劇情與角色台詞 | 無 | 未下載 | 長文本、對話 | 需解析 `.cfg`、保留分支；與自然文本分開評估。 |
 | [Mobile01](https://www.mobile01.com/forumlist.php?f=25) | 臺灣繁中論壇 | 主題與回覆 | 無 | 未下載 | 長文本、對話 | 本機試取遇 403；存取與使用條件明確後再評估。 |
-| [方格子 vocus](https://vocus.cc/llms.txt) | 臺灣繁中長文 | 文章、散文及評論 | 無 | **僅試抓 4 份原始檔**；見[來源說明](sources/vocus/README.md) | 長文本 | [robots.txt](https://vocus.cc/robots.txt) 標示 `ai-train=no`；未取得授權前不納入訓練。 |
+| [方格子 vocus](https://vocus.cc/llms.txt) | 臺灣繁中長文 | 文章、散文及評論 | 無 | 未下載 | 長文本 | [robots.txt](https://vocus.cc/robots.txt) 標示 `ai-train=no`；未取得授權前不納入訓練。 |
 | [魔鏡歌詞網](https://mojigeci.com/terms) | 中文歌詞 | 歌詞與行節 | 無 | 未下載 | 長文本 | 網站條款未提供批量訓練依據，暫不收集。 |
 
 ## 資料入口與取得工具

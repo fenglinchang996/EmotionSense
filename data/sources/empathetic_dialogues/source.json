@@ -1,0 +1,10 @@
+{
+  "language": "en",
+  "source": "https://github.com/facebookresearch/EmpatheticDialogues",
+  "files": {
+    "empatheticdialogues.tar.gz": "https://dl.fbaipublicfiles.com/parlai/empatheticdialogues/empatheticdialogues.tar.gz"
+  },
+  "expected_sha256": {
+    "empatheticdialogues.tar.gz": "56f234d77b7dd1f005fd365bb17769cfe346c3c84295b69bc069c8ccb83be03d"
+  }
+}
