@@ -12,9 +12,7 @@ CONFIG_PATH = TASK_DIR / "config.toml"
 ROOT = TASK_DIR.parent.parent
 ARTIFACTS_DIR = ROOT / "artifacts"
 
-SOURCE_PATH = (
-    ROOT / "data" / "sources" / "dailydialog" / "long_text" / "annotations.jsonl"
-)
+SOURCE_PATH = ROOT / "data" / "sources" / "dailydialog" / "annotations.jsonl"
 ANNOTATIONS_DIR = TASK_DIR / "annotations"
 FULL_PATH = ANNOTATIONS_DIR / "long-text.full.jsonl"
 

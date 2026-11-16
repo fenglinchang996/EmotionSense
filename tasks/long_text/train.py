@@ -1,3 +1,4 @@
+from hashlib import sha256
 from pathlib import Path
 
 import sentence_transformers
@@ -22,6 +23,7 @@ from .common import (
 )
 from .embedding import get_vectors, load_encoder
 from .model import SequenceClassifier
+
 
 class SequenceDataset(Dataset):
     def __init__(
@@ -81,6 +83,19 @@ def load_training_data(mapping_name: str, mapping_version: str):
 
 def vector_cache_path(split_name: str) -> Path:
     return ARTIFACTS_DIR / f"long_text_{split_name}_vectors.pt"
+
+
+def training_metadata(mapping_name: str, mapping_version: str) -> dict:
+    mapping, _ = load_mapping(mapping_name, mapping_version)
+    return {
+        "split_sha256": {
+            name: sha256(
+                (SPLITS_DIR / f"long-text.{name}.jsonl").read_bytes()
+            ).hexdigest()
+            for name in SPLIT_NAMES
+        },
+        "mapping": mapping,
+    }
 
 
 def vector_metadata(split_name: str, dim: int) -> dict:
@@ -288,6 +303,9 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
+    data_metadata = training_metadata(
+        taxonomy_config["mapping"], taxonomy_config["mapping_version"]
+    )
     target_labels, splits, targets = load_training_data(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
@@ -323,9 +341,7 @@ def main():
         train_loss = train_one_epoch(
             model, loaders["train"], optimizer, device, pos_weight=pos_weight
         )
-        dev_loss = evaluate_loss(
-            model, loaders["dev"], device, pos_weight=pos_weight
-        )
+        dev_loss = evaluate_loss(model, loaders["dev"], device, pos_weight=pos_weight)
 
         print(
             f"Epoch {epoch:02d}/{epochs} "
@@ -344,6 +360,7 @@ def main():
                     "train_config": train_config,
                     "model_config": model_config,
                     "target_labels": target_labels,
+                    "data_metadata": data_metadata,
                     "epoch": epoch,
                     "dev_loss": dev_loss,
                 },
