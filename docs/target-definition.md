@@ -10,22 +10,22 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 判斷依據限於文字與明確提供的文字語境，不推斷當事人無法驗證的內心感受，也不從事件好壞直接推定情緒。短文本的參考長度與長文本所需結構見[收集範圍表](../data/text-collection-scope.md)。專案專注於純文本分類，不處理語音或動態表情。
 
-## 分類詞彙與映射
+## 分類詞彙與對應
 
-分類設計與定義見[分類定義](../taxonomy/taxonomy-fine.md)，候選詞彙來源見[詞彙索引](../taxonomy/taxonomy-survey.md)。標註時使用較細的標籤（`fine`）並保留原資料集標籤，訓練前再透過版本化映射檔合併相近概念，不直接改寫原始標註。
+分類設計與定義見[分類定義](../taxonomy/taxonomy-fine.md)，候選詞彙來源見[詞彙索引](../taxonomy/taxonomy-survey.md)。標註時統一使用現行細分類（`fine`）並保留原資料集標籤，訓練前再透過版本化對應檔合併相近概念，不直接改寫原始標註。
 
 | 用途 | 主責文件 |
 | --- | --- |
 | fine 標註定義與分組 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
-| family、go、go-compact 訓練輸出 | [訓練映射](../taxonomy/taxonomy-map.md#訓練映射) |
+| go-compact、go、basic 訓練輸出 | [分類對應](../taxonomy/taxonomy-map.md#分類對應) |
 
 不同分類設定即使使用相同標籤 ID，仍須依各自定義解讀，不能只因名稱相同就直接合併資料或比較分數。
 
 ## 模型與部署方向
 
-文章、對話與短文本採用共用 Transformer Encoder 與單一多標籤分類頭，統一以 `fine` 標註，再套用訓練映射。每個文本單位先取得 EmbeddingGemma 2 向量，加上位置編碼後依序送入 Encoder，利用前後文逐單位分類。第一版不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
+文章、對話與短文本採用共用 Transformer Encoder 與單一多標籤分類頭，統一以 `fine` 標註，再套用分類對應。每個文本單位先取得 EmbeddingGemma 2 向量，加上位置編碼後依序送入 Encoder，利用前後文逐單位分類。第一版不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
 
-三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。短文本訓練入口見[短文本任務](../tasks/short_text/README.md)。長文本的[標註與整合](../data/long_text/README.md)與[任務訓練](../tasks/long_text/README.md)各有獨立入口。
+三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。短文本訓練入口見[短文本任務](../tasks/short_text/README.md)。長文本的[標註與整合](../data/annotation/README.md)與[任務訓練](../tasks/long_text/README.md)各有獨立入口。
 
 部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將 Transformer Encoder 與分類器轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
 
@@ -40,8 +40,8 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 
 ## 標註規範
 
-情緒判讀與表達者歸屬依[Fine 標註原則](../taxonomy/taxonomy-fine.md#標註原則)。資料與重標契約分為[短文本格式](../data/short-text-format.md)及[共用序列格式](../data/sequence-format.md)，操作流程見[資料目錄](../data/README.md#處理流程)。
+情緒判讀與表達者歸屬依[標註原則](../taxonomy/annotation-rules.md)。資料與標註契約統一採用[共用序列格式](../data/sequence-format.md)，操作流程見[資料目錄](../data/README.md#處理流程)。
 
 ## 評估原則
 
-- **報告指標**：評估時至少報告各類樣本數、逐類指標與常見混淆。若僅有一位人工標註者，須說明尚未檢驗標註者間一致性（IAA）；不同來源、語言或分類映射的分數不直接視為同一任務結果。
+- **報告指標**：評估時至少報告各類樣本數、逐類指標與常見混淆。若僅有一位人工標註者，須說明尚未檢驗標註者間一致性（IAA）；不同來源、語言或分類對應的分數不直接視為同一任務結果。

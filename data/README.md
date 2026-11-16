@@ -20,7 +20,7 @@
 1. **評估來源**：查閱來源總表、官方說明與來源 README，檢查語言、上下文完整性、原標籤和使用限制。先確認清洗規則與 `record_id` 方案，再準備資料。
 2. **結構化與擷取**：依來源 README 取得原始資料，由 `structure.py` 解析為保留原貌的 `structured/`，再由 `extract.py` 完成清理、去重並設定 `kind`（`short_text`、`dialogue` 或 `article`）與 `units`，輸出 `extracted.jsonl`。
 3. **準備語料**：由 `prepare.py` 將來源原始標籤放入 `units[].original_labels`，輸出標準 `prepared.jsonl`。
-4. **標註與整合**：依[標註與整合流程](annotation/README.md)執行 `data.annotation.annotate`（LLM 批次標註）與 `data.annotation.integrate`（結合 `label_mapping.json` 輸出 `annotations.jsonl`）。
+4. **標註與整合**：依[標註與整合流程](annotation/README.md)執行 `data.annotation.annotate`（LLM 批次標註）與 `data.annotation.integrate`（依選定模式輸出 `annotations.jsonl`）。
 5. **交付任務端**：由 `tasks/` 讀取各來源的 `annotations.jsonl` 進行合併、切分、統計與訓練。
 
 `data/common/` 放跨來源的下載與連線工具；`data/annotation/` 放共用的 LLM 標註與正式整合工具。
@@ -58,15 +58,6 @@ uv run python -m data.annotation.integrate <dataset> --source-only
 ## 共通標註欄位
 
 欄位所在層級與完整範例見[共用序列資料格式](sequence-format.md)。情緒判讀依[標註原則](../taxonomy/annotation-rules.md)與[分類定義](../taxonomy/taxonomy-fine.md)。
-
-| 欄位               | 規則                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `labels`           | 非空、無重複的分類 ID 陣列，依指定分類版本的定義及互斥規則選標。                                                                   |
-| `taxonomy_version` | 標註使用的分類識別名稱，如 `fine`。                                                                                                |
-| `verified`         | 布林值。依本專案分類標準覆核並認可整組標籤後才設為 `true`。官方標籤與 LLM 標註整合時均為 `false`。                                 |
-| `llm_evidence`     | LLM 對該 unit 的判斷依據，指出已選標籤對應的原文與原因，或判為 `neutral`／`unknown` 的原因。                                       |
-| `labeler`          | 標籤產生者，含 `kind`（`llm` 或 `human`）、`model` 與 `reasoning`。                                                                |
-| `recorded_at`      | 候選批次保存的 UTC 時間。                                                                                                          |
 
 ## 保存原則
 

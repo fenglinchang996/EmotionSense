@@ -109,23 +109,15 @@ uv run python -m data.sources.dailydialog.extract
 uv run python -m data.sources.dailydialog.prepare
 ```
 
-直接執行 [`prepare.py`](prepare.py)。
-
-prepare 讀取既有 `extracted.jsonl`，將每個 unit 的 emotion 放入 `original_labels` 陣列，例如 `"happiness"` 轉成 `["happiness"]`，不保留 emotion／act 欄位。輸出為 `prepared.jsonl`。文字、speaker_id、來源資訊、發話邊界與順序原樣保留，不新增清洗、篩選或去重。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
-
-讀取全部資料並完成轉換後，透過 `common.py` 的 JSONL 工具覆寫 prepared。終端回報對話數與發話數，不產生 annotations。
-
-## 來源標籤與後續處理
-
-來源對照以 [label_mapping.json](label_mapping.json) 為準。DailyDialog 的無情緒來源類別可用於保留官方七類基準，但不表示經過 fine 逐句覆核。
-
-完成 prepared 後，依[標註與整合流程](../../annotation/README.md)操作，`<dataset>` 使用 `dailydialog`。欄位與標籤合併規則見[共用序列格式](../../sequence-format.md#annotationsjsonl)。
+[`prepare.py`](prepare.py) 讀取 `extracted.jsonl`，將每個 unit 的 emotion 放入 `original_labels` 陣列，例如 `"happiness"` 轉成 `["happiness"]`，不保留 emotion／act 欄位，覆寫輸出 `prepared.jsonl`。文字、speaker_id、來源資訊、發話邊界與順序原樣保留。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
 
 ## 正式標註
 
 目前採用 `annotation_runs/fine-2026-11-14/` 的完整結果，共 248 批，每批最多 50 段對話。標註模型為 `gpt-6-sol`、推理設定 `medium`，實際分類、原則與提示以 run 內快照為準。
 
 正式 `annotations.jsonl` 以 `--llm-only` 整合，全部 `labels` 與候選 `llm_labels` 一致，不混入來源標籤。`original_labels` 僅保留供回查，`verified` 維持 `false`。52 則 `unknown` 原樣保留。執行方式與欄位契約見[標註與整合流程](../../annotation/README.md)及[序列格式](../../sequence-format.md)。
+
+[label_mapping.json](label_mapping.json) 提供來源標籤對應；目前純 LLM 整合不使用此檔。
 
 ## 資料驗收
 

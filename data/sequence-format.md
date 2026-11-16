@@ -27,7 +27,7 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 | `kind` | `article`、`dialogue` 或 `short_text`。 |
 | `units` | 非空陣列，陣列順序就是原文順序。 |
 | `units[].text` | 該單位的完整文字，非空白字串。 |
-| `units[].speaker_id` | 來源有說話者資訊時填字串 ID，否則為 `null`。ID 只需在 record 內區分人物，不虛構說話者。 |
+| `units[].speaker_id` | 使用來源提供或依已確認的對話結構推導的字串 ID，否則為 `null`。ID 只需在 record 內區分人物；推導方式記錄於來源 README。 |
 | `units[].original_labels` | 必填字串陣列，保存該單位的來源原始情緒標籤名稱，不轉成專案 taxonomy。單標籤也使用陣列；沒有來源標籤時為 `[]`，不代表 neutral。來源明確標示無情緒時保留原值，如 `["no emotion"]`。 |
 | `source_split` | 選填。來源有適用的固定切分時填 `train`、`dev` 或 `test`，來源 README 記錄切分單位。 |
 
