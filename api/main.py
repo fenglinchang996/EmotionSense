@@ -5,26 +5,24 @@ from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
 from tasks.long_text.predict import Predictor as LongTextPredictor
-from tasks.short_text.predict import load_model
-from tasks.short_text.train import load_encoder
-
-from .predictor import predict
+from tasks.short_text.embedding import load_encoder
+from tasks.short_text.predict import Predictor as ShortTextPredictor
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    head, labels = load_model("go-compact")
     encoder = load_encoder()
+    short_text_predictor = ShortTextPredictor(encoder=encoder)
     long_text_predictor = LongTextPredictor(encoder=encoder)
 
-    app.state.short_text_model = (encoder, head, labels)
+    app.state.short_text_predictor = short_text_predictor
     app.state.long_text_predictor = long_text_predictor
 
     try:
         yield
     finally:
+        del app.state.short_text_predictor
         del app.state.long_text_predictor
-        del app.state.short_text_model
 
 
 app = FastAPI(title="EmotionSense API", lifespan=lifespan)
@@ -58,13 +56,14 @@ class LongTextPredictResponse(BaseModel):
 
 @app.post("/api/v1/short-text/predict")
 def predict_short_text(body: PredictRequest, request: Request) -> PredictResponse:
-    encoder, head, labels = request.app.state.short_text_model
-    predictions = predict(body.text, encoder, head, labels)
+    predictor = request.app.state.short_text_predictor
+    print("init predictor")
+    results = predictor.predict(body.text)
 
     return PredictResponse(
         emotions=[
-            EmotionResult(id=emotion_id, score=score)
-            for emotion_id, score in predictions
+            EmotionResult(id=prediction["label"], score=prediction["score"])
+            for prediction in results
         ],
         mode="model",
         taxonomy="go-compact",
