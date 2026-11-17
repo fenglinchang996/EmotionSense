@@ -50,6 +50,7 @@ Checkpoint 保存模型、訓練設定、標籤順序，以及 `data_metadata` �
 
 ## 相關文件
 
+- [說話者資訊的模型設計參考](speaker-modeling.md)
 - [DailyDialog 資料準備與正式標註](../../data/sources/dailydialog/README.md)
 - [標註與整合流程](../../data/annotation/README.md)
 - [共用序列格式](../../data/sequence-format.md)
