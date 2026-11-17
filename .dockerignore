@@ -1,0 +1,11 @@
+.git/
+.venv/
+.cache/
+**/__pycache__/
+**/.DS_Store
+web/node_modules/
+data/sources/
+tasks/short_text/annotations/
+tasks/long_text/annotations/
+.env
+.env.*
