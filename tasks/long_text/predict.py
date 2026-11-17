@@ -2,9 +2,10 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 from utils import get_device
+from utils.embeddinggemma import load_encoder
 
 from .common import get_checkpoint_path, load_config
-from .embedding import get_vectors, load_encoder
+from .embedding import get_vectors
 from .model import SequenceClassifier
 
 

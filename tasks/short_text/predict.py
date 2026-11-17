@@ -2,8 +2,9 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 from tasks.short_text.common import get_checkpoint_path, load_config
-from tasks.short_text.embedding import get_vectors, load_encoder
+from tasks.short_text.embedding import get_vectors
 from tasks.short_text.model import Classifier
+from utils.embeddinggemma import load_encoder
 
 
 class Predictor:

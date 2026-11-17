@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
 from tasks.long_text.predict import Predictor as LongTextPredictor
-from tasks.short_text.embedding import load_encoder
 from tasks.short_text.predict import Predictor as ShortTextPredictor
+from utils.embeddinggemma import load_encoder
 
 
 @asynccontextmanager
@@ -26,6 +27,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="EmotionSense API", lifespan=lifespan)
+
+WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+
+app.frontend("/", directory=WEB_DIST)
 
 
 class PredictRequest(BaseModel):

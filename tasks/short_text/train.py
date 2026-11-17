@@ -14,9 +14,10 @@ from tasks.short_text.common import (
     load_mapping,
     read_jsonl,
 )
-from tasks.short_text.embedding import get_vector_metadata, get_vectors, load_encoder
+from tasks.short_text.embedding import get_vector_metadata, get_vectors
 from taxonomy.encoding import map_labels, multi_hot
 from utils.device import get_device
+from utils.embeddinggemma import load_encoder
 
 from .model import Classifier
 

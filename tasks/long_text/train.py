@@ -10,7 +10,12 @@ from torch.utils.data import DataLoader, Dataset
 
 from taxonomy.encoding import map_labels, multi_hot
 from utils import get_device
-from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION
+from utils.embeddinggemma import (
+    CLASSIFICATION_PROMPT,
+    MODEL_ID,
+    MODEL_REVISION,
+    load_encoder,
+)
 
 from .common import (
     ARTIFACTS_DIR,
@@ -21,7 +26,7 @@ from .common import (
     load_mapping,
     read_jsonl,
 )
-from .embedding import get_vectors, load_encoder
+from .embedding import get_vectors
 from .model import SequenceClassifier
 
 
