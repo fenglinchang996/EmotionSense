@@ -4,6 +4,7 @@ from sentence_transformers import SentenceTransformer
 from tasks.short_text.common import get_checkpoint_path, load_config
 from tasks.short_text.embedding import get_vectors
 from tasks.short_text.model import Classifier
+from utils.device import get_device
 from utils.embeddinggemma import load_encoder
 
 
@@ -13,13 +14,13 @@ class Predictor:
     ) -> None:
         config = load_config() if config is None else config
 
-        self.device = torch.device("cpu")
+        self.device = torch.device(get_device())
         self.checkpoint_path = get_checkpoint_path(config)
 
         checkpoint = torch.load(
             self.checkpoint_path, map_location="cpu", weights_only=True
         )
-        self.labels = checkpoint["target_labels"]
+        self.labels = checkpoint["mapping"]["target_labels"]
         self.dim = checkpoint["model_config"]["dim"]
 
         self.model = Classifier(**checkpoint["model_config"])

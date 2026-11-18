@@ -52,3 +52,27 @@ def classification_metrics(
         "rows": len(actual),
         "per_label": per_label,
     }
+
+
+def print_metrics(metrics: dict):
+    for average in ("micro", "macro"):
+        print(
+            f"{average:5} "
+            f"precision={metrics[f'{average}_precision']:.4f} "
+            f"recall={metrics[f'{average}_recall']:.4f} "
+            f"f1={metrics[f'{average}_f1']:.4f}"
+        )
+    print()
+    print(
+        f"{'label':<16} {'support':>8} {'predicted':>10} "
+        f"{'precision':>10} {'recall':>10} {'f1':>10}"
+    )
+    for item in metrics["per_label"]:
+        print(
+            f"{item['label']:<16} "
+            f"{item['support']:>8} "
+            f"{item['predicted']:>10} "
+            f"{item['precision']:>10.4f} "
+            f"{item['recall']:>10.4f} "
+            f"{item['f1']:>10.4f}"
+        )

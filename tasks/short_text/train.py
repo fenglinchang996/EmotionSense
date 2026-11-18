@@ -1,65 +1,46 @@
-from pathlib import Path
-
 import torch
 import torch.nn.functional as F
 from torch import nn, optim
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader
 
 from tasks.short_text.common import (
-    ARTIFACTS_DIR,
-    SPLIT_NAMES,
     SPLITS_DIR,
     get_checkpoint_path,
     load_config,
     load_mapping,
-    read_jsonl,
 )
-from tasks.short_text.embedding import get_vector_metadata, get_vectors
-from taxonomy.encoding import map_labels, multi_hot
+from tasks.short_text.data import load_split, make_loader
+from tasks.short_text.embedding import (
+    build_vectors,
+    get_vector_metadata,
+    load_vectors,
+)
 from utils.device import get_device
-from utils.embeddinggemma import load_encoder
+from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_encoder
+from utils.training import compute_pos_weight, get_data_metadata
 
 from .model import Classifier
+
+TRAIN_SPLIT_NAMES = ("train", "dev")
 
 
 def load_training_data(mapping_name: str, mapping_version: str):
     mapping, source_to_target = load_mapping(mapping_name, mapping_version)
-    target_labels = mapping["target_labels"]
-    unmapped_sources = set(mapping["unmapped_sources"])
 
     inputs = {}
     targets = {}
 
-    for name in SPLIT_NAMES:
-        path = SPLITS_DIR / f"short-text.{name}.jsonl"
-        rows = read_jsonl(path)
+    for name in TRAIN_SPLIT_NAMES:
+        inputs[name], targets[name] = load_split(name, mapping, source_to_target)
 
-        texts = []
-        expected = []
-        for row in rows:
-            if row.get("taxonomy_version") != mapping["source_version"]:
-                raise ValueError(
-                    f"{row['source']}: "
-                    f"taxonomy_version={row.get('taxonomy_version')!r}, "
-                    f"expected {mapping['source_version']!r}"
-                )
-
-            unit = row["units"][0]
-            texts.append(unit["text"])
-            labels = [
-                label for label in unit["labels"] if label not in unmapped_sources
-            ]
-            mapped_labels = map_labels(labels, source_to_target)
-            expected.append(multi_hot(mapped_labels, target_labels))
-
-        inputs[name] = texts
-        targets[name] = expected
-
-    return target_labels, inputs, targets
+    return mapping, inputs, targets
 
 
-def vector_cache_path(split_name: str) -> Path:
-    return ARTIFACTS_DIR / f"short_text_{split_name}_vector.pt"
+def training_metadata() -> dict:
+    split_paths = {
+        name: SPLITS_DIR / f"short-text.{name}.jsonl" for name in TRAIN_SPLIT_NAMES
+    }
+    return get_data_metadata(split_paths)
 
 
 def load_training_vectors(
@@ -68,54 +49,26 @@ def load_training_vectors(
     result = {}
     encoder = None
     dim = embedding_config["dim"]
+    encoder_metadata = get_encoder_metadata()
+    embed_options = get_embed_options(dim)
 
-    for name in SPLIT_NAMES:
-        texts = inputs[name]
-        path = vector_cache_path(name)
-        metadata = get_vector_metadata(texts, dim)
-        if path.exists():
-            saved = torch.load(path, map_location="cpu", weights_only=True)
-            if saved.get("metadata") == metadata:
-                result[name] = saved["vectors"]
-                print(f"Loaded cached vectors: {path}")
-                continue
-
-        if encoder is None:
-            encoder = load_encoder()
-
-        vectors = get_vectors(
-            texts,
-            encoder,
-            dim=dim,
-            batch_size=embedding_config["batch_size"],
-            show_progress_bar=True,
-        )
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"metadata": metadata, "vectors": vectors}, path)
-
-        result[name] = vectors
-        print(f"Saved vectors: {path}")
+    for name, texts in inputs.items():
+        metadata = get_vector_metadata(texts, encoder_metadata, embed_options)
+        try:
+            result[name] = load_vectors(name, metadata)
+        except FileNotFoundError, ValueError:
+            if encoder is None:
+                encoder = load_encoder()
+            result[name] = build_vectors(
+                name,
+                texts,
+                encoder,
+                metadata,
+                dim=dim,
+                batch_size=embedding_config["batch_size"],
+            )
 
     return result
-
-
-def compute_pos_weight(
-    data: list[list[int]],  # N * n_labels
-    min_weight: float = 1.0,
-    max_weight: float = 10.0,
-) -> torch.Tensor:
-    targets = torch.tensor(data, dtype=torch.float32)
-    targets = targets[targets.bool().any(dim=-1)]
-
-    positive = targets.sum(dim=0)
-    if (positive == 0).any():
-        raise ValueError(
-            "No positive sample in training data, cannot calculate pos_weight"
-        )
-    negative = len(targets) - positive
-
-    return (negative / positive).sqrt().clamp(min=min_weight, max=max_weight)
 
 
 def make_loaders(
@@ -125,13 +78,12 @@ def make_loaders(
 ) -> dict[str, DataLoader]:
     loaders = {}
 
-    for name in SPLIT_NAMES:
-        target_tensor = torch.tensor(targets[name], dtype=torch.float32)
-        valid_mask = target_tensor.bool().any(dim=-1)
-
-        dataset = TensorDataset(vectors[name][valid_mask], target_tensor[valid_mask])
-        loaders[name] = DataLoader(
-            dataset, batch_size=batch_size, shuffle=(name == "train")
+    for name in TRAIN_SPLIT_NAMES:
+        loaders[name] = make_loader(
+            vectors[name],
+            targets[name],
+            batch_size=batch_size,
+            shuffle=(name == "train"),
         )
 
     return loaders
@@ -182,9 +134,12 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    target_labels, inputs, targets = load_training_data(
+    data_metadata = training_metadata()
+
+    mapping, inputs, targets = load_training_data(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
+    target_labels = mapping["target_labels"]
     vectors = load_training_vectors(inputs, embedding_config)
     loaders = make_loaders(vectors, targets, batch_size=batch_size)
 
@@ -238,7 +193,8 @@ def main():
                     "embedding_config": embedding_config,
                     "train_config": train_config,
                     "model_config": model_config,
-                    "target_labels": target_labels,
+                    "mapping": mapping,
+                    "data_metadata": data_metadata,
                     "epoch": epoch,
                     "dev_loss": dev_loss,
                 },

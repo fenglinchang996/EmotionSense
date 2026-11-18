@@ -2,18 +2,15 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from utils import get_device
-from utils.metrics import classification_metrics
+from taxonomy.encoding import load_mapping
+from utils.device import get_device
+from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_encoder
+from utils.metrics import classification_metrics, print_metrics
 
 from .common import get_checkpoint_path, load_config
+from .data import load_split, make_loader
+from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import SequenceClassifier
-from .train import (
-    SequenceDataset,
-    collate_batch,
-    load_training_data,
-    vector_cache_path,
-    vector_metadata,
-)
 
 
 @torch.inference_mode()
@@ -54,30 +51,6 @@ def evaluate_metrics(
     )
 
 
-def print_metrics(metrics: dict):
-    for average in ("micro", "macro"):
-        print(
-            f"{average:5} "
-            f"precision={metrics[f'{average}_precision']:.4f} "
-            f"recall={metrics[f'{average}_recall']:.4f} "
-            f"f1={metrics[f'{average}_f1']:.4f}"
-        )
-    print()
-    print(
-        f"{'label':<16} {'support':>8} {'predicted':>10} "
-        f"{'precision':>10} {'recall':>10} {'f1':>10}"
-    )
-    for item in metrics["per_label"]:
-        print(
-            f"{item['label']:<16} "
-            f"{item['support']:>8} "
-            f"{item['predicted']:>10} "
-            f"{item['precision']:>10.4f} "
-            f"{item['recall']:>10.4f} "
-            f"{item['f1']:>10.4f}"
-        )
-
-
 def main():
     config = load_config()
     evaluate_config = config["evaluate"]
@@ -95,31 +68,44 @@ def main():
         weights_only=True,
     )
     taxonomy_config = checkpoint["taxonomy_config"]
-    target_labels = checkpoint["target_labels"]
-    dim = checkpoint["model_config"]["dim"]
+    target_labels = checkpoint["mapping"]["target_labels"]
 
     model = SequenceClassifier(**checkpoint["model_config"])
     model.load_state_dict(checkpoint["model_state"])
     model = model.to(device)
 
-    data_labels, _, targets = load_training_data(
+    mapping, source_to_target = load_mapping(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
-    assert data_labels == target_labels, "資料與模型的標籤順序不同"
+    if mapping != checkpoint["mapping"]:
+        raise ValueError("Mapping does not match the checkpoint snapshot")
 
-    cached = torch.load(
-        vector_cache_path(split_name),
-        map_location="cpu",
-        weights_only=True,
+    rows, targets = load_split(split_name, mapping, source_to_target)
+
+    embedding_config = checkpoint["embedding_config"]
+    dim = embedding_config["dim"]
+    metadata = get_vector_metadata(
+        rows, get_encoder_metadata(), get_embed_options(dim)
     )
-    assert cached["metadata"] == vector_metadata(split_name, dim), "向量快取需要更新"
+    try:
+        vectors = load_vectors(split_name, metadata)
+    except FileNotFoundError, ValueError:
+        encoder = load_encoder()
+        vectors = build_vectors(
+            split_name,
+            rows,
+            encoder,
+            metadata,
+            dim=dim,
+            batch_size=embedding_config["batch_size"],
+        )
+        del encoder
 
-    dataset = SequenceDataset(cached["vectors"], targets[split_name])
-    loader = DataLoader(
-        dataset,
+    loader = make_loader(
+        vectors,
+        targets,
         batch_size=evaluate_config["batch_size"],
         shuffle=False,
-        collate_fn=collate_batch,
     )
 
     metrics = evaluate_metrics(

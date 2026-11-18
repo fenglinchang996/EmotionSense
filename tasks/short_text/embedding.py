@@ -1,24 +1,34 @@
-import json
-from hashlib import sha256
+from pathlib import Path
 
-import sentence_transformers
 import torch
 from sentence_transformers import SentenceTransformer
 
-from utils.embeddinggemma import CLASSIFICATION_PROMPT, MODEL_ID, MODEL_REVISION, embed
+from utils.embeddinggemma import embed
+from utils.hashing import jsonl_sha256
+
+from .common import ARTIFACTS_DIR
 
 
-def get_vector_metadata(texts: list[str], dim: int) -> dict:
-    encoded = json.dumps(texts, ensure_ascii=False, separators=(",", ":")).encode()
+def vector_cache_path(split_name: str) -> Path:
+    return ARTIFACTS_DIR / f"short_text_{split_name}_vector.pt"
+
+
+def load_vectors(split_name: str, metadata: dict) -> torch.Tensor:
+    path = vector_cache_path(split_name)
+    cached = torch.load(path, map_location="cpu", weights_only=True)
+    if cached.get("metadata") != metadata:
+        raise ValueError(f"The cache of vectors need to be updated：{path}")
+    print(f"Loaded cached vectors: {path}")
+    return cached["vectors"]
+
+
+def get_vector_metadata(
+    texts: list[str], encoder_metadata: dict, embed_options: dict
+) -> dict:
     return {
-        "texts_sha256": sha256(encoded).hexdigest(),
-        "model_id": MODEL_ID,
-        "model_revision": MODEL_REVISION,
-        "sentence_transformers_version": sentence_transformers.__version__,
-        "prompt": CLASSIFICATION_PROMPT,
-        "dim": dim,
-        "dtype": "float32",
-        "normalize_embeddings": True,
+        "texts_sha256": jsonl_sha256(texts),
+        "encoder": encoder_metadata,
+        "embedding": embed_options,
     }
 
 
@@ -37,3 +47,26 @@ def get_vectors(
         batch_size=batch_size,
         show_progress_bar=show_progress_bar,
     )
+
+
+def build_vectors(
+    split_name: str,
+    texts: list[str],
+    encoder: SentenceTransformer,
+    metadata: dict,
+    *,
+    dim: int,
+    batch_size: int,
+) -> torch.Tensor:
+    vectors = get_vectors(
+        texts,
+        encoder,
+        dim=dim,
+        batch_size=batch_size,
+        show_progress_bar=True,
+    )
+    path = vector_cache_path(split_name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"metadata": metadata, "vectors": vectors}, path)
+    print(f"Saved vectors: {path}")
+    return vectors

@@ -1,7 +1,7 @@
 import torch
 from sentence_transformers import SentenceTransformer
 
-from utils import get_device
+from utils.device import get_device
 from utils.embeddinggemma import load_encoder
 
 from .common import get_checkpoint_path, load_config
@@ -21,7 +21,7 @@ class Predictor:
         checkpoint = torch.load(
             self.checkpoint_path, map_location="cpu", weights_only=True
         )
-        self.labels = checkpoint["target_labels"]
+        self.labels = checkpoint["mapping"]["target_labels"]
         self.dim = checkpoint["model_config"]["dim"]
         self.batch_size = checkpoint["embedding_config"]["batch_size"]
 

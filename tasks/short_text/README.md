@@ -10,7 +10,8 @@
 | `common.py`    | 任務路徑、JSONL 讀寫、設定與分類對應載入。                                  |
 | `merge.py`     | 依 `config.toml` 的 `datasets` 清單讀取來源 `annotations.jsonl` 並去重。    |
 | `split.py`     | 依 `source_split`（無則依來源 ID 固定按 8:1:1）分入 train、dev、test。      |
-| `embedding.py` | 載入 EmbeddingGemma 編碼器、計算句向量與快取 `metadata`（`texts_sha256`）。 |
+| `data.py`      | 載入單一切分、套用分類對應與建立 DataLoader。                               |
+| `embedding.py` | 計算句向量、核對快取 metadata，並讀取或重建指定切分的向量快取。             |
 | `model.py`     | 單句向量多標籤分類器（`Classifier`）。                                      |
 | `train.py`     | 建立／讀取向量快取、訓練模型並保存最佳 dev loss 權重。                      |
 | `evaluate.py`  | 評估指定切分之整體 Micro／Macro 與各類別指標。                              |
@@ -59,6 +60,8 @@ uv run python -m tasks.short_text.split
 | `true`                 | `short_text_go_compact_weighted.pt` |
 
 向量快取存於 `artifacts/short_text_<split>_vector.pt`，以切分文本內容的 `texts_sha256` 與編碼器設定檢查有效性；切換分類對應時可直接重用同一份向量快取。
+
+train 準備 train／dev 向量，evaluate 準備 `evaluate.split` 選擇的切分向量。快取有效時直接讀取，缺少或 metadata 不符時重新計算並覆寫同一檔案。評估使用 checkpoint 的 embedding 設定。Checkpoint 的 `data_metadata.split_sha256` 記錄 train／dev 檔案指紋，供訓練資料追溯。
 
 ```bash
 # 訓練模型

@@ -1,210 +1,81 @@
-from hashlib import sha256
-from pathlib import Path
-
-import sentence_transformers
 import torch
 import torch.nn.functional as F
 from torch import nn, optim
-from torch.nn.utils.rnn import pad_sequence
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader
 
-from taxonomy.encoding import map_labels, multi_hot
-from utils import get_device
-from utils.embeddinggemma import (
-    CLASSIFICATION_PROMPT,
-    MODEL_ID,
-    MODEL_REVISION,
-    load_encoder,
-)
+from utils.device import get_device
+from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_encoder
+from utils.training import compute_pos_weight, get_data_metadata
 
 from .common import (
-    ARTIFACTS_DIR,
-    SPLIT_NAMES,
     SPLITS_DIR,
     get_checkpoint_path,
     load_config,
     load_mapping,
-    read_jsonl,
 )
-from .embedding import get_vectors
+from .data import load_split, make_loader
+from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import SequenceClassifier
 
-
-class SequenceDataset(Dataset):
-    def __init__(
-        self, vectors: list[torch.Tensor], targets: list[list[list[int]]]
-    ) -> None:
-        self.samples = [
-            (sequence_vectors, torch.tensor(sequence_targets, dtype=torch.float32))
-            for sequence_vectors, sequence_targets in zip(vectors, targets, strict=True)
-        ]
-
-    def __len__(self):
-        return len(self.samples)
-
-    def __getitem__(self, index):
-        return self.samples[index]
+TRAIN_SPLIT_NAMES = ("train", "dev")
 
 
 def load_training_data(mapping_name: str, mapping_version: str):
     mapping, source_to_target = load_mapping(mapping_name, mapping_version)
-    target_labels = mapping["target_labels"]
-    unmapped_sources = set(mapping["unmapped_sources"])
 
     splits = {}
     targets = {}
 
-    for name in SPLIT_NAMES:
-        path = SPLITS_DIR / f"long-text.{name}.jsonl"
-        rows = read_jsonl(path)
-        splits[name] = rows
+    for name in TRAIN_SPLIT_NAMES:
+        splits[name], targets[name] = load_split(name, mapping, source_to_target)
 
-        sequence_targets = []
-
-        for row in rows:
-            if row.get("taxonomy_version") != mapping["source_version"]:
-                raise ValueError(
-                    f"{row['source']}: "
-                    f"taxonomy_version={row.get('taxonomy_version')!r}, "
-                    f"expected {mapping['source_version']!r}"
-                )
-
-            unit_targets = []
-
-            for unit in row["units"]:
-                labels = [
-                    label for label in unit["labels"] if label not in unmapped_sources
-                ]
-                mapped_labels = map_labels(labels, source_to_target)
-
-                unit_targets.append(multi_hot(mapped_labels, target_labels))
-
-            sequence_targets.append(unit_targets)
-
-        targets[name] = sequence_targets
-
-    return target_labels, splits, targets
+    return mapping, splits, targets
 
 
-def vector_cache_path(split_name: str) -> Path:
-    return ARTIFACTS_DIR / f"long_text_{split_name}_vectors.pt"
-
-
-def training_metadata(mapping_name: str, mapping_version: str) -> dict:
-    mapping, _ = load_mapping(mapping_name, mapping_version)
-    return {
-        "split_sha256": {
-            name: sha256(
-                (SPLITS_DIR / f"long-text.{name}.jsonl").read_bytes()
-            ).hexdigest()
-            for name in SPLIT_NAMES
-        },
-        "mapping": mapping,
+def training_metadata() -> dict:
+    split_paths = {
+        name: SPLITS_DIR / f"long-text.{name}.jsonl" for name in TRAIN_SPLIT_NAMES
     }
-
-
-def vector_metadata(split_name: str, dim: int) -> dict:
-    split_path = SPLITS_DIR / f"long-text.{split_name}.jsonl"
-
-    return {
-        "split_mtime_ns": split_path.stat().st_mtime_ns,
-        "model_id": MODEL_ID,
-        "model_revision": MODEL_REVISION,
-        "sentence_transformers_version": sentence_transformers.__version__,
-        "prompt": CLASSIFICATION_PROMPT,
-        "dim": dim,
-        "dtype": "float32",
-        "normalize_embeddings": True,
-    }
+    return get_data_metadata(split_paths)
 
 
 def load_training_vectors(
-    splits: dict[str, list[dict]],
-    embedding_config: dict,
+    splits: dict[str, list[dict]], embedding_config: dict
 ) -> dict[str, list[torch.Tensor]]:
     result = {}
     encoder = None
+    dim = embedding_config["dim"]
+    encoder_metadata = get_encoder_metadata()
+    embed_options = get_embed_options(dim)
 
-    for name in SPLIT_NAMES:
-        path = vector_cache_path(name)
-        metadata = vector_metadata(name, embedding_config["dim"])
-
-        if path.exists():
-            saved = torch.load(path, map_location="cpu", weights_only=True)
-            if saved["metadata"] == metadata:
-                result[name] = saved["vectors"]
-                print(f"Loaded cached vectors: {path}")
-                continue
-
-        if encoder is None:
-            encoder = load_encoder()
-
-        vectors = get_vectors(
-            splits[name],
-            encoder,
-            dim=embedding_config["dim"],
-            batch_size=embedding_config["batch_size"],
-            show_progress_bar=True,
-        )
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save({"metadata": metadata, "vectors": vectors}, path)
-
-        result[name] = vectors
-        print(f"Saved vectors: {path}")
+    for name, rows in splits.items():
+        metadata = get_vector_metadata(rows, encoder_metadata, embed_options)
+        try:
+            result[name] = load_vectors(name, metadata)
+        except FileNotFoundError, ValueError:
+            if encoder is None:
+                encoder = load_encoder()
+            result[name] = build_vectors(
+                name,
+                rows,
+                encoder,
+                metadata,
+                dim=dim,
+                batch_size=embedding_config["batch_size"],
+            )
 
     return result
-
-
-def compute_pos_weight(
-    sequence_targets: list[list[list[int]]],
-    min_weight: float = 1.0,
-    max_weight: float = 10.0,
-) -> torch.Tensor:
-    targets = torch.tensor(
-        [target for sequence in sequence_targets for target in sequence],
-        dtype=torch.float32,
-    )
-    targets = targets[targets.bool().any(dim=-1)]
-
-    positive = targets.sum(dim=0)
-    if (positive == 0).any():
-        raise ValueError("訓練資料有類別缺少正例，無法計算 pos_weight")
-
-    negative = len(targets) - positive
-
-    return (negative / positive).sqrt().clamp(min=min_weight, max=max_weight)
-
-
-def collate_batch(batch):
-    sequence_vectors = []
-    sequence_targets = []
-    sequence_input_masks = []
-
-    for vectors, targets in batch:
-        sequence_vectors.append(vectors)
-        sequence_targets.append(targets)
-        sequence_input_masks.append(torch.ones(len(vectors), dtype=torch.bool))
-
-    inputs = pad_sequence(sequence_vectors, batch_first=True)
-    targets = pad_sequence(sequence_targets, batch_first=True)
-    input_mask = pad_sequence(sequence_input_masks, batch_first=True)
-    target_mask = input_mask & targets.bool().any(dim=-1)
-
-    return inputs, targets, input_mask, target_mask
 
 
 def make_loaders(vectors, targets, batch_size: int = 32):
     loaders = {}
 
-    for name in SPLIT_NAMES:
-        dataset = SequenceDataset(vectors[name], targets[name])
-
-        loaders[name] = DataLoader(
-            dataset,
+    for name in TRAIN_SPLIT_NAMES:
+        loaders[name] = make_loader(
+            vectors[name],
+            targets[name],
             batch_size=batch_size,
             shuffle=(name == "train"),
-            collate_fn=collate_batch,
         )
 
     return loaders
@@ -308,14 +179,15 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    data_metadata = training_metadata(
+    data_metadata = training_metadata()
+    mapping, splits, targets = load_training_data(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
-    target_labels, splits, targets = load_training_data(
-        taxonomy_config["mapping"], taxonomy_config["mapping_version"]
-    )
+    target_labels = mapping["target_labels"]
     pos_weight = (
-        compute_pos_weight(targets["train"]).to(device)
+        compute_pos_weight(
+            [target for sequence in targets["train"] for target in sequence]
+        ).to(device)
         if train_config["use_pos_weight"]
         else None
     )
@@ -364,7 +236,7 @@ def main():
                     "embedding_config": embedding_config,
                     "train_config": train_config,
                     "model_config": model_config,
-                    "target_labels": target_labels,
+                    "mapping": mapping,
                     "data_metadata": data_metadata,
                     "epoch": epoch,
                     "dev_loss": dev_loss,

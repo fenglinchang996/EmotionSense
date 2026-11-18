@@ -1,6 +1,12 @@
 """Validate label mappings and encode taxonomy labels for model targets."""
 
+import json
 from pathlib import Path
+
+from utils.jsonl import read_jsonl
+
+TAXONOMY_DIR = Path(__file__).resolve().parent
+TAXONOMY_VERSION = "fine"
 
 
 def _build_source_to_target(grouped: dict, location: str) -> dict[str, str]:
@@ -111,3 +117,16 @@ def multi_hot(mapped_labels: list[str], target_labels: list[str]) -> list[int]:
     for label in mapped_labels:
         encoded[target_index[label]] = 1
     return encoded
+
+
+def load_mapping(name: str, version: str) -> tuple[dict, dict[str, str]]:
+    taxonomy_path = TAXONOMY_DIR / f"taxonomy-{TAXONOMY_VERSION}.jsonl"
+    taxonomy = read_jsonl(taxonomy_path)
+    label_ids = [item["id"] for item in taxonomy]
+
+    mapping_path = TAXONOMY_DIR / f"mapping-{TAXONOMY_VERSION}-to-{name}-{version}.json"
+    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+    source_to_target = check_mapping(
+        mapping, label_ids, TAXONOMY_VERSION, name, version, mapping_path
+    )
+    return mapping, source_to_target
