@@ -10,7 +10,6 @@ def load_split(
     split_name: str, mapping: dict, source_to_target: dict[str, str]
 ) -> tuple[list[str], list[list[int]]]:
     target_labels = mapping["target_labels"]
-    unmapped_sources = set(mapping["unmapped_sources"])
     path = SPLITS_DIR / f"short-text.{split_name}.jsonl"
     rows = read_jsonl(path)
 
@@ -29,7 +28,8 @@ def load_split(
             )
         unit = row["units"][0]
         texts.append(unit["text"])
-        labels = [label for label in unit["labels"] if label not in unmapped_sources]
+        # TODO: taxonomy-fine 與 mapping 定版後，恢復未知來源標籤報錯。
+        labels = [label for label in unit["labels"] if label in source_to_target]
         mapped_labels = map_labels(labels, source_to_target)
         targets.append(multi_hot(mapped_labels, target_labels))
 
