@@ -2,9 +2,9 @@
 
 這是[分類表](taxonomy-fine.md)的詞彙索引，不是另一套分類。下表七套來源共有 **82 個**不同英文名稱，不計中性等標註狀態。詞彙欄以名詞為主；EmpatheticDialogues 的原始標籤多為形容詞，列在來源欄的 `ED（原詞）` 中。`impressed` 沒有精確的情緒名詞對應，保留原詞。分類採用與否、對照方式及原因以[分類表](taxonomy-fine.md)為準；來源詞不能自動轉換成逐句標註。
 
-來源縮寫：**E**＝[Ekman](https://www.paulekman.com/universal-emotions/)、**P**＝[Plutchik](https://kli.ac.at/webroot/files/file/Evolution%20%26%20Cognition/2001%207-2.pdf)、**S**＝[SemEval-2018](https://aclanthology.org/S18-1001/)、**W**＝[GEW](https://www.unige.ch/cisa/gew)、**Go**＝[GoEmotions](https://aclanthology.org/2020.acl-main.372/)、**H**＝[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)的 *Emotional Language* 類別、**ED**＝[EmpatheticDialogues 論文](../reference/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個標籤。**Go** 以粗體標示；「P 組合」是 Plutchik 的複合情緒。中文及簡述是本專案的工作譯法。
+來源縮寫：**E**＝[Ekman](https://www.paulekman.com/universal-emotions/)、**P**＝[Plutchik](https://kli.ac.at/webroot/files/file/Evolution%20%26%20Cognition/2001%207-2.pdf)、**S**＝[SemEval-2018](https://aclanthology.org/S18-1001/)、**W**＝[GEW](https://www.unige.ch/cisa/gew)、**Go**＝[GoEmotions](https://aclanthology.org/2020.acl-main.372/)、**H**＝[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)的 *Emotional Language* 類別、**ED**＝[EmpatheticDialogues 論文](../docs/references/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個標籤。**Go** 以粗體標示；「P 組合」是 Plutchik 的複合情緒。中文及簡述是本專案的工作譯法。
 
-[Gagne 與 Dayan（2023）論文](../reference/gagne-dayan-2023-inner-sentiments-of-a-thought.pdf)指出，Hume 的 53 類文字模型承接 GoEmotions 使用的 27 類模型，並以更多人類標註的英文 Reddit 短留言訓練。論文未逐類說明新增標籤的選取或驗證；H 的完整名稱取自官方文件存檔，兩份資料的模型版本是否完全一致未經確認。因此 **H 是詞彙來源，不代表逐類驗證，也不代表繁體中文適用性**。
+[Gagne 與 Dayan（2023）論文](../docs/references/gagne-dayan-2023-inner-sentiments-of-a-thought.pdf)指出，Hume 的 53 類文字模型承接 GoEmotions 使用的 27 類模型，並以更多人類標註的英文 Reddit 短留言訓練。論文未逐類說明新增標籤的選取或驗證；H 的完整名稱取自官方文件存檔，兩份資料的模型版本是否完全一致未經確認。因此 **H 是詞彙來源，不代表逐類驗證，也不代表繁體中文適用性**。
 
 EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一個感受詞，描述相關情境，再進行對話。**ED 是說話者自選的情境層級標籤，不是逐句重新判讀的情緒標註**。名詞對照與中文說明由本專案整理，不表示論文把近義詞合併。
 

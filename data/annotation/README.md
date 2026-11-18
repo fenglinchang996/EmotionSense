@@ -8,6 +8,8 @@
 
 ## LLM 標註
 
+標註提示使用各標籤的核心定義（`definition_zh`）與[共用標註原則](../../taxonomy/annotation-rules.md)，並保留 `id`、`zh`、`label_kind` 與 `exclusive` 等識別及互斥資訊。`boundary_zh` 不傳入提示，留在分類文件中供檢視案例時參考。每個 run 的 `taxonomy.json` 仍保存完整分類，實際送給 LLM 的內容以各批次的 `prompt.txt` 為準。
+
 先確認本機可以使用已登入的 `codex` CLI，並將 `<run_name>` 換成新的 run 名稱。在專案根目錄執行：
 
 ```bash

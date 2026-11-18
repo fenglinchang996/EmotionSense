@@ -57,26 +57,37 @@ uv run python -m data.annotation.integrate <dataset> --source-only
 
 ## 共用語料準備流程
 
-GoEmotions 與 DailyDialog 使用 [common/processing.py](common/processing.py)。新增來源若能產出[共用中間格式](sequence-format.md#structured-與-extracted)，可沿用以下分工：
+GoEmotions 與 DailyDialog 使用 [common/processing.py](common/processing.py)。新增資料集時，主要需要自己寫原始格式解析與來源清理規則。完成前述[來源評估](#處理流程)後，可依下表建立來源程式。資料欄位與中間檔規則統一見[共用序列格式](sequence-format.md#structured-與-extracted)。
 
-| 來源端提供 | 共用流程負責 |
-| --- | --- |
-| `structure.py`：解析原始格式、保留穩定 ID、來源標籤與額外資訊 | JSONL 讀寫使用 [utils/jsonl.py](../utils/jsonl.py) |
-| `extract.py`：有序輸入路徑、`clean_record(record)`、去重鍵 | `run_extract` 依序讀取、呼叫清理函式、去重、寫檔與統計 |
-| `prepare.py`：輸入與輸出路徑 | `run_prepare` 選取標準欄位、驗證格式及來源 ID 唯一性、寫檔與統計 |
+| 檔案 | 來源端需要自己寫 | 可以直接沿用 |
+| --- | --- | --- |
+| `common.py` | 來源路徑、切分讀取順序等來源內共用設定 | 參考現有來源設定路徑，不另寫 JSONL 讀寫函式 |
+| `structure.py` | 解析原始格式、建立穩定 ID、驗證文字與標籤對齊，產出共用中間格式並保留來源額外資訊 | [utils/jsonl.py](../utils/jsonl.py) 的 `read_jsonl`、`write_jsonl` |
+| `extract.py` | 有序輸入路徑、`clean_record(record)`，以及是否去重與使用什麼鍵 | `run_extract` 的讀取迴圈、清理函式呼叫、去重、寫檔與統計 |
+| `prepare.py` | 指定輸入與輸出路徑，保留模組執行入口 | `run_prepare` 的 Pydantic 格式驗證、標準欄位選取、來源 ID 唯一性檢查、寫檔與統計 |
+| `README.md` | 來源取得方式、清理規則、ID 方案、切分保留優先序與執行指令 | 格式定義連結至[序列格式](sequence-format.md)，標註與整合連結至[共用流程](annotation/README.md) |
 
-`clean_record` 回傳處理後的 record，排除整筆時回傳 `None`。來源自行決定空文字處理、序列縮減與說話者推導，不由共用流程自動套用。
+`clean_record` 回傳處理後的 record，排除整筆時回傳 `None`。沒有額外清理時直接回傳原 record。來源自行決定空文字處理、序列縮減與說話者推導，不由共用流程自動套用。
 
-`run_extract` 在清理後計算去重鍵，保留第一次遇到的紀錄及其完整標籤。`dedupe_key=None` 表示不去重；選用 `text_sequence_key` 時，以所有 unit 文字按順序組成的 tuple 比較，不比較標籤或說話者。輸入路徑順序就是跨檔案保留優先序。
+`run_extract` 在清理後計算去重鍵，保留第一次遇到的紀錄及其完整標籤。`dedupe_key=None` 表示不去重；選用 `text_sequence_key` 時，以所有 unit 文字按順序組成的 tuple 比較，不比較標籤或說話者。需要其他判斷方式時，傳入自訂函式，從 record 回傳可雜湊的鍵，例如包含文字與說話者的 tuple。輸入路徑順序就是跨檔案保留優先序。
+
+來源端的呼叫方式如下，`inputs` 是依保留優先序排列的輸入檔案路徑清單，各檔案路徑使用 `Path`：
 
 ```python
+from data.common.processing import run_extract, run_prepare, text_sequence_key
+
+# extract.py：clean_record 由來源提供。
 run_extract(inputs, extracted_path, transform=clean_record, dedupe_key=text_sequence_key)
+
+# prepare.py：直接沿用共用流程。
 run_prepare(extracted_path, prepared_path)
 ```
 
+可從 [GoEmotions](sources/goemotions/README.md) 參考單句來源，從 [DailyDialog](sources/dailydialog/README.md) 參考多句對話來源。兩者的 `prepare.py` 都只包裝 `run_prepare`，新增來源可直接沿用並改用自己的路徑設定。
+
 `run_prepare` 依[prepared 格式](sequence-format.md#preparedjsonl)檢查核心欄位，不清洗文字、不去重、不補標籤。全部紀錄通過後才寫入輸出，驗證錯誤附上輸入路徑與行號。extract 輸出輸入筆數、排除筆數、重複筆數、保留筆數與 unit 數；prepare 輸出輸入及保留筆數與 unit 數。
 
-共用流程測試：
+新增來源的測試應涵蓋原始格式解析與該來源的清理規則，並核對三個階段的文字、標籤、ID、切分與順序。可參考 [GoEmotions 流程測試](sources/goemotions/test_pipeline.py) 與 [DailyDialog 測試](sources/dailydialog/test_structure.py)。共用流程已有以下測試，來源端不必重寫同一套格式驗證測試：
 
 ```bash
 uv run python -m unittest data.common.test_processing
