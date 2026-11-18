@@ -30,7 +30,7 @@ uv run python -m tasks.long_text.split
 
 [config.toml](config.toml) 管理 mapping、模型、訓練與評估設定。每則發言先取得句向量，再依對話順序經位置編碼與 Transformer 分類；目前不加入說話者編碼。
 
-訓練與評估逐發言套用[分類對應及資料排除規則](../../taxonomy/taxonomy-map.md#資料排除規則)，保留完整對話作為上下文。
+訓練與評估逐發言套用[分類對應](../../taxonomy/taxonomy-map.md)，先移除 `unmapped_sources` 標籤，再對應剩餘標籤。沒有剩餘標籤的發言不參與 loss 與評估，文字仍保留作為上下文。全零 target 僅作為無答案的占位值，不視為所有類別皆為負例。原始標註、合併檔與切分檔保留完整 fine 標籤。
 
 ```bash
 uv run python -m tasks.long_text.train

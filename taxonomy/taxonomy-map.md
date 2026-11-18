@@ -16,11 +16,9 @@
 
 研究與取捨理由見討論紀錄的[研究參考](taxonomy-fine-discussion.md#訓練分類對應的研究參考)與[滿意感的處理](taxonomy-fine-discussion.md#go系列與-basic-的滿意感處理)。
 
-## 資料排除規則
+## 未對應標籤
 
-短文本含有任一 `unmapped_sources` 標籤時，整筆資料在套用該對應的訓練、驗證與測試中排除，不轉成全零 target 或其他標籤。
-
-長文本與對話則逐 unit 移除 `unmapped_sources` 標籤，再對應剩餘標籤。沒有剩餘標籤的 unit 不參與 loss 與評估，文字仍保留作為上下文。全零 target 僅作為無答案的占位值，不視為所有類別皆為負例。原始標註、合併檔及固定切分檔保留完整紀錄與 fine 標籤。
+`unmapped_sources` 列出不納入該方案輸出的 fine 標籤，不將它們對應為 neutral 或其他替代標籤。訓練與評估如何處理這些標籤，見[短文本任務](../tasks/short_text/README.md#資料流)與[長文本任務](../tasks/long_text/README.md#模型與評估)。
 
 ## 輸出解讀
 
