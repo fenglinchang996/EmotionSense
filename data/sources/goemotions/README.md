@@ -24,7 +24,7 @@
    將每個 unit 的 `emotions` 轉入標準欄位 `original_labels`，符合[共用序列資料格式](../../sequence-format.md#preparedjsonl)。
 
 4. **標籤對應與 `neutral` 互斥處理（`integrate`）**：
-   對照表定義於 [label_mapping.json](label_mapping.json)。官方切分檔中少數留言因多位標註者投票共識而同時帶有具體情緒與 `neutral`；執行 [`data.annotation.integrate`](../../annotation/README.md) 時，`map_original_labels` 會自動保留具體情緒並剔除 `neutral`，只在完全無其他情緒時標記為 `neutral`。
+   對照表定義於 [label_mapping.json](label_mapping.json)，其中原始 `grief` 對應為 fine 的 `sadness`。官方切分檔中少數留言因多位標註者投票共識而同時帶有具體情緒與 `neutral`；執行 [`data.annotation.integrate`](../../annotation/README.md) 時，`map_original_labels` 會自動保留具體情緒並剔除 `neutral`，只在完全無其他情緒時標記為 `neutral`。
 
 ## 操作指令
 

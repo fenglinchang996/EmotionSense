@@ -17,24 +17,29 @@ EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文�
 | 用途 | 主責文件 |
 | --- | --- |
 | fine 標註定義與分組 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
-| go-compact、go、basic 訓練輸出 | [分類對應](../taxonomy/taxonomy-map.md#分類對應) |
+| go-compact、basic 訓練輸出 | [分類對應](../taxonomy/taxonomy-map.md#分類對應) |
 
 不同分類設定即使使用相同標籤 ID，仍須依各自定義解讀，不能只因名稱相同就直接合併資料或比較分數。
 
 ## 模型與部署方向
 
-文章、對話與短文本採用共用 Transformer Encoder 與單一多標籤分類頭，統一以 `fine` 標註，再套用分類對應。每個文本單位先取得 EmbeddingGemma 2 向量，加上位置編碼後依序送入 Encoder，利用前後文逐單位分類。第一版不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
+短文本、文章與對話共用 EmbeddingGemma 2 取得文本單位的向量，再由各任務的分類模型輸出多標籤結果：
+
+- **短文本**：將整筆文本的向量送入多層感知器（MLP）分類器。
+- **長文本與多輪對話**：依序排列各句或各發話的向量，加上位置編碼後送入 Transformer Encoder 與分類頭，利用前後文逐單位分類。目前不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
+
+兩個任務分別訓練並保存模型。後端啟動時載入一份 EmbeddingGemma 2，由兩個任務的 Predictor 共用。
 
 三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。短文本訓練入口見[短文本任務](../tasks/short_text/README.md)。長文本的[標註與整合](../data/annotation/README.md)與[任務訓練](../tasks/long_text/README.md)各有獨立入口。
 
-部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將 Transformer Encoder 與分類器轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
+部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將各任務的分類模型轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
 
 ## 網站使用流程
 
 完整流程為「**選擇短句、文章或對話 → 輸入原文 → 分析 → 查看結果**」：
 
 1. 使用者選擇短句、文章或對話入口並輸入原文，文章與對話保留原文順序。
-2. 按下「分析」，網站依入口整理文本單位後呼叫共用模型（文章先切句，對話保留發話邊界）。
+2. 按下「分析」，網站依入口整理文本單位後呼叫對應任務的模型：短句使用短文本模型，文章與對話使用長文本模型（文章先切句，對話保留發話邊界）。
 3. 短文本顯示整筆標籤；文章與對話在各句或各發話旁顯示主要標籤，點擊可展開其他符合的標籤，並提示結果僅為依文字作出的判斷。
 4. 使用者可修改原文並重新分析。
 
