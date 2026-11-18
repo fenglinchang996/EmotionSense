@@ -5,9 +5,9 @@ import os
 import tempfile
 from pathlib import Path
 
-SOURCE = Path(__file__).resolve().parent
-RAW = SOURCE / "raw"
-OUTPUT = SOURCE / "structured"
+from .common import SOURCE_DIR, STRUCTURED
+
+RAW = SOURCE_DIR / "raw"
 SPLITS = ("train", "validation", "test")
 EMOTIONS = {
     "0": "no emotion",
@@ -63,9 +63,19 @@ def read_split(raw: Path, split: str) -> list[dict]:
             )
         rows.append(
             {
-                "record_id": f"{split}-{number:06d}",
+                "source": {
+                    "dataset": "dailydialog",
+                    "record_id": f"{split}-{number:06d}",
+                },
+                "kind": "dialogue",
+                "source_split": "dev" if split == "validation" else split,
                 "units": [
-                    {"text": unit, "emotion": EMOTIONS[emotion], "act": ACTS[act]}
+                    {
+                        "text": unit,
+                        "speaker_id": None,
+                        "original_labels": [EMOTIONS[emotion]],
+                        "act": ACTS[act],
+                    }
                     for unit, emotion, act in zip(
                         units, emotion_ids, act_ids, strict=True
                     )
@@ -75,7 +85,7 @@ def read_split(raw: Path, split: str) -> list[dict]:
     return rows
 
 
-def structure(raw: Path = RAW, output: Path = OUTPUT) -> dict[str, dict[str, int]]:
+def structure(raw: Path = RAW, output: Path = STRUCTURED) -> dict[str, dict[str, int]]:
     # Validate every split before changing any output.
     splits = {split: read_split(raw, split) for split in SPLITS}
     output.mkdir(parents=True, exist_ok=True)

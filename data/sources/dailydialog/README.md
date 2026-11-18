@@ -48,26 +48,30 @@ uv run python -m data.sources.dailydialog.structure
 
 ```json
 {
-  "record_id": "train-000022",
+  "source": {"dataset": "dailydialog", "record_id": "train-000022"},
+  "kind": "dialogue",
+  "source_split": "train",
   "units": [
     {
       "text": "How do you like the pizza here ?",
-      "emotion": "happiness",
+      "speaker_id": null,
+      "original_labels": ["happiness"],
       "act": "question"
     },
     {
       "text": "Perfect . It really hits the spot .",
-      "emotion": "happiness",
+      "speaker_id": null,
+      "original_labels": ["happiness"],
       "act": "inform"
     }
   ]
 }
 ```
 
-- `record_id` 使用原始切分名稱與從 1 起算、補六位的原始行號。保留 `validation` 名稱，紀錄不重新編號。
+- `source.record_id` 使用原始切分名稱與從 1 起算、補六位的原始行號。保留 `validation` 名稱，紀錄不重新編號。
 - `units` 按 `__eou__` 分隔並保持原順序，移除最後分隔符後的空白尾項，再以 `str.strip()` 移除每個發話的前後空白。內部空白、標點、拼字與大小寫全部保留。
-- emotion 與 act 依原始代碼一對一轉為來源英文名稱，對照定義集中在程式的 `EMOTIONS`、`ACTS`。這不是 fine 映射，`no emotion` 與 `happiness` 不改名為 `neutral` 或 `joy`。
-- 不放 topic、split 或推測的說話者欄位。切分由檔名識別，record ID 也保留切分前綴。
+- emotion 與 act 依原始代碼一對一轉為來源英文名稱，對照定義集中在程式的 `EMOTIONS`、`ACTS`。情緒名稱放入 `original_labels` 陣列，act 保留為額外欄位。這不是 fine 映射，`no emotion` 與 `happiness` 不改名為 `neutral` 或 `joy`。
+- 核心欄位採用[共用中間格式](../../sequence-format.md#structured-與-extracted)，`kind` 固定為 `dialogue`。`source_split` 將 `validation` 寫為 `dev`，其餘沿用原始切分名稱。`speaker_id` 先填 `null`，不放 topic。
 - 不篩選或去重。相同對話出現在不同位置、切分，或有不同原標籤時，各自保留。
 
 程式先驗證三個切分，再寫入結果。檔案缺漏、空檔、行數或逐發話標籤數量不一致、空白發話、結尾分隔符異常、未知標籤代碼都會報錯，不截斷或自動修復。通過後逐檔原子替換；內容相同時不重寫。structured 可由 raw 重建，不手動維護。
@@ -85,21 +89,14 @@ uv run python -m data.sources.dailydialog.extract
 - 先處理單筆內的完整重複區塊：整筆由至少兩句的相同區塊重複組成時，只保留第一個區塊及其標籤。
 - 再以處理後所有 `unit.text` 按順序組成的 tuple 做跨紀錄去重。只有發話數量、邊界、順序與文字全部相同，才視為重複。
 - 第一次遇到的對話保留，後續重複的跳過。同切分自然保留原始行號最小者。
-- 保留該筆的 ID 與完整 emotion／act，即使其他副本標籤不同也不改寫、不合併、不清空。
+- 保留該筆的 ID 與完整 original_labels／act，即使其他副本標籤不同也不改寫、不合併、不清空。
 - 不以單一發話去重，不再清洗文字，不依長度或情緒篩選。structured 保留所有副本供回查。
 
-`extracted.jsonl` 每行一段完整對話，欄位如下：
-
-| 欄位 | 內容 |
-| --- | --- |
-| `source` | `dataset` 固定為 `dailydialog`，`record_id` 沿用保留紀錄的 ID。 |
-| `kind` | 固定為 `dialogue`。 |
-| `source_split` | 保留來源切分歸屬，`validation` 依共用序列格式寫為 `dev`；ID 仍保留 `validation-` 前綴。 |
-| `units` | 保留去重後的發話順序及其 `text`、`emotion`、`act`。依雙人輪替結構，從第一句起交替填入 `speaker_id: "A"`、`"B"`；代號僅適用於該筆對話，是依順序推導，非來源提供的身分標註。 |
+來源的 `clean_record` 負責重複區塊縮減，並依雙人輪替結構，對縮減後的 units 從第一句起交替填入 `speaker_id: "A"`、`"B"`。代號僅適用於該筆對話，是依順序推導，非來源提供的身分標註。其餘欄位沿用 structured，包含額外的 `act`。
 
 後續 prepared／annotations 的欄位及原標籤使用邊界見[共用序列格式](../../sequence-format.md)。
 
-程式輸出對話數、發話數、檔案路徑與第一筆擷取結果。
+檔案讀寫、以 `text_sequence_key` 去重及輸出統計由[共用擷取流程](../../README.md#共用語料準備流程)負責。
 
 ## 準備（prepare）
 
@@ -109,7 +106,7 @@ uv run python -m data.sources.dailydialog.extract
 uv run python -m data.sources.dailydialog.prepare
 ```
 
-[`prepare.py`](prepare.py) 讀取 `extracted.jsonl`，將每個 unit 的 emotion 放入 `original_labels` 陣列，例如 `"happiness"` 轉成 `["happiness"]`，不保留 emotion／act 欄位，覆寫輸出 `prepared.jsonl`。文字、speaker_id、來源資訊、發話邊界與順序原樣保留。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
+[`prepare.py`](prepare.py) 呼叫[共用準備流程](../../README.md#共用語料準備流程)讀取 `extracted.jsonl`，選取並驗證標準欄位，不保留 `act`，覆寫輸出 `prepared.jsonl`。文字、original_labels、speaker_id、來源資訊、發話邊界與順序原樣保留。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
 
 ## 正式標註
 

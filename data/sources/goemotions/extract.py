@@ -1,51 +1,27 @@
-from .common import EXTRACTED, SPLITS, STRUCTURED, read_records, write_records
+from pathlib import Path
+
+from data.common.processing import run_extract, text_sequence_key
+
+from .common import EXTRACTED, SPLITS, STRUCTURED
 
 
-def extract_records():
-    seen = set()
-    records = []
-
-    for split in SPLITS:
-        path = STRUCTURED / f"{split}.jsonl"
-
-        for record in read_records(path):
-            units = [
-                {**unit, "text": unit["text"].strip(), "speaker_id": None}
-                for unit in record["units"]
-                if unit["text"].strip()
-            ]
-            if not units:
-                continue
-
-            key = tuple(unit["text"] for unit in units)
-            if key in seen:
-                continue
-
-            seen.add(key)
-
-            records.append(
-                {
-                    "source": {
-                        "dataset": "goemotions",
-                        "record_id": record["record_id"],
-                    },
-                    "kind": "short_text",
-                    "source_split": split,
-                    "units": units,
-                }
-            )
-
-    return records
+def clean_record(record: dict) -> dict | None:
+    units = [
+        {**unit, "text": unit["text"].strip()}
+        for unit in record["units"]
+        if unit["text"].strip()
+    ]
+    return {**record, "units": units} if units else None
 
 
-def main():
-    records = extract_records()
-    write_records(EXTRACTED, records)
-
-    print(f"Record count: {len(records)}")
-    print(f"Output: {EXTRACTED}")
-    print(f"first record:\n{records[0]}")
+def extract(structured: Path = STRUCTURED, output: Path = EXTRACTED):
+    return run_extract(
+        (structured / f"{split}.jsonl" for split in SPLITS),
+        output,
+        transform=clean_record,
+        dedupe_key=text_sequence_key,
+    )
 
 
 if __name__ == "__main__":
-    main()
+    extract()

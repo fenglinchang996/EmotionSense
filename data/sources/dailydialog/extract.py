@@ -1,7 +1,8 @@
-from .common import EXTRACTED, TASK_DIR, read_records, write_records
+from pathlib import Path
 
-STRUCTURED = TASK_DIR / "structured"
-SPLITS = ("test", "validation", "train")
+from data.common.processing import run_extract, text_sequence_key
+
+from .common import EXTRACTED, SPLITS, STRUCTURED
 
 
 def collapse_repeated_dialogue(units):
@@ -21,48 +22,25 @@ def collapse_repeated_dialogue(units):
     return units
 
 
-def extract_records():
-    seen = set()
-    records = []
-
-    for split in SPLITS:
-        path = STRUCTURED / f"{split}.jsonl"
-
-        for record in read_records(path):
-            units = collapse_repeated_dialogue(record["units"])
-            key = tuple(unit["text"] for unit in units)
-
-            if key in seen:
-                continue
-
-            seen.add(key)
-            records.append(
-                {
-                    "source": {
-                        "dataset": "dailydialog",
-                        "record_id": record["record_id"],
-                    },
-                    "kind": "dialogue",
-                    "source_split": "dev" if split == "validation" else split,
-                    "units": [
-                        {**unit, "speaker_id": "A" if index % 2 == 0 else "B"}
-                        for index, unit in enumerate(units)
-                    ],
-                }
-            )
-
-    return records
+def clean_record(record: dict) -> dict:
+    units = collapse_repeated_dialogue(record["units"])
+    return {
+        **record,
+        "units": [
+            {**unit, "speaker_id": "A" if index % 2 == 0 else "B"}
+            for index, unit in enumerate(units)
+        ],
+    }
 
 
-def main():
-    records = extract_records()
-    write_records(EXTRACTED, records)
-
-    print(f"Record count: {len(records)}")
-    print(f"Line count: { sum(len(record["units"]) for record in records) }")
-    print(f"Output: {EXTRACTED}")
-    print(f"first record:\n{records[0]}")
+def extract(structured: Path = STRUCTURED, output: Path = EXTRACTED):
+    return run_extract(
+        (structured / f"{split}.jsonl" for split in SPLITS),
+        output,
+        transform=clean_record,
+        dedupe_key=text_sequence_key,
+    )
 
 
 if __name__ == "__main__":
-    main()
+    extract()

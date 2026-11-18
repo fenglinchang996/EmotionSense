@@ -1,7 +1,9 @@
 import csv
 from pathlib import Path
 
-from .common import SOURCE_DIR, SPLITS, STRUCTURED, write_records
+from utils.jsonl import write_jsonl
+
+from .common import SOURCE_DIR, SPLITS, STRUCTURED
 
 RAW = SOURCE_DIR / "raw"
 
@@ -20,11 +22,14 @@ def read_split(raw: Path, split: str, emotions: list[str]) -> list[dict]:
             label_ids = [int(value) for value in raw_labels.split(",")]
             rows.append(
                 {
-                    "record_id": record_id,
+                    "source": {"dataset": "goemotions", "record_id": record_id},
+                    "kind": "short_text",
+                    "source_split": split,
                     "units": [
                         {
                             "text": text,
-                            "emotions": [emotions[index] for index in label_ids],
+                            "speaker_id": None,
+                            "original_labels": [emotions[index] for index in label_ids],
                         }
                     ],
                 }
@@ -37,8 +42,8 @@ def structure(raw: Path = RAW, output: Path = STRUCTURED) -> None:
     output.mkdir(parents=True, exist_ok=True)
 
     for split in SPLITS:
-        rows = read_split(RAW, split, emotions)
-        write_records(output / f"{split}.jsonl", rows)
+        rows = read_split(raw, split, emotions)
+        write_jsonl(output / f"{split}.jsonl", rows)
         print(f"{split}: {len(rows)}")
 
 

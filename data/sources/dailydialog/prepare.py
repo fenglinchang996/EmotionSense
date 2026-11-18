@@ -1,36 +1,13 @@
-from .common import EXTRACTED, PREPARED, read_records, write_records
+from pathlib import Path
+
+from data.common.processing import run_prepare
+
+from .common import EXTRACTED, PREPARED
 
 
-def prepare_records():
-    records = []
-
-    for record in read_records(EXTRACTED):
-        records.append(
-            {
-                **record,
-                "units": [
-                    {
-                        "text": unit["text"],
-                        "speaker_id": unit["speaker_id"],
-                        "original_labels": [unit["emotion"]],
-                    }
-                    for unit in record["units"]
-                ],
-            }
-        )
-
-    return records
-
-
-def main():
-    records = prepare_records()
-    write_records(PREPARED, records)
-
-    print(f"Record count: {len(records)}")
-    print(f"Unit count: {sum(len(record['units']) for record in records)}")
-    print(f"Output: {PREPARED}")
-    print(f"first record:\n{records[0]}")
+def prepare(input_path: Path = EXTRACTED, output: Path = PREPARED):
+    return run_prepare(input_path, output)
 
 
 if __name__ == "__main__":
-    main()
+    prepare()

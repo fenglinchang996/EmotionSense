@@ -18,12 +18,12 @@
 ## 處理流程
 
 1. **評估來源**：查閱來源總表、官方說明與來源 README，檢查語言、上下文完整性、原標籤和使用限制。先確認清洗規則與 `record_id` 方案，再準備資料。
-2. **結構化與擷取**：依來源 README 取得原始資料，由 `structure.py` 解析為保留原貌的 `structured/`，再由 `extract.py` 完成清理、去重並設定 `kind`（`short_text`、`dialogue` 或 `article`）與 `units`，輸出 `extracted.jsonl`。
-3. **準備語料**：由 `prepare.py` 將來源原始標籤放入 `units[].original_labels`，輸出標準 `prepared.jsonl`。
+2. **結構化與擷取**：依來源 README 取得原始資料，由 `structure.py` 解析原始格式並驗證來源對齊，輸出 `structured/`。已能確定序列的來源在這一步建立共用核心欄位，再由 `extract.py` 執行來源清理、去重與說話者推導，輸出 `extracted.jsonl`。
+3. **準備語料**：由 `prepare.py` 選取並驗證標準欄位，輸出 `prepared.jsonl`。中間檔與最終輸出的關係見[序列格式](sequence-format.md#structured-與-extracted)。
 4. **標註與整合**：依[標註與整合流程](annotation/README.md)執行 `data.annotation.annotate`（LLM 批次標註）與 `data.annotation.integrate`（依選定模式輸出 `annotations.jsonl`）。
 5. **交付任務端**：由 `tasks/` 讀取各來源的 `annotations.jsonl` 進行合併、切分、統計與訓練。
 
-`data/common/` 放跨來源的下載與連線工具；`data/annotation/` 放共用的 LLM 標註與正式整合工具。
+`data/common/` 放跨來源的下載、連線與語料準備流程；`data/annotation/` 放共用的 LLM 標註與正式整合工具。
 
 ## 來源目錄結構與準備規範
 
@@ -35,10 +35,10 @@ data/sources/<dataset>/
 ├── source.json             # 按需提供下載網址與 SHA-256 校驗碼
 ├── raw/                    # 原始檔案（保留原貌，不提交 Git）
 ├── structured/             # 保留完整原文結構的中間 JSONL（不提交 Git）
-├── common.py               # 來源內共用路徑與 JSONL 讀寫工具
+├── common.py               # 來源內共用路徑與設定
 ├── structure.py            # 原始格式解析工具（raw -> structured）
-├── extract.py              # 清理、去重、決定 kind 與 units（structured -> extracted.jsonl）
-├── prepare.py              # 轉出標準 original_labels（extracted.jsonl -> prepared.jsonl）
+├── extract.py              # 來源清理、去重與說話者推導（structured -> extracted.jsonl）
+├── prepare.py              # 選取與驗證標準欄位（extracted.jsonl -> prepared.jsonl）
 ├── label_mapping.json      # 來源原始標籤對應至專案 taxonomy（有原標籤時提供）
 ├── extracted.jsonl         # 擷取結果（不提交 Git）
 ├── prepared.jsonl          # 標準語料（不提交 Git）
@@ -53,6 +53,33 @@ uv run python -m data.sources.<dataset>.structure
 uv run python -m data.sources.<dataset>.extract
 uv run python -m data.sources.<dataset>.prepare
 uv run python -m data.annotation.integrate <dataset> --source-only
+```
+
+## 共用語料準備流程
+
+GoEmotions 與 DailyDialog 使用 [common/processing.py](common/processing.py)。新增來源若能產出[共用中間格式](sequence-format.md#structured-與-extracted)，可沿用以下分工：
+
+| 來源端提供 | 共用流程負責 |
+| --- | --- |
+| `structure.py`：解析原始格式、保留穩定 ID、來源標籤與額外資訊 | JSONL 讀寫使用 [utils/jsonl.py](../utils/jsonl.py) |
+| `extract.py`：有序輸入路徑、`clean_record(record)`、去重鍵 | `run_extract` 依序讀取、呼叫清理函式、去重、寫檔與統計 |
+| `prepare.py`：輸入與輸出路徑 | `run_prepare` 選取標準欄位、驗證格式及來源 ID 唯一性、寫檔與統計 |
+
+`clean_record` 回傳處理後的 record，排除整筆時回傳 `None`。來源自行決定空文字處理、序列縮減與說話者推導，不由共用流程自動套用。
+
+`run_extract` 在清理後計算去重鍵，保留第一次遇到的紀錄及其完整標籤。`dedupe_key=None` 表示不去重；選用 `text_sequence_key` 時，以所有 unit 文字按順序組成的 tuple 比較，不比較標籤或說話者。輸入路徑順序就是跨檔案保留優先序。
+
+```python
+run_extract(inputs, extracted_path, transform=clean_record, dedupe_key=text_sequence_key)
+run_prepare(extracted_path, prepared_path)
+```
+
+`run_prepare` 依[prepared 格式](sequence-format.md#preparedjsonl)檢查核心欄位，不清洗文字、不去重、不補標籤。全部紀錄通過後才寫入輸出，驗證錯誤附上輸入路徑與行號。extract 輸出輸入筆數、排除筆數、重複筆數、保留筆數與 unit 數；prepare 輸出輸入及保留筆數與 unit 數。
+
+共用流程測試：
+
+```bash
+uv run python -m unittest data.common.test_processing
 ```
 
 ## 共通標註欄位

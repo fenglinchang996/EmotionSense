@@ -5,6 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from utils.jsonl import read_jsonl
+
+from .extract import extract
+from .prepare import prepare
 from .structure import SPLITS, structure
 
 
@@ -38,21 +42,34 @@ class StructureTests(unittest.TestCase):
             ]
             self.assertEqual(report[split], {"records": 2, "units": 4})
             self.assertEqual(
-                [r["record_id"] for r in rows], [f"{split}-000001", f"{split}-000002"]
+                [r["source"]["record_id"] for r in rows],
+                [f"{split}-000001", f"{split}-000002"],
             )
-            self.assertTrue(all(set(r) == {"record_id", "units"} for r in rows))
+            for row in rows:
+                self.assertEqual(set(row), {"source", "kind", "source_split", "units"})
+                self.assertEqual(row["source"]["dataset"], "dailydialog")
+                self.assertEqual(row["kind"], "dialogue")
+                self.assertEqual(
+                    row["source_split"], "dev" if split == "validation" else split
+                )
             self.assertEqual(
                 rows[0]["units"],
                 [
                     {
                         "text": "Hello ,  world !",
-                        "emotion": "no emotion",
+                        "speaker_id": None,
+                        "original_labels": ["no emotion"],
                         "act": "question",
                     },
-                    {"text": "I ’ m fine .", "emotion": "happiness", "act": "inform"},
+                    {
+                        "text": "I ’ m fine .",
+                        "speaker_id": None,
+                        "original_labels": ["happiness"],
+                        "act": "inform",
+                    },
                 ],
             )
-            self.assertEqual(rows[1]["units"][0]["emotion"], "surprise")
+            self.assertEqual(rows[1]["units"][0]["original_labels"], ["surprise"])
             self.assertEqual(rows[1]["units"][1]["act"], "commissive")
         before = {
             p.name: (p.read_bytes(), p.stat().st_mtime_ns)
@@ -66,6 +83,43 @@ class StructureTests(unittest.TestCase):
                 for p in self.output.iterdir()
             },
         )
+
+    def test_pipeline_collapses_before_dedup_and_keeps_test_labels(self):
+        self.write(
+            "test", "", "Hello ,  world ! __eou__ I ’ m fine . __eou__ " * 2 + "\n"
+        )
+        self.write("test", "emotion_", "4 0 5 6\n")
+        self.write("test", "act_", "2 1 3 4\n")
+        structure(self.raw, self.output)
+        extracted = self.output.parent / "extracted.jsonl"
+        prepared = self.output.parent / "prepared.jsonl"
+        counts = extract(self.output, extracted)
+        self.assertEqual(counts["input"], 5)
+        self.assertEqual(counts["duplicate"], 4)
+        prepare(extracted, prepared)
+        self.assertEqual(
+            read_jsonl(prepared),
+            [
+                {
+                    "source": {"dataset": "dailydialog", "record_id": "test-000001"},
+                    "kind": "dialogue",
+                    "source_split": "test",
+                    "units": [
+                        {
+                            "text": "Hello ,  world !",
+                            "speaker_id": "A",
+                            "original_labels": ["happiness"],
+                        },
+                        {
+                            "text": "I ’ m fine .",
+                            "speaker_id": "B",
+                            "original_labels": ["no emotion"],
+                        },
+                    ],
+                }
+            ],
+        )
+        self.assertEqual(read_jsonl(extracted)[0]["units"][0]["act"], "question")
 
     def test_rejects_bad_inputs_before_replacing_any_split(self):
         structure(self.raw, self.output)

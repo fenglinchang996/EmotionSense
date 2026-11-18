@@ -16,6 +16,14 @@
 
 prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 record。下方展開的 JSON 僅供閱讀，實際物件占一行。
 
+## structured 與 extracted
+
+使用[共用語料準備流程](README.md#共用語料準備流程)的來源，在 structured 即採用下方 prepared 的核心欄位名稱與型別。原始標籤統一放入 `original_labels`，只轉換表示方式，不對應專案 taxonomy；尚未提供或推導說話者時，`speaker_id` 為 `null`。
+
+structured 保留來源紀錄、順序與額外欄位，不進行紀錄去重。原始格式解析與對齊驗證由來源負責，文字邊界處理見各來源 README。尚未清理的空白文字可保留到 extract，由來源規則決定排除或報錯。
+
+extracted 沿用相同核心欄位，保存來源清理與去重後的紀錄，仍可保留額外欄位。prepare 只選取下方定義的欄位並驗證，不改變保留紀錄的內容或順序。
+
 ## prepared.jsonl
 
 每行保存一條完整序列與來源原始標籤，不含專案的標註決策。
@@ -29,7 +37,7 @@ prepared、候選與 annotations 均使用 UTF-8 JSONL，每行一個完整 reco
 | `units[].text` | 該單位的完整文字，非空白字串。 |
 | `units[].speaker_id` | 使用來源提供或依已確認的對話結構推導的字串 ID，否則為 `null`。ID 只需在 record 內區分人物；推導方式記錄於來源 README。 |
 | `units[].original_labels` | 必填字串陣列，保存該單位的來源原始情緒標籤名稱，不轉成專案 taxonomy。單標籤也使用陣列；沒有來源標籤時為 `[]`，不代表 neutral。來源明確標示無情緒時保留原值，如 `["no emotion"]`。 |
-| `source_split` | 選填。來源有適用的固定切分時填 `train`、`dev` 或 `test`，來源 README 記錄切分單位。 |
+| `source_split` | 固定存在。來源有適用的固定切分時填 `train`、`dev` 或 `test`，否則為 `null`。prepare 輸入省略此欄位時補為 `null`，來源 README 記錄切分單位。 |
 
 不放 `unit_id`、`position` 或 `paragraph_id`。同樣文字出現在不同上下文或同一序列的不同位置時都保留，不以 unit 文字去重。
 
