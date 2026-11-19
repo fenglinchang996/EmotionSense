@@ -1,0 +1,10 @@
+{
+  "language": "en",
+  "source": "https://zenodo.org/records/7455623",
+  "files": {
+    "blog1000.csv.gz": "https://zenodo.org/records/7455623/files/blog1000.csv.gz?download=1"
+  },
+  "expected_sha256": {
+    "blog1000.csv.gz": "d61737ea85ff6017c793065671f4bab1f76cf46f9a35ba5f6165742c19835fe9"
+  }
+}
