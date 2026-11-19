@@ -8,6 +8,7 @@ from data.annotation.labels import (
     load_taxonomy,
     map_original_labels,
     merge_labels,
+    validate_labels,
     validate_mapping,
 )
 
@@ -17,9 +18,9 @@ def integrate_record(record, candidate, source_mapping, exclusive, *, llm_only=F
         if (record["source"], record["kind"]) != (
             candidate["source"], candidate["kind"]
         ):
-            raise ValueError(f"候選來源不符：{record['source']}")
+            raise ValueError(f"Candidate source or kind mismatch: {record['source']}")
         if len(record["units"]) != len(candidate["units"]):
-            raise ValueError(f"候選句數不符：{record['source']}")
+            raise ValueError(f"Candidate unit count mismatch: {record['source']}")
 
     units = []
     for index, unit in enumerate(record["units"]):
@@ -33,7 +34,7 @@ def integrate_record(record, candidate, source_mapping, exclusive, *, llm_only=F
                 answer["text"], answer["speaker_id"]
             ):
                 raise ValueError(
-                    f"候選文字或說話者不符：{record['source']} unit {index}"
+                    f"Candidate text or speaker mismatch: {record['source']} unit {index}"
                 )
             llm_labels = answer["llm_labels"]
             labels = (
@@ -45,10 +46,7 @@ def integrate_record(record, candidate, source_mapping, exclusive, *, llm_only=F
                 llm_labels=llm_labels, llm_evidence=answer["llm_evidence"]
             )
 
-        if not labels:
-            raise ValueError(f"沒有可用標籤：{record['source']} unit {index}")
-        if len(labels) > 1 and exclusive.intersection(labels):
-            raise ValueError(f"互斥標籤並存：{record['source']} unit {index}")
+        validate_labels(labels, exclusive, f"{record['source']} unit {index}")
         units.append({**merged, "labels": labels})
 
     row = {**record, "units": units, "verified": False}
@@ -68,7 +66,7 @@ def integrate(
     llm_only: bool = False,
 ) -> Path:
     if llm_only and run_name is None:
-        raise ValueError("llm_only 必須指定 run")
+        raise ValueError("llm_only requires a run")
 
     task_dir = task_directory(dataset)
     prepared = (task_dir / "prepared.jsonl").read_bytes()
@@ -83,10 +81,10 @@ def integrate(
         config = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         if taxonomy_version is not None and taxonomy_version != config["taxonomy_version"]:
             raise ValueError(
-                f"指定 taxonomy {taxonomy_version} 與 run 的 {config['taxonomy_version']} 不符"
+                f"Requested taxonomy {taxonomy_version} does not match the run's {config['taxonomy_version']}"
             )
         if sha256(prepared).hexdigest() != config["prepared_sha256"]:
-            raise ValueError("prepared.jsonl 與建立 run 時不同")
+            raise ValueError("prepared.jsonl has changed since the run was created")
         taxonomy_version = config["taxonomy_version"]
         taxonomy = json.loads((run_dir / "taxonomy.json").read_text(encoding="utf-8"))
         current_taxonomy = load_taxonomy(
@@ -96,16 +94,26 @@ def integrate(
         run_ids = {label["id"] for label in taxonomy}
         if current_ids != run_ids:
             raise ValueError(
-                f"Taxonomy 標籤不一致：目前新增 {sorted(current_ids - run_ids)}；"
-                f"目前缺少 {sorted(run_ids - current_ids)}"
+                f"Taxonomy label mismatch: added in the current taxonomy {sorted(current_ids - run_ids)}; "
+                f"missing from the current taxonomy {sorted(run_ids - current_ids)}"
             )
+        selected_records = []
         candidates = []
-        for name in config["batches"]:
+        for index, name in enumerate(config["batches"]):
             path = run_dir / name / "candidate.jsonl"
             if not path.is_file():
-                raise ValueError(f"批次尚未完成：{name}")
+                continue
+            start = index * config["batch_size"]
+            batch_records = records[start : start + config["batch_size"]]
             with path.open(encoding="utf-8") as file:
-                candidates.extend(json.loads(line) for line in file)
+                batch_candidates = [json.loads(line) for line in file]
+            if len(batch_candidates) != len(batch_records):
+                raise ValueError(f"Candidate record count mismatch: {name}")
+            selected_records.extend(batch_records)
+            candidates.extend(batch_candidates)
+        if not candidates:
+            raise ValueError("No completed candidate batches")
+        records = selected_records
 
     source_mapping = {}
     if not llm_only and any(
@@ -122,7 +130,7 @@ def integrate(
     with temp.open("w", encoding="utf-8") as file:
         for record, candidate in zip(records, candidates, strict=True):
             if candidate is not None and candidate["taxonomy_version"] != taxonomy_version:
-                raise ValueError(f"候選 taxonomy 與 run 不符：{record['source']}")
+                raise ValueError(f"Candidate taxonomy does not match the run: {record['source']}")
             row = integrate_record(
                 record, candidate, source_mapping, exclusive, llm_only=llm_only
             )
@@ -137,21 +145,21 @@ def integrate(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="整合長文本標註")
+    parser = argparse.ArgumentParser(description="Integrate long-text annotations")
     parser.add_argument("dataset")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--source-only", action="store_true", help="只使用來源標籤")
-    mode.add_argument("--run", metavar="RUN_NAME", help="使用指定 run 的 LLM 候選")
+    mode.add_argument("--source-only", action="store_true", help="Use only source labels")
+    mode.add_argument("--run", metavar="RUN_NAME", help="Use LLM candidates from the specified run")
     parser.add_argument(
-        "--llm-only", action="store_true", help="搭配 --run，只使用 LLM 標籤"
+        "--llm-only", action="store_true", help="Use only LLM labels with --run"
     )
     parser.add_argument(
         "--taxonomy-version",
-        help="純來源模式的 taxonomy（預設 fine）；LLM 模式用來核對 run 版本",
+        help="Taxonomy for source-only mode (default: fine); checks the run version in LLM mode",
     )
     args = parser.parse_args()
     if args.llm_only and args.run is None:
-        parser.error("--llm-only 必須搭配 --run")
+        parser.error("--llm-only requires --run")
     print(
         integrate(
             args.dataset,

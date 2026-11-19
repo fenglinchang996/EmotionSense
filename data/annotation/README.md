@@ -4,7 +4,7 @@
 
 先由來源的準備流程產出 `data/sources/<dataset>/prepared.jsonl`。下方指令的 `<dataset>` 是來源目錄名稱，例如 `goemotions` 或 `dailydialog`；所有指令都在專案根目錄執行。
 
-需要 LLM 標註時，先建立並完成 run，再整合正式標註。只使用來源標籤時，可直接執行[純來源整合](#整合正式標註)。
+需要 LLM 標註時，先建立 run 並完成至少一批，再整合正式標註。只使用來源標籤時，可直接執行[純來源整合](#整合正式標註)。
 
 ## LLM 標註
 
@@ -36,7 +36,7 @@ uv run -m data.annotation.annotate start <dataset> smoke-20 --max-batches 1
 
 確認結果後，使用 `resume <dataset> smoke-20` 繼續該 run；若仍想每次只跑一批，可加上 `--max-batches 1`。
 
-`annotate` 到 LLM 候選為止，不讀取來源標籤映射。全部批次完成後，依下一節將選定 run 整合為 `annotations.jsonl`。
+`annotate` 到 LLM 候選為止，不讀取來源標籤映射。已有批次完成後，可依下一節將選定 run 整合為 `annotations.jsonl`。
 
 ## 整合正式標註
 
@@ -46,11 +46,11 @@ uv run -m data.annotation.annotate start <dataset> smoke-20 --max-batches 1
 # 純來源：預設使用 fine，也可透過 --taxonomy-version 選擇其他分類
 uv run -m data.annotation.integrate <dataset> --source-only
 
-# LLM 與來源合併：指定所有批次都已完成的 run
+# LLM 與來源合併：使用指定 run 的已完成批次
 uv run -m data.annotation.integrate <dataset> --run <run_name>
 
 # 只使用 LLM 標籤
 uv run -m data.annotation.integrate <dataset> --run <run_name> --llm-only
 ```
 
-以上方式由 [integrate.py](integrate.py) 寫入來源的 `annotations.jsonl`，替換既有正式標註。LLM 模式可加上 `--taxonomy-version` 核對 run 的版本名稱。來源 mapping、標籤合併、分類相容性與輸出驗收規則集中於[序列格式](../sequence-format.md#annotationsjsonl)。
+以上方式由 [integrate.py](integrate.py) 寫入來源的 `annotations.jsonl`，替換既有正式標註。LLM 模式整合已有候選檔的批次，至少需要一批；尚未完成的批次會跳過。再次執行會以當時所有已完成批次覆寫同一份檔案。LLM 模式可加上 `--taxonomy-version` 核對 run 的版本名稱。來源 mapping、標籤合併、分類相容性與輸出驗收規則集中於[序列格式](../sequence-format.md#annotationsjsonl)。

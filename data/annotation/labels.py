@@ -6,6 +6,17 @@ def load_taxonomy(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def validate_labels(labels: list[str], exclusive: set[str], location: str) -> None:
+    if not labels:
+        raise ValueError(f"{location}: empty labels")
+
+    if len(labels) != len(set(labels)):
+        raise ValueError(f"{location}: duplicate labels")
+
+    if len(labels) > 1 and exclusive.intersection(labels):
+        raise ValueError(f"{location}: exclusive label must stand alone")
+
+
 def map_original_labels(
     original_labels: list[str], label_mapping: dict[str, list[str]]
 ) -> list[str]:

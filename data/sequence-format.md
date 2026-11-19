@@ -101,13 +101,13 @@ extracted 沿用相同核心欄位，保存來源清理與去重後的紀錄，�
 
 指定 `--run` 時可加上 `--llm-only`，讓最終 labels 直接使用 llm_labels，即使有來源標籤也不合併。original_labels 仍保留供回查，此模式不讀取或驗證來源對應檔。
 
-其餘模式有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同、全部候選批次存在，並核對 source、kind、文字、說話者及順序。對應檔可獨立調整後重新整合，不必重跑 LLM。
+其餘模式有非空 original_labels 時才讀取來源的 `label_mapping.json`，檢查來源覆蓋與目標標籤是否屬於所選 taxonomy。最終標籤不得為空或違反互斥規則。LLM 模式要求目前 prepared 的 SHA-256 與 run 相同，並核對 source、kind、文字、說話者及順序，只整合已有候選檔的批次。對應檔可獨立調整後重新整合，不必重跑 LLM。
 
 輸出保留 prepared 的欄位，每個 unit 加上 `labels`。缺少 original_labels 時補 `[]`。record 層的 `taxonomy_version` 記錄所用分類，`verified` 為 false。LLM 模式另保留 unit 的 `llm_labels`／`llm_evidence`，以及 record 的 `run_id`、`llm_labeler` 和候選原本的 `recorded_at`。純來源模式不產生 LLM 欄位，也不虛構原標註時間。
 
 LLM 模式固定比較目前 `taxonomy/taxonomy-<run 版本>.jsonl` 與 run 保存的 taxonomy，要求完整 ID 集合相同，順序不影響結果；不一致時列出目前新增與缺少的 ID。若另傳 `--taxonomy-version`，版本名稱也必須與 run 一致。這項檢查只確認標籤集合，不比較定義文字或 exclusive；整合時的分類規則仍使用 run 副本。
 
-整合先寫暫存檔，全部成功才替換 annotations。未完成的 run 不以來源標籤補齊缺少的候選。
+整合先寫暫存檔，全部成功才替換 annotations。部分整合不以來源標籤補齊缺少的候選；再次整合時，輸出會隨已完成批次增加。
 
 ## 訓練邊界
 

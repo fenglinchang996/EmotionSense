@@ -3,6 +3,7 @@
 from collections import Counter
 from collections.abc import Callable, Hashable, Iterable
 from pathlib import Path
+from random import Random
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -83,7 +84,9 @@ def prepared_record(record: dict) -> dict:
     return prepared.model_dump()
 
 
-def run_prepare(input_path: Path, output: Path) -> Counter:
+def run_prepare(
+    input_path: Path, output: Path, *, shuffle_seed: int | None = None
+) -> Counter:
     records = []
     seen = set()
     for number, record in enumerate(read_jsonl(input_path), 1):
@@ -97,4 +100,6 @@ def run_prepare(input_path: Path, output: Path) -> Counter:
             raise ValueError(f"{input_path}:{number}: {error}") from error
         seen.add(key)
         records.append(prepared)
+    if shuffle_seed is not None:
+        Random(shuffle_seed).shuffle(records)
     return write_output(output, records, Counter(input=len(records)))

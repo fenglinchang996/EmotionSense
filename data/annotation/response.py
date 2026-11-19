@@ -1,3 +1,6 @@
+from data.annotation.labels import validate_labels
+
+
 def object_schema(properties: dict) -> dict:
     return {
         "type": "object",
@@ -68,11 +71,7 @@ def validate_response(result: dict, records: list[dict], taxonomy: list[dict]) -
             labels = decision["labels"]
             location = f"{record['source']} unit {decision['unit_index']}"
 
-            if not labels or len(labels) != len(set(labels)):
-                raise ValueError(f"{location}: empty or duplicate labels")
-
-            if len(labels) > 1 and exclusive.intersection(labels):
-                raise ValueError(f"{location}: exclusive label must stand alone")
+            validate_labels(labels, exclusive, location)
 
             if not decision["evidence"].strip():
                 raise ValueError(f"{location}: empty evidence")
