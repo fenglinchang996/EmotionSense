@@ -11,6 +11,7 @@
 | [GoEmotions](https://github.com/google-research/google-research/tree/master/goemotions) | 英文 Reddit | 約 54,000 則短留言 | 27 情緒＋中性，多標籤 | **已下載**；[來源清單](sources/goemotions/source.json)的 11 檔齊全 | 短文本 | 沿用原資料列；作英文基準，標籤映射另定。 |
 | [BRIGHTER `chn`](https://huggingface.co/datasets/brighter-dataset/BRIGHTER-emotion-categories) | 簡中微博 | 8,326 則文本，已有 train／dev／test | 六類情緒可複選；皆無為中性 | 未下載 | 短文本 | 部分貼文含多句；沿用原貼文，不拆句繼承整篇標籤。 |
 | [Ren-CECps](https://aclanthology.org/D09-1150/) | 中文部落格 | 論文記載 35,096 句，附篇章結構 | 八類情緒及強度 | 未下載 | 短文本、長文本 | 先確認原始語料可取得與使用條件；按原篇切分，標籤需映射。 |
+| [Blog-1K](https://zenodo.org/records/7455623) | 英文部落格 | 20,166 篇文章，1,000 位作者 | 無 | **已下載原始檔**；見[來源說明](sources/blog1k/README.md) | 長文本 | 先確認文章清洗、逐篇 ID 與原文使用條件，再準備逐句標註。 |
 | [PTT](https://www.ptt.cc/) | 臺灣繁中論壇 | 文章與回覆串；本機已有 3,020 篇原始 HTML | 無 | **已試抓**；爬取程式及結構化樣本在本機，見[來源說明](sources/ptt/README.md) | 長文本、對話（短文本可提取推文） | 需篩原創、主題、個資與使用條件；保留主文、回覆和原串關係。 |
 | [Project Gutenberg](https://www.gutenberg.org/policy/robot_access.html) | 英文、偏舊 | 長篇小說、散文、詩詞 | 無 | 未下載 | 長文本 | 按作品挑選並保留章節；與當代口語分開評估。 |
 | [MovieNet](https://movienet.github.io/) | 多國電影；釋出文字主要為英文 | 本機展開 479 份劇本、815 份字幕，另有影音標註 | 無逐句情緒 | **已下載並展開**；[來源說明](sources/movienet/README.md) | 長文本、對話（英文） | 片單含中國、香港、臺灣電影，但本機劇本與字幕沒有可用的中文對話文本；先核對劇本／字幕對應、角色、句界及使用條件。字幕行不等於句子。 |
