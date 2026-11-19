@@ -1,24 +1,11 @@
-from .common import FULL_PATH, SOURCES_DIR, load_config, read_jsonl, write_jsonl
+from tasks.processing import merge_annotations as merge_sources
+
+from .common import FULL_PATH, SOURCES_DIR, load_config
 
 
 def merge_annotations() -> int:
     config = load_config()
-    datasets = config["data"]["datasets"]
-
-    seen = set()
-    records = []
-
-    for dataset in datasets:
-        path = SOURCES_DIR / dataset / "annotations.jsonl"
-        for record in read_jsonl(path):
-            key = tuple(unit["text"] for unit in record["units"])
-            if key in seen:
-                continue
-            seen.add(key)
-            records.append(record)
-
-    write_jsonl(FULL_PATH, records)
-    return len(records)
+    return merge_sources(SOURCES_DIR, config["data"]["datasets"], FULL_PATH)
 
 
 def main() -> None:

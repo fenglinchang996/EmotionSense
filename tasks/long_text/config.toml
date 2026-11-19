@@ -1,3 +1,6 @@
+[data]
+datasets = ["dailydialog"]
+
 [taxonomy]
 mapping = "go-compact"
 mapping_version = "v1"

@@ -1,12 +1,11 @@
-"""Merge integrated source annotations into the long-text task dataset."""
+from tasks.processing import merge_annotations as merge_sources
 
-from .common import FULL_PATH, SOURCE_PATH, read_jsonl, write_jsonl
+from .common import FULL_PATH, SOURCES_DIR, load_config
 
 
 def merge_annotations() -> int:
-    records = read_jsonl(SOURCE_PATH)
-    write_jsonl(FULL_PATH, records)
-    return len(records)
+    config = load_config()
+    return merge_sources(SOURCES_DIR, config["data"]["datasets"], FULL_PATH)
 
 
 def main() -> None:

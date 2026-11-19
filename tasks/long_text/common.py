@@ -9,12 +9,11 @@ CONFIG_PATH = TASK_DIR / "config.toml"
 ROOT = TASK_DIR.parent.parent
 ARTIFACTS_DIR = ROOT / "artifacts"
 
-SOURCE_PATH = ROOT / "data" / "sources" / "dailydialog" / "annotations.jsonl"
+SOURCES_DIR = ROOT / "data" / "sources"
 ANNOTATIONS_DIR = TASK_DIR / "annotations"
 FULL_PATH = ANNOTATIONS_DIR / "long-text.full.jsonl"
 
 SPLITS_DIR = ANNOTATIONS_DIR / "splits"
-SPLIT_NAMES = ("train", "dev", "test")
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict:

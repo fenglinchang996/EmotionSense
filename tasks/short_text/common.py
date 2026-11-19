@@ -14,7 +14,6 @@ ANNOTATIONS_DIR = TASK_DIR / "annotations"
 FULL_PATH = ANNOTATIONS_DIR / "short-text.full.jsonl"
 
 SPLITS_DIR = ANNOTATIONS_DIR / "splits"
-SPLIT_NAMES = ("train", "dev", "test")
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict:

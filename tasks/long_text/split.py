@@ -1,24 +1,11 @@
-"""Split complete records according to their original source_split."""
+from tasks.processing import make_splits
+from tasks.processing import write_splits as write_task_splits
 
-from .common import FULL_PATH, SPLIT_NAMES, SPLITS_DIR, read_jsonl, write_jsonl
-
-
-def make_splits(rows: list[dict]) -> dict[str, list[dict]]:
-    splits = {name: [] for name in SPLIT_NAMES}
-
-    for row in rows:
-        split_name = row["source_split"]
-        splits[split_name].append(row)
-
-    return splits
+from .common import FULL_PATH, SPLITS_DIR, read_jsonl
 
 
 def write_splits(splits: dict[str, list[dict]]) -> None:
-    for name in SPLIT_NAMES:
-        path = SPLITS_DIR / f"long-text.{name}.jsonl"
-        rows = splits[name]
-        write_jsonl(path, rows)
-        print(f"{name}: {len(rows)} records -> {path}")
+    write_task_splits(splits, SPLITS_DIR, "long-text")
 
 
 def main():

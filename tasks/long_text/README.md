@@ -1,12 +1,12 @@
 # 長文本與多輪對話情緒辨識
 
-以完整文章或對話為上下文，逐發言輸出多標籤結果。目前使用 DailyDialog。
+以完整文章或對話為上下文，逐句或逐發言輸出多標籤結果。
 
 ## 資料流程
 
 `來源 annotations → merge → long-text.full.jsonl → split → train／dev／test`
 
-`merge.py` 讀取 `data/sources/dailydialog/annotations.jsonl`，訓練答案使用 `units[].labels`。保留完整對話、發言順序與中繼資料，不按單句去重。`split.py` 依 `source_split` 切分，不重新抽樣。
+輸入由 [config.toml](config.toml) 的 `[data] datasets` 指定，訓練答案使用 `units[].labels`。合併、去重與切分規則見[任務資料處理](../README.md)。
 
 產物位於 `tasks/long_text/annotations/`：
 
@@ -19,7 +19,7 @@ annotations/
     └── long-text.test.jsonl
 ```
 
-來源標註更新後，在專案根目錄依序執行：
+來源標註或 `config.toml` 的 `datasets` 更新後，在專案根目錄依序執行：
 
 ```bash
 uv run python -m tasks.long_text.merge
