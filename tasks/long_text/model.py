@@ -1,6 +1,8 @@
 import torch
 from torch import nn
 
+torch.backends.mha.set_fastpath_enabled(False)
+
 
 def add_positional_encoding(
     x: torch.Tensor,
@@ -18,6 +20,16 @@ def add_positional_encoding(
     encoding[:, 1::2] = angles.cos()
 
     return x + encoding
+
+
+def make_speaker_bias(
+    speakers: torch.Tensor, head_bias: torch.Tensor
+) -> torch.Tensor:
+    same_speaker = speakers.unsqueeze(2) == speakers.unsqueeze(1)
+
+    bias = same_speaker.unsqueeze(1) * head_bias.view(1, -1, 1, 1)
+
+    return bias.flatten(0, 1)
 
 
 class SequenceClassifier(nn.Module):
@@ -39,9 +51,73 @@ class SequenceClassifier(nn.Module):
         )
         self.classifier = nn.Linear(dim, n_labels)
 
-    def forward(self, x: torch.Tensor, input_mask: torch.Tensor):
+    def forward(
+        self,
+        x: torch.Tensor,
+        input_mask: torch.Tensor,
+        *,
+        speakers: torch.Tensor | None = None,
+    ):
         x = self.input_norm(x)
         x = add_positional_encoding(x)
         x = self.encoder(x, src_key_padding_mask=~input_mask)
 
         return self.classifier(x)
+
+
+class SpeakerBiasClassifier(nn.Module):
+    def __init__(self, n_labels: int, dim: int, nhead=4, num_layers=2, dropout=0.2):
+        super().__init__()
+
+        self.head_bias = nn.Parameter(torch.zeros(nhead))
+        self.input_norm = nn.LayerNorm(dim)
+        self.encoder = nn.TransformerEncoder(
+            nn.TransformerEncoderLayer(
+                d_model=dim,
+                nhead=nhead,
+                dim_feedforward=dim * 4,
+                dropout=dropout,
+                activation="gelu",
+                batch_first=True,
+            ),
+            num_layers=num_layers,
+            enable_nested_tensor=False,
+        )
+        self.classifier = nn.Linear(dim, n_labels)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        input_mask: torch.Tensor,
+        *,
+        speakers: torch.Tensor | None = None,
+    ):
+        if speakers is None:
+            raise ValueError("speakers is required in SpeakerBiasClassifier")
+
+        x = self.input_norm(x)
+        x = add_positional_encoding(x)
+
+        attention_bias = make_speaker_bias(speakers, self.head_bias).to(
+            dtype=x.dtype
+        )
+
+        padding_mask = torch.zeros_like(input_mask, dtype=x.dtype).masked_fill(
+            ~input_mask, float("-inf")
+        )
+
+        x = self.encoder(
+            x, mask=attention_bias, src_key_padding_mask=padding_mask, is_causal=False
+        )
+
+        return self.classifier(x)
+
+
+def build_model(model_type: str, model_config: dict) -> nn.Module:
+    if model_type == "baseline":
+        return SequenceClassifier(**model_config)
+
+    if model_type == "speaker_bias":
+        return SpeakerBiasClassifier(**model_config)
+
+    raise ValueError(f"Unknown model type: {model_type}")

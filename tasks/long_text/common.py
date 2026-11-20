@@ -22,6 +22,7 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
 
 
 def get_checkpoint_path(config: dict) -> Path:
+    model_type = config["model_type"]
     mapping_name = config["taxonomy"]["mapping"].replace("-", "_")
     suffix = "_weighted" if config["train"]["use_pos_weight"] else ""
-    return ARTIFACTS_DIR / f"long_text_{mapping_name}{suffix}.pt"
+    return ARTIFACTS_DIR / f"long_text_{model_type}_{mapping_name}{suffix}.pt"

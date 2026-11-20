@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader, Dataset
@@ -7,13 +9,56 @@ from taxonomy.encoding import map_labels, multi_hot
 from .common import SPLITS_DIR, read_jsonl
 
 
+def encode_speaker_ids(speaker_ids: Sequence[str | None]) -> torch.Tensor:
+    speaker_map = {}
+    encoded = []
+
+    for speaker_id in speaker_ids:
+        if speaker_id not in speaker_map:
+            speaker_map[speaker_id] = len(speaker_map)
+        encoded.append(speaker_map[speaker_id])
+
+    return torch.tensor(encoded, dtype=torch.long)
+
+
+def build_speakers(rows: list[dict]) -> list[torch.Tensor]:
+    speakers = []
+
+    for row in rows:
+        units = row["units"]
+        speaker_ids = [unit.get("speaker_id") for unit in units]
+
+        if row["kind"] == "dialogue":
+            if any(speaker_id is None for speaker_id in speaker_ids):
+                raise ValueError(
+                    f"{row['source']}: dialogue contains missing speaker_id"
+                )
+        elif any(speaker_id is not None for speaker_id in speaker_ids):
+            raise ValueError(
+                f"{row['source']}: speaker_id should be None in short_text or article"
+            )
+
+        speakers.append(encode_speaker_ids(speaker_ids))
+
+    return speakers
+
+
 class SequenceDataset(Dataset):
     def __init__(
-        self, vectors: list[torch.Tensor], targets: list[list[list[int]]]
+        self,
+        vectors: list[torch.Tensor],
+        targets: list[list[list[int]]],
+        speakers: list[torch.Tensor],
     ) -> None:
         self.samples = [
-            (sequence_vectors, torch.tensor(sequence_targets, dtype=torch.float32))
-            for sequence_vectors, sequence_targets in zip(vectors, targets, strict=True)
+            (
+                sequence_vectors,
+                torch.tensor(sequence_targets, dtype=torch.float32),
+                sequence_speakers,
+            )
+            for sequence_vectors, sequence_targets, sequence_speakers in zip(
+                vectors, targets, speakers, strict=True
+            )
         ]
 
     def __len__(self):
@@ -54,29 +99,33 @@ def load_split(
 def collate_batch(batch):
     sequence_vectors = []
     sequence_targets = []
+    sequence_speakers = []
     sequence_input_masks = []
 
-    for vectors, targets in batch:
+    for vectors, targets, speakers in batch:
         sequence_vectors.append(vectors)
         sequence_targets.append(targets)
+        sequence_speakers.append(speakers)
         sequence_input_masks.append(torch.ones(len(vectors), dtype=torch.bool))
 
     inputs = pad_sequence(sequence_vectors, batch_first=True)
     targets = pad_sequence(sequence_targets, batch_first=True)
+    speakers = pad_sequence(sequence_speakers, batch_first=True, padding_value=-1)
     input_mask = pad_sequence(sequence_input_masks, batch_first=True)
     target_mask = input_mask & targets.bool().any(dim=-1)
 
-    return inputs, targets, input_mask, target_mask
+    return inputs, targets, speakers, input_mask, target_mask
 
 
 def make_loader(
     vectors: list[torch.Tensor],
     targets: list[list[list[int]]],
+    speakers: list[torch.Tensor],
     batch_size: int = 32,
     *,
     shuffle: bool = False,
 ) -> DataLoader:
-    dataset = SequenceDataset(vectors, targets)
+    dataset = SequenceDataset(vectors, targets, speakers)
     return DataLoader(
         dataset,
         batch_size=batch_size,

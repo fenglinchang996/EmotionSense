@@ -8,9 +8,9 @@ from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_e
 from utils.metrics import classification_metrics, print_metrics
 
 from .common import get_checkpoint_path, load_config
-from .data import load_split, make_loader
+from .data import build_speakers, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
-from .model import SequenceClassifier
+from .model import build_model
 
 
 @torch.inference_mode()
@@ -26,16 +26,17 @@ def evaluate_metrics(
     predictions = []
     actuals = []
 
-    for inputs, targets, input_mask, target_mask in loader:
+    for inputs, targets, speakers, input_mask, target_mask in loader:
         if not target_mask.any().item():
             continue
 
         inputs = inputs.to(device)
         targets = targets.to(device)
+        speakers = speakers.to(device)
         input_mask = input_mask.to(device)
         target_mask = target_mask.to(device)
 
-        logits = model(inputs, input_mask)
+        logits = model(inputs, input_mask, speakers=speakers)
         scores = logits[target_mask].sigmoid()
         predicted = scores >= threshold
         actual = targets[target_mask].bool()
@@ -70,7 +71,7 @@ def main():
     taxonomy_config = checkpoint["taxonomy_config"]
     target_labels = checkpoint["mapping"]["target_labels"]
 
-    model = SequenceClassifier(**checkpoint["model_config"])
+    model = build_model(checkpoint["model_type"], checkpoint["model_config"])
     model.load_state_dict(checkpoint["model_state"])
     model = model.to(device)
 
@@ -81,12 +82,11 @@ def main():
         raise ValueError("Mapping does not match the checkpoint snapshot")
 
     rows, targets = load_split(split_name, mapping, source_to_target)
+    speakers = build_speakers(rows)
 
     embedding_config = checkpoint["embedding_config"]
     dim = embedding_config["dim"]
-    metadata = get_vector_metadata(
-        rows, get_encoder_metadata(), get_embed_options(dim)
-    )
+    metadata = get_vector_metadata(rows, get_encoder_metadata(), get_embed_options(dim))
     try:
         vectors = load_vectors(split_name, metadata)
     except FileNotFoundError, ValueError:
@@ -104,6 +104,7 @@ def main():
     loader = make_loader(
         vectors,
         targets,
+        speakers,
         batch_size=evaluate_config["batch_size"],
         shuffle=False,
     )

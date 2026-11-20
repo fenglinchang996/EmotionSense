@@ -13,9 +13,9 @@ from .common import (
     load_config,
     load_mapping,
 )
-from .data import load_split, make_loader
+from .data import build_speakers, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
-from .model import SequenceClassifier
+from .model import build_model
 
 TRAIN_SPLIT_NAMES = ("train", "dev")
 
@@ -67,13 +67,14 @@ def load_training_vectors(
     return result
 
 
-def make_loaders(vectors, targets, batch_size: int = 32):
+def make_loaders(vectors, targets, speakers, batch_size: int = 32):
     loaders = {}
 
     for name in TRAIN_SPLIT_NAMES:
         loaders[name] = make_loader(
             vectors[name],
             targets[name],
+            speakers[name],
             batch_size=batch_size,
             shuffle=(name == "train"),
         )
@@ -107,19 +108,20 @@ def train_one_epoch(
     total_loss = 0.0
     total_units = 0
 
-    for inputs, targets, input_mask, target_mask in loader:
+    for inputs, targets, speakers, input_mask, target_mask in loader:
         unit_count = target_mask.sum().item()
         if unit_count == 0:
             continue
 
         inputs = inputs.to(device)
         targets = targets.to(device)
+        speakers = speakers.to(device)
         input_mask = input_mask.to(device)
         target_mask = target_mask.to(device)
 
         optimizer.zero_grad()
 
-        logits = model(inputs, input_mask)
+        logits = model(inputs, input_mask, speakers=speakers)
         loss = compute_loss(logits, targets, target_mask, pos_weight=pos_weight)
 
         loss.backward()
@@ -146,17 +148,18 @@ def evaluate_loss(
     total_loss = 0.0
     total_units = 0
 
-    for inputs, targets, input_mask, target_mask in loader:
+    for inputs, targets, speakers, input_mask, target_mask in loader:
         unit_count = target_mask.sum().item()
         if unit_count == 0:
             continue
 
         inputs = inputs.to(device)
         targets = targets.to(device)
+        speakers = speakers.to(device)
         input_mask = input_mask.to(device)
         target_mask = target_mask.to(device)
 
-        logits = model(inputs, input_mask)
+        logits = model(inputs, input_mask, speakers=speakers)
         loss = compute_loss(logits, targets, target_mask, pos_weight=pos_weight)
 
         total_loss += loss.item() * unit_count
@@ -191,8 +194,9 @@ def main():
         if train_config["use_pos_weight"]
         else None
     )
+    speakers = {name: build_speakers(rows) for name, rows in splits.items()}
     vectors = load_training_vectors(splits, embedding_config)
-    loaders = make_loaders(vectors, targets, batch_size=batch_size)
+    loaders = make_loaders(vectors, targets, speakers, batch_size=batch_size)
 
     torch.manual_seed(train_config["seed"])
 
@@ -202,7 +206,8 @@ def main():
         **config["model"],
     }
 
-    model = SequenceClassifier(**model_config).to(device)
+    model_type = config["model_type"]
+    model = build_model(model_type, model_config).to(device)
 
     optimizer = optim.AdamW(
         model.parameters(),
@@ -235,6 +240,7 @@ def main():
                     "taxonomy_config": taxonomy_config,
                     "embedding_config": embedding_config,
                     "train_config": train_config,
+                    "model_type": model_type,
                     "model_config": model_config,
                     "mapping": mapping,
                     "data_metadata": data_metadata,

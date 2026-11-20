@@ -1,12 +1,13 @@
 import torch
 from sentence_transformers import SentenceTransformer
 
+from tasks.long_text.data import encode_speaker_ids
 from utils.device import get_device
 from utils.embeddinggemma import load_encoder
 
 from .common import get_checkpoint_path, load_config
 from .embedding import get_vectors
-from .model import SequenceClassifier
+from .model import build_model
 
 
 class Predictor:
@@ -25,7 +26,7 @@ class Predictor:
         self.dim = checkpoint["model_config"]["dim"]
         self.batch_size = checkpoint["embedding_config"]["batch_size"]
 
-        self.model = SequenceClassifier(**checkpoint["model_config"])
+        self.model = build_model(checkpoint["model_type"], checkpoint["model_config"])
         self.model.load_state_dict(checkpoint["model_state"])
         self.model = self.model.to(self.device)
         self.model.eval()
@@ -33,10 +34,16 @@ class Predictor:
         self.encoder = encoder if encoder is not None else load_encoder()
 
     @torch.inference_mode()
-    def predict(self, text: str) -> list[dict]:
+    def predict(self, text: str, *, speaker_ids: list[str] | None = None) -> list[dict]:
         texts = [line.strip() for line in text.splitlines() if line.strip()]
         if not texts:
             return []
+
+        if speaker_ids is not None:
+            if len(speaker_ids) != len(texts):
+                raise ValueError("speaker_ids must match the number of non-empty lines")
+            if any(speaker_id is None for speaker_id in speaker_ids):
+                raise ValueError("dialogue contains missing speaker_id")
 
         rows = [{"units": [{"text": line} for line in texts]}]
 
@@ -46,8 +53,14 @@ class Predictor:
 
         inputs = first_sequence_vectors.unsqueeze(0).to(self.device)
         input_mask = torch.ones(inputs.shape[:2], dtype=torch.bool, device=self.device)
+        if speaker_ids is None:
+            speakers = torch.zeros(
+                inputs.shape[:2], dtype=torch.long, device=self.device
+            )
+        else:
+            speakers = encode_speaker_ids(speaker_ids).unsqueeze(0).to(self.device)
 
-        scores = self.model(inputs, input_mask).sigmoid()[0].cpu()
+        scores = self.model(inputs, input_mask, speakers=speakers).sigmoid()[0].cpu()
 
         results = []
         for line, unit_scores in zip(texts, scores):
