@@ -35,6 +35,8 @@ uv run python -m tasks.long_text.split
 | `baseline` | 不使用說話者資訊。 |
 | `speaker_bias` | 每個 attention head 學習一個同說話者偏置，不同說話者偏置固定為 `0`，跨 Encoder 層共用。設計原理見[可訓練關係偏置](speaker-modeling.md#3-t5-式可訓練關係偏置)。 |
 
+兩種模型都使用 `LayerNorm(語意向量) + position_scale × sin/cos 位置向量`。位置係數是單一可訓練純量，所有位置與維度共用。`model.position_scale` 設定訓練初始值；訓練後的值隨模型權重保存，載入時使用已學到的值。位置係數調整輸入向量，說話者偏置調整 attention 分數，兩者數值不代表同一尺度的影響力。
+
 對話的每個 unit 必須提供非空值的 `speaker_id`，遇到 `null` 就報錯。文章與單句要求 `speaker_id` 為 `null`，在模型內轉成全 `0` 的說話者編號。對話 ID 依每筆 record 內首次出現的順序轉成整數，tensor 在 Dataset、訓練迴圈與模型之間以 `speakers` 傳遞。
 
 訓練與評估逐發言套用[分類對應](../../taxonomy/taxonomy-map.md)，只對應方案納入的來源標籤。沒有剩餘標籤的發言不參與 loss 與評估，文字仍保留作為上下文。全零 target 僅作為無答案的占位值，不視為所有類別皆為負例。原始標註、合併檔與切分檔保留完整 fine 標籤。
@@ -45,7 +47,7 @@ uv run python -m tasks.long_text.evaluate
 uv run python -m tasks.long_text.predict
 ```
 
-訓練按 dev loss 保存最佳 epoch。`model_type`、`taxonomy.mapping` 與 `train.use_pos_weight` 決定模型檔名：未加權 go-compact 分別使用 `artifacts/long_text_baseline_go_compact.pt` 與 `artifacts/long_text_speaker_bias_go_compact.pt`；啟用加權會改選 `_weighted.pt`。相同設定重新訓練會覆寫同名模型。選定模型不存在時不改讀其他模型。
+訓練按 dev loss 保存最佳 epoch。`model_type`、`taxonomy.mapping` 與 `train.use_pos_weight` 決定模型檔名：未加權 go-compact 分別使用 `artifacts/long_text_baseline_go_compact.pt` 與 `artifacts/long_text_speaker_bias_go_compact.pt`；啟用加權會改選 `_weighted.pt`。相同模型種類、mapping 與加權設定使用同名模型，即使調整位置係數初始值也會覆寫。選定模型不存在時不改讀其他模型。
 
 向量快取位於 `artifacts/long_text_{train,dev,test}_vectors.pt`，以文本內容、順序、序列邊界與編碼器設定檢查有效性。train 準備 train／dev 向量，evaluate 準備 `evaluate.split` 選擇的切分向量。快取有效時直接讀取，缺少或 metadata 不符時重新計算並覆寫同一檔案。評估使用 checkpoint 的 embedding 設定。
 

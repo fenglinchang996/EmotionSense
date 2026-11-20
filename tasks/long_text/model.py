@@ -7,6 +7,8 @@ torch.backends.mha.set_fastpath_enabled(False)
 def add_positional_encoding(
     x: torch.Tensor,
     base: float = 10000.0,
+    *,
+    scale: float | torch.Tensor = 1.0,
 ) -> torch.Tensor:
     length, dim = x.shape[-2:]
 
@@ -19,7 +21,7 @@ def add_positional_encoding(
     encoding[:, 0::2] = angles.sin()
     encoding[:, 1::2] = angles.cos()
 
-    return x + encoding
+    return x + scale * encoding
 
 
 def make_speaker_bias(
@@ -33,9 +35,18 @@ def make_speaker_bias(
 
 
 class SequenceClassifier(nn.Module):
-    def __init__(self, n_labels: int, dim: int, nhead=4, num_layers=2, dropout=0.2):
+    def __init__(
+        self,
+        n_labels: int,
+        dim: int,
+        nhead=4,
+        num_layers=2,
+        dropout=0.2,
+        position_scale: float = 1.0,
+    ):
         super().__init__()
 
+        self.position_scale = nn.Parameter(torch.tensor(position_scale, dtype=torch.float32))
         self.input_norm = nn.LayerNorm(dim)
         self.encoder = nn.TransformerEncoder(
             nn.TransformerEncoderLayer(
@@ -59,16 +70,25 @@ class SequenceClassifier(nn.Module):
         speakers: torch.Tensor | None = None,
     ):
         x = self.input_norm(x)
-        x = add_positional_encoding(x)
+        x = add_positional_encoding(x, scale=self.position_scale)
         x = self.encoder(x, src_key_padding_mask=~input_mask)
 
         return self.classifier(x)
 
 
 class SpeakerBiasClassifier(nn.Module):
-    def __init__(self, n_labels: int, dim: int, nhead=4, num_layers=2, dropout=0.2):
+    def __init__(
+        self,
+        n_labels: int,
+        dim: int,
+        nhead=4,
+        num_layers=2,
+        dropout=0.2,
+        position_scale: float = 1.0,
+    ):
         super().__init__()
 
+        self.position_scale = nn.Parameter(torch.tensor(position_scale, dtype=torch.float32))
         self.head_bias = nn.Parameter(torch.zeros(nhead))
         self.input_norm = nn.LayerNorm(dim)
         self.encoder = nn.TransformerEncoder(
@@ -96,7 +116,7 @@ class SpeakerBiasClassifier(nn.Module):
             raise ValueError("speakers is required in SpeakerBiasClassifier")
 
         x = self.input_norm(x)
-        x = add_positional_encoding(x)
+        x = add_positional_encoding(x, scale=self.position_scale)
 
         attention_bias = make_speaker_bias(speakers, self.head_bias).to(
             dtype=x.dtype
