@@ -1249,8 +1249,8 @@ Unknown 關注可用資訊是否足以判讀。除了截斷與關鍵語境缺失
 [rules]: /Users/fenglin/Documents/EmotionSense/taxonomy/annotation-rules.md
 [discussion]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-fine-discussion.md
 [survey]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-survey.md
-[review]: /Users/fenglin/Documents/EmotionSense/data/sources/dailydialog/annotation_runs/fine-2026-11-19-2/review-discussion.md
-[comparison]: /Users/fenglin/Documents/EmotionSense/data/sources/dailydialog/annotation_runs/fine-2026-11-19-2/comparison.md
+[review]: ../data/sources/dailydialog/annotation_runs/fine-2026-11-19-2/review-discussion.md
+[comparison]: ../data/sources/dailydialog/annotation_runs/fine-2026-11-19-final/comparison.md
 [Go]: https://aclanthology.org/2020.acl-main.372.pdf
 [S]: https://aclanthology.org/S18-1001.pdf
 [W]: /Users/fenglin/Documents/EmotionSense/docs/references/gew-2012-rating-study.pdf
