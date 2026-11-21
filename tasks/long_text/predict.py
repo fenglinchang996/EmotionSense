@@ -1,3 +1,5 @@
+import argparse
+
 import torch
 from sentence_transformers import SentenceTransformer
 
@@ -12,10 +14,8 @@ from .model import build_model
 
 class Predictor:
     def __init__(
-        self, config: dict | None = None, *, encoder: SentenceTransformer | None = None
+        self, config: dict, *, encoder: SentenceTransformer | None = None
     ) -> None:
-        config = load_config() if config is None else config
-
         self.device = torch.device(get_device())
         self.checkpoint_path = ROOT / config["predict"]["checkpoint"]
 
@@ -76,6 +76,12 @@ class Predictor:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("article", "dialogue"))
+    args = parser.parse_args()
+
+    config = load_config(args.mode)
+
     print("請輸入文字，每行一個 unit；輸入空白行開始預測：")
 
     lines = []
@@ -88,7 +94,6 @@ def main():
     text = "\n".join(lines)
 
     print("正在載入模型……")
-    config = load_config()
     predictor = Predictor(config)
     results = predictor.predict(text)
 

@@ -1,23 +1,24 @@
+[dialogue]
 model_type = "speaker_bias"
 
-[data]
+[dialogue.data]
 datasets = ["dailydialog"]
 
-[taxonomy]
+[dialogue.taxonomy]
 mapping = "go-compact"
 mapping_version = "v2"
 
-[embedding]
+[dialogue.embedding]
 dim = 768
 batch_size = 64
 
-[model]
+[dialogue.model]
 nhead = 4
 num_layers = 2
 dropout = 0.2
 position_scale = 0.25
 
-[train]
+[dialogue.train]
 batch_size = 32
 epochs = 15
 learning_rate = 0.0001
@@ -25,13 +26,50 @@ weight_decay = 0.01
 seed = 42
 use_pos_weight = false
 
-[evaluate]
-checkpoint = "artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt"
+[dialogue.evaluate]
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-21_231727_814749/checkpoint.pt"
 batch_size = 32
-split = "dev"
+split = "test"
 threshold = 0.4
 
-[predict]
-checkpoint = "artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt"
+[dialogue.predict]
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-21_231727_814749/checkpoint.pt"
 threshold = 0.4
 
+[article]
+model_type = "baseline"
+
+[article.data]
+datasets = ["blog1k"]
+
+[article.taxonomy]
+mapping = "go-compact"
+mapping_version = "v2"
+
+[article.embedding]
+dim = 768
+batch_size = 64
+
+[article.model]
+nhead = 4
+num_layers = 2
+dropout = 0.2
+position_scale = 0.25
+
+[article.train]
+batch_size = 8
+epochs = 15
+learning_rate = 0.0001
+weight_decay = 0.01
+seed = 42
+use_pos_weight = false
+
+[article.evaluate]
+checkpoint = "artifacts/long_text/article/models/2026-11-22_053002_230693/checkpoint.pt"
+batch_size = 8
+split = "test"
+threshold = 0.3
+
+[article.predict]
+checkpoint = "artifacts/long_text/article/models/2026-11-22_053002_230693/checkpoint.pt"
+threshold = 0.3

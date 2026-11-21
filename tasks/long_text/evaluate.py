@@ -1,3 +1,4 @@
+import argparse
 import json
 
 import torch
@@ -11,7 +12,7 @@ from utils.hashing import file_sha256
 from utils.metrics import classification_metrics, print_metrics
 from utils.training import get_data_metadata
 
-from .common import ROOT, SPLITS_DIR, load_config
+from .common import ROOT, get_annotations_dir, get_artifacts_dir, load_config
 from .data import build_speakers, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import build_model
@@ -57,7 +58,14 @@ def evaluate_metrics(
 
 
 def main():
-    config = load_config()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("article", "dialogue"))
+    args = parser.parse_args()
+
+    config = load_config(args.mode)
+    splits_dir = get_annotations_dir(args.mode) / "splits"
+    vectors_dir = get_artifacts_dir(args.mode) / "vectors"
+
     evaluate_config = config["evaluate"]
     split_name = evaluate_config["split"]
     threshold = evaluate_config["threshold"]
@@ -86,10 +94,10 @@ def main():
     if mapping != checkpoint["mapping"]:
         raise ValueError("Mapping does not match the checkpoint snapshot")
 
-    rows, targets = load_split(split_name, mapping, source_to_target)
+    rows, targets = load_split(splits_dir, split_name, mapping, source_to_target)
 
     data_metadata = get_data_metadata(
-        {split_name: SPLITS_DIR / f"long-text.{split_name}.jsonl"}
+        {split_name: splits_dir / f"long-text.{split_name}.jsonl"}
     )
 
     speakers = build_speakers(rows)
@@ -98,10 +106,11 @@ def main():
     dim = embedding_config["dim"]
     metadata = get_vector_metadata(rows, get_encoder_metadata(), get_embed_options(dim))
     try:
-        vectors = load_vectors(split_name, metadata)
+        vectors = load_vectors(vectors_dir, split_name, metadata)
     except FileNotFoundError, ValueError:
         encoder = load_encoder()
         vectors = build_vectors(
+            vectors_dir,
             split_name,
             rows,
             encoder,

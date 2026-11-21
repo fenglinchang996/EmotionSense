@@ -1,4 +1,6 @@
+import argparse
 import json
+from pathlib import Path
 
 import torch
 import torch.nn.functional as F
@@ -10,8 +12,9 @@ from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_e
 from utils.training import compute_pos_weight, get_data_metadata
 
 from .common import (
-    SPLITS_DIR,
     create_model_dir,
+    get_annotations_dir,
+    get_artifacts_dir,
     load_config,
     load_mapping,
 )
@@ -22,27 +25,29 @@ from .model import build_model
 TRAIN_SPLIT_NAMES = ("train", "dev")
 
 
-def load_training_data(mapping_name: str, mapping_version: str):
+def load_training_data(splits_dir: Path, mapping_name: str, mapping_version: str):
     mapping, source_to_target = load_mapping(mapping_name, mapping_version)
 
     splits = {}
     targets = {}
 
     for name in TRAIN_SPLIT_NAMES:
-        splits[name], targets[name] = load_split(name, mapping, source_to_target)
+        splits[name], targets[name] = load_split(
+            splits_dir, name, mapping, source_to_target
+        )
 
     return mapping, splits, targets
 
 
-def training_metadata(datasets: list[str]) -> dict:
+def training_metadata(splits_dir: Path, datasets: list[str]) -> dict:
     split_paths = {
-        name: SPLITS_DIR / f"long-text.{name}.jsonl" for name in TRAIN_SPLIT_NAMES
+        name: splits_dir / f"long-text.{name}.jsonl" for name in TRAIN_SPLIT_NAMES
     }
     return {"datasets": datasets, **get_data_metadata(split_paths)}
 
 
 def load_training_vectors(
-    splits: dict[str, list[dict]], embedding_config: dict
+    vectors_dir: Path, splits: dict[str, list[dict]], embedding_config: dict
 ) -> dict[str, list[torch.Tensor]]:
     result = {}
     encoder = None
@@ -53,11 +58,12 @@ def load_training_vectors(
     for name, rows in splits.items():
         metadata = get_vector_metadata(rows, encoder_metadata, embed_options)
         try:
-            result[name] = load_vectors(name, metadata)
+            result[name] = load_vectors(vectors_dir, name, metadata)
         except FileNotFoundError, ValueError:
             if encoder is None:
                 encoder = load_encoder()
             result[name] = build_vectors(
+                vectors_dir,
                 name,
                 rows,
                 encoder,
@@ -174,7 +180,15 @@ def evaluate_loss(
 
 
 def main():
-    config = load_config()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("article", "dialogue"))
+    args = parser.parse_args()
+
+    config = load_config(args.mode)
+
+    splits_dir = get_annotations_dir(args.mode) / "splits"
+    artifacts_dir = get_artifacts_dir(args.mode)
+
     taxonomy_config = config["taxonomy"]
     train_config = config["train"]
     embedding_config = config["embedding"]
@@ -184,9 +198,9 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    data_metadata = training_metadata(config["data"]["datasets"])
+    data_metadata = training_metadata(splits_dir, config["data"]["datasets"])
     mapping, splits, targets = load_training_data(
-        taxonomy_config["mapping"], taxonomy_config["mapping_version"]
+        splits_dir, taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
     target_labels = mapping["target_labels"]
     pos_weight = (
@@ -197,7 +211,7 @@ def main():
         else None
     )
     speakers = {name: build_speakers(rows) for name, rows in splits.items()}
-    vectors = load_training_vectors(splits, embedding_config)
+    vectors = load_training_vectors(artifacts_dir / "vectors", splits, embedding_config)
     loaders = make_loaders(vectors, targets, speakers, batch_size=batch_size)
 
     torch.manual_seed(train_config["seed"])
@@ -218,7 +232,7 @@ def main():
     )
 
     best_dev_loss = float("inf")
-    model_dir = create_model_dir()
+    model_dir = create_model_dir(artifacts_dir / "models")
     checkpoint_path = model_dir / "checkpoint.pt"
     history = []
 

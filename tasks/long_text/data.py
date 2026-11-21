@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from pathlib import Path
 
 import torch
 from torch.nn.utils.rnn import pad_sequence
@@ -6,7 +7,7 @@ from torch.utils.data import DataLoader, Dataset
 
 from taxonomy.encoding import map_labels, multi_hot
 
-from .common import SPLITS_DIR, read_jsonl
+from .common import read_jsonl
 
 
 def encode_speaker_ids(speaker_ids: Sequence[str | None]) -> torch.Tensor:
@@ -69,10 +70,10 @@ class SequenceDataset(Dataset):
 
 
 def load_split(
-    split_name: str, mapping: dict, source_to_target: dict[str, str]
+    splits_dir: Path, split_name: str, mapping: dict, source_to_target: dict[str, str]
 ) -> tuple[list[dict], list[list[list[int]]]]:
     target_labels = mapping["target_labels"]
-    path = SPLITS_DIR / f"long-text.{split_name}.jsonl"
+    path = splits_dir / f"long-text.{split_name}.jsonl"
     rows = read_jsonl(path)
 
     targets = []

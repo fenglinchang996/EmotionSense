@@ -2,16 +2,18 @@
 
 以完整文章或對話為上下文，逐句或逐發言輸出多標籤結果。
 
+流程共用同一組指令，以 `article`／`dialogue` 選擇設定、資料與產物目錄。[config.toml](config.toml) 目前配置 `dialogue`；使用文章模式前，在同一檔案加入 `[article]` 及其各項設定。
+
 ## 資料流程
 
 `來源 annotations → merge → long-text.full.jsonl → split → train／dev／test`
 
-輸入由 [config.toml](config.toml) 的 `[data] datasets` 指定，訓練答案使用 `units[].labels`。合併、去重與切分規則見[任務資料處理](../README.md)。
+輸入由所選模式的 `data.datasets` 指定，例如 `[dialogue.data]` 下的 `datasets`。訓練答案使用 `units[].labels`。合併、去重與切分規則見[任務資料處理](../README.md)。
 
-產物位於 `tasks/long_text/annotations/`：
+產物位於 `tasks/long_text/annotations/<mode>/`，其中 `<mode>` 為 `article` 或 `dialogue`：
 
 ```text
-annotations/
+annotations/<mode>/
 ├── long-text.full.jsonl
 └── splits/
     ├── long-text.train.jsonl
@@ -22,13 +24,13 @@ annotations/
 來源標註或 `config.toml` 的 `datasets` 更新後，在專案根目錄依序執行：
 
 ```bash
-uv run python -m tasks.long_text.merge
-uv run python -m tasks.long_text.split
+uv run python -m tasks.long_text.merge dialogue
+uv run python -m tasks.long_text.split dialogue
 ```
 
 ## 模型與評估
 
-[config.toml](config.toml) 管理 mapping、模型、訓練、評估與推論設定。每個 unit 先取得句向量，再依序經位置編碼與 Transformer 分類。最上層的 `model_type` 選擇要訓練的模型，兩種模型共用資料處理、訓練、評估與預測流程：
+[config.toml](config.toml) 依模式管理 mapping、模型、訓練、評估與推論設定。每個 unit 先取得句向量，再依序經位置編碼與 Transformer 分類。各模式的 `model_type` 選擇要訓練的模型，兩種模型共用資料處理、訓練、評估與預測流程：
 
 | `model_type` | 說話者資訊 |
 | --- | --- |
@@ -42,17 +44,17 @@ uv run python -m tasks.long_text.split
 訓練與評估逐發言套用[分類對應](../../taxonomy/taxonomy-map.md)，只對應方案納入的來源標籤。沒有剩餘標籤的發言不參與 loss 與評估，文字仍保留作為上下文。全零 target 僅作為無答案的占位值，不視為所有類別皆為負例。原始標註、合併檔與切分檔保留完整 fine 標籤。
 
 ```bash
-uv run python -m tasks.long_text.train
-uv run python -m tasks.long_text.evaluate
-uv run python -m tasks.long_text.predict
+uv run python -m tasks.long_text.train dialogue
+uv run python -m tasks.long_text.evaluate dialogue
+uv run python -m tasks.long_text.predict dialogue
 ```
 
 ## 模型保存與選用
 
-每次訓練在 `artifacts/long_text/models/` 建立獨立目錄，目錄名稱使用包含微秒的時間戳。訓練按 dev loss 更新該目錄內的最佳 checkpoint，每輪完成後更新 loss 紀錄。
+每次訓練在 `artifacts/long_text/<mode>/models/` 建立獨立目錄，目錄名稱使用包含微秒的時間戳。訓練按 dev loss 更新該目錄內的最佳 checkpoint，每輪完成後更新 loss 紀錄。
 
 ```text
-artifacts/long_text/models/<model_id>/
+artifacts/long_text/<mode>/models/<model_id>/
 ├── checkpoint.pt
 ├── history.json
 └── evaluation.json
@@ -64,7 +66,7 @@ artifacts/long_text/models/<model_id>/
 | `history.json` | 每輪的 `epoch`、`train_loss`、`dev_loss`，包含未改善的輪次。 |
 | `evaluation.json` | 執行 evaluate 後產生，保存當次評估設定、權重 SHA-256、評估資料指紋及完整指標。每次評估覆寫同一檔案。 |
 
-評估與推論各自指定 checkpoint，路徑以專案根目錄為基準：
+評估與推論在所選模式的設定中各自指定 checkpoint，路徑以專案根目錄為基準。下表欄位皆相對於該模式，例如 `dialogue.evaluate.checkpoint`：
 
 | 設定 | 用途 |
 | --- | --- |
@@ -77,9 +79,11 @@ Checkpoint 的 `mapping` 保存訓練時的完整分類對應與輸出標籤順�
 
 ## 向量快取與推論輸入
 
-向量快取位於 `artifacts/long_text_{train,dev,test}_vectors.pt`，以文本內容、順序、序列邊界與編碼器設定檢查有效性。train 準備 train／dev 向量，evaluate 準備 `evaluate.split` 選擇的切分向量。快取有效時直接讀取，缺少或 metadata 不符時重新計算並覆寫同一檔案。評估使用 checkpoint 的 embedding 設定。
+向量快取位於 `artifacts/long_text/<mode>/vectors/long_text_{train,dev,test}_vectors.pt`，以文本內容、順序、序列邊界與編碼器設定檢查有效性。train 準備 train／dev 向量，evaluate 準備 `evaluate.split` 選擇的切分向量。快取有效時直接讀取，缺少或 metadata 不符時重新計算並覆寫同一檔案。評估使用 checkpoint 的 embedding 設定。
 
 推論從 checkpoint 的 `mapping` 取得標籤順序。predict 每個非空行是一個 unit，未提供說話者時視為單一敘述者。程式呼叫可透過 `predictor.predict(text, speaker_ids=["A", "B", "A"])` 提供對話 ID，數量須與非空行一致，且不能含 `None`。空白文本直接回傳空結果。互動 CLI 與網站目前使用純文字介面。
+
+程式建立 Predictor 時傳入所選模式的設定，例如 `Predictor(load_config("dialogue"))`。網站 API 在啟動時選用 `dialogue` 設定。
 
 ## 相關文件
 

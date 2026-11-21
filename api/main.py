@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
+from tasks.long_text.common import load_config as load_long_text_config
 from tasks.long_text.predict import Predictor as LongTextPredictor
 from tasks.short_text.predict import Predictor as ShortTextPredictor
 from utils.embeddinggemma import load_encoder
@@ -14,7 +15,9 @@ from utils.embeddinggemma import load_encoder
 async def lifespan(app: FastAPI):
     encoder = load_encoder()
     short_text_predictor = ShortTextPredictor(encoder=encoder)
-    long_text_predictor = LongTextPredictor(encoder=encoder)
+    long_text_predictor = LongTextPredictor(
+        load_long_text_config("dialogue"), encoder=encoder
+    )
 
     app.state.short_text_predictor = short_text_predictor
     app.state.long_text_predictor = long_text_predictor
