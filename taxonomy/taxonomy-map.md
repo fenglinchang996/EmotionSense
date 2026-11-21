@@ -8,8 +8,8 @@
 
 | 方案 | 輸出類數（含 neutral） | 用途與主要差異 |
 | --- | ---: | --- |
-| [go-compact](mapping-fine-to-go-compact-v1.json) | 24 | 以 fine 保留的 GoEmotions 類別為基礎，合併 annoyance→anger、excitement→joy、nervousness→fear，其餘不納入輸出。 |
-| [basic](mapping-fine-to-basic-v1.json) | 7 | 保留六種情緒與 neutral，來源群組沿用 go-compact，其餘不納入輸出。不依 fine 的 core 欄位選類別。 |
+| [go-compact](mapping-fine-to-go-compact-v2.json) | 27 | 各自保留 fine 中的 GoEmotions 類別與 neutral，其餘不納入輸出。 |
+| [basic](mapping-fine-to-basic-v1.json) | 7 | 保留六種情緒與 neutral，合併 annoyance→anger、excitement→joy、nervousness→fear，其餘不納入輸出。不依 fine 的 core 欄位選類別。 |
 
 完整來源對應、輸出順序與 `unmapped_sources` 以各 JSON 為準。檔案依 `mapping-{source_version}-to-{target_version}-{mapping_version}.json` 命名，檔內記錄相同三個欄位。
 
@@ -21,6 +21,6 @@
 
 ## 輸出解讀
 
-- 合併類別表示來源標籤的聯集，不表示來源概念同義。即使輸出名稱與 fine ID 相同，也應依完整來源群組解讀。例如 go-compact／basic 的 fear 包含緊張與焦慮，joy 包含興奮與熱情高昂。
+- 合併類別表示來源標籤的聯集，不表示來源概念同義。即使輸出名稱與 fine ID 相同，也應依完整來源群組解讀。例如 basic 的 fear 包含緊張與焦慮，joy 包含興奮與熱情高昂。
 - 來源原標籤先由各來源匯入程式對應為 fine，訓練時再套用本文件的方案。對應後仍保留多標籤，不強制取單一類別。
 - GoEmotions 的 neutral 用於無法確定文本表達任何列出情緒的情況；本專案 fine 另將資訊不足列為 unknown，兩者不直接互換。

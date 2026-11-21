@@ -1,0 +1,132 @@
+{
+  "source_version": "fine",
+  "target_version": "go-compact",
+  "mapping_version": "v2",
+  "target_labels": [
+    "admiration",
+    "amusement",
+    "anger",
+    "annoyance",
+    "approval",
+    "caring",
+    "confusion",
+    "curiosity",
+    "desire",
+    "disappointment",
+    "disapproval",
+    "disgust",
+    "embarrassment",
+    "fear",
+    "nervousness",
+    "gratitude",
+    "joy",
+    "excitement",
+    "love",
+    "optimism",
+    "pride",
+    "realization",
+    "relief",
+    "remorse",
+    "sadness",
+    "surprise",
+    "neutral"
+  ],
+  "target_to_sources": {
+    "admiration": [
+      "admiration"
+    ],
+    "amusement": [
+      "amusement"
+    ],
+    "anger": [
+      "anger"
+    ],
+    "annoyance": [
+      "annoyance"
+    ],
+    "approval": [
+      "approval"
+    ],
+    "caring": [
+      "caring"
+    ],
+    "confusion": [
+      "confusion"
+    ],
+    "curiosity": [
+      "curiosity"
+    ],
+    "desire": [
+      "desire"
+    ],
+    "disappointment": [
+      "disappointment"
+    ],
+    "disapproval": [
+      "disapproval"
+    ],
+    "disgust": [
+      "disgust"
+    ],
+    "embarrassment": [
+      "embarrassment"
+    ],
+    "fear": [
+      "fear"
+    ],
+    "nervousness": [
+      "nervousness"
+    ],
+    "gratitude": [
+      "gratitude"
+    ],
+    "joy": [
+      "joy"
+    ],
+    "excitement": [
+      "excitement"
+    ],
+    "love": [
+      "love"
+    ],
+    "optimism": [
+      "optimism"
+    ],
+    "pride": [
+      "pride"
+    ],
+    "realization": [
+      "realization"
+    ],
+    "relief": [
+      "relief"
+    ],
+    "remorse": [
+      "remorse"
+    ],
+    "sadness": [
+      "sadness"
+    ],
+    "surprise": [
+      "surprise"
+    ],
+    "neutral": [
+      "neutral"
+    ]
+  },
+  "unmapped_sources": [
+    "satisfaction",
+    "loneliness",
+    "boredom",
+    "contempt",
+    "jealousy",
+    "pessimism",
+    "helplessness",
+    "nostalgia",
+    "trust",
+    "confidence",
+    "doubt",
+    "interest",
+    "unknown"
+  ]
+}

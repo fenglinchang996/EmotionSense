@@ -36,7 +36,7 @@ horror、triumph、hate、awe 不獨立收錄，也不固定對應其他標籤�
 
 ## go-compact 與 basic 的滿意感處理
 
-滿意或知足不必然表達愉悅，不能僅因 satisfaction 帶有正向感受，就指定為 joy。go-compact 以 fine 保留的 GoEmotions 類別為基礎採用特定合併，basic 再沿用其中的對應群組。這些方案沒有把所有正向感受統一納入 joy，因此不單獨為滿意擴張它的來源範圍。
+滿意或知足不必然表達愉悅，不能僅因 satisfaction 帶有正向感受，就指定為 joy。go-compact 與 basic 的來源對應見[訓練分類對應](taxonomy-map.md#分類對應)。這些方案沒有把所有正向感受統一納入 joy，因此不單獨為滿意擴張它的來源範圍。
 
 這項取捨保留輸出的判讀意義，也接受部分資料不納入該方案的訓練與評估。未對應標籤的處理見[訓練分類對應](taxonomy-map.md#未對應標籤)，完整來源對應見各方案的 JSON。細分類別較少的輸出方案，不必為每個 fine 標籤指定替代類別，fine 仍保留滿意的獨立標註。
 
