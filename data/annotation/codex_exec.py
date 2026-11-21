@@ -84,7 +84,7 @@ def run_codex(
                     stdout=events,
                     stderr=errors,
                     check=True,
-                    timeout=600,
+                    timeout=900,
                 )
             return
 
