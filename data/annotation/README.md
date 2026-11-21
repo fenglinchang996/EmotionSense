@@ -20,7 +20,7 @@
 uv run -m data.annotation.annotate start <dataset> <run_name>
 ```
 
-`start` 保存本次設定、taxonomy、標註原則與輸入，依 prepared 順序分批並執行標註。預設每批 20 筆完整 record，模型為 `gpt-6.2-sol`、reasoning 為 `medium`、taxonomy 為 `fine`。批次大小、模型、reasoning 和 taxonomy 在建立 run 時選定，例如加上 `--batch-size 50` 改為每批 50 筆；完整參數見 `start --help`。
+`start` 保存本次設定、taxonomy、標註原則與輸入，依 prepared 順序分批並執行標註。預設每批 20 筆完整 record，runner 為 `codex`、模型為 `gpt-6.2-sol`、reasoning 為 `medium`、taxonomy 為 `fine`。批次大小、runner、模型、reasoning 和 taxonomy 在建立 run 時選定，例如加上 `--batch-size 50` 改為每批 50 筆；完整參數見 `start --help`。
 
 執行中斷或分次處理時，沿用同一個 run 續跑：
 

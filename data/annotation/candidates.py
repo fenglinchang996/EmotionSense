@@ -8,6 +8,7 @@ def write_batch_candidates(
     records: list[dict],
     result: dict,
     *,
+    runner: str,
     model: str,
     reasoning: str,
     taxonomy_version: str,
@@ -15,7 +16,12 @@ def write_batch_candidates(
     path = batch_dir / "candidate.jsonl"
     temp_path = path.with_suffix(".tmp")
     recorded_at = datetime.now(UTC).isoformat().replace("+00:00", "Z")
-    labeler = {"kind": "llm", "model": model, "reasoning": reasoning}
+    labeler = {
+        "kind": "llm",
+        "runner": runner,
+        "model": model,
+        "reasoning": reasoning,
+    }
 
     with temp_path.open("w", encoding="utf-8") as file:
         for record, answer in zip(records, result["records"], strict=True):

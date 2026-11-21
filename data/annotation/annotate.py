@@ -12,6 +12,7 @@ from data.annotation.prompt import build_prompt
 from data.annotation.response import build_response_schema
 
 ROOT = Path(__file__).resolve().parents[2]
+RUNNERS = ("codex",)
 
 
 def task_directory(dataset: str) -> Path:
@@ -30,12 +31,15 @@ def create_run(
     run_name: str,
     *,
     batch_size: int = 20,
+    runner: str = "codex",
     model: str = "gpt-6.2-sol",
     reasoning: str = "medium",
     taxonomy_version: str = "fine",
 ) -> Path:
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
+    if runner not in RUNNERS:
+        raise ValueError(f"Unsupported runner: {runner}")
 
     task_dir = task_directory(dataset)
     taxonomy_dir = ROOT / "taxonomy"
@@ -75,6 +79,7 @@ def create_run(
     write_json(
         run_dir / "run.json",
         {
+            "runner": runner,
             "model": model,
             "reasoning": reasoning,
             "taxonomy_version": taxonomy_version,
@@ -90,6 +95,9 @@ def run_batches(
     run_dir: Path, *, max_batches: int | None = None, workers: int = 1
 ) -> None:
     config = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    runner = config.get("runner", "codex")
+    if runner not in RUNNERS:
+        raise ValueError(f"Unsupported runner: {runner}")
     taxonomy = json.loads((run_dir / "taxonomy.json").read_text(encoding="utf-8"))
     schema = build_response_schema(taxonomy)
 
@@ -110,6 +118,7 @@ def run_batches(
             batch_dir,
             records,
             result,
+            runner=runner,
             model=config["model"],
             reasoning=config["reasoning"],
             taxonomy_version=config["taxonomy_version"],
@@ -160,6 +169,7 @@ def main() -> None:
         )
 
     start.add_argument("--batch-size", type=int, default=argparse.SUPPRESS)
+    start.add_argument("--runner", choices=RUNNERS, default=argparse.SUPPRESS)
     start.add_argument("--model", default=argparse.SUPPRESS)
     start.add_argument("--reasoning", default=argparse.SUPPRESS)
     start.add_argument("--taxonomy-version", default=argparse.SUPPRESS)

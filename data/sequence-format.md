@@ -52,7 +52,7 @@ extracted 沿用相同核心欄位，保存來源清理與去重後的紀錄，�
 | 欄位 | 規則 |
 | --- | --- |
 | `taxonomy_version` | 整筆標註使用的分類識別名稱，如 `fine`。 |
-| `labeler` | 整筆標註的產生者，包含 kind、model、reasoning。 |
+| `labeler` | 整筆標註的產生者，包含 kind、runner、model、reasoning。 |
 | `verified` | 整筆標註是否已依專案標準覆核。只覆核部分 units 時仍為 false。 |
 | `recorded_at` | 本批候選保存時間，同一批共用 UTC ISO 8601 字串，以 Z 結尾。 |
 | `units[].llm_labels` | LLM 對該單位的情緒標籤。 |
@@ -71,7 +71,7 @@ extracted 沿用相同核心欄位，保存來源清理與去重後的紀錄，�
     {"text": "謝謝你這段時間陪我準備。", "speaker_id": null, "llm_labels": ["gratitude"], "llm_evidence": "感謝對方在準備考試期間的陪伴。"}
   ],
   "taxonomy_version": "fine",
-  "labeler": {"kind": "llm", "model": "example-model", "reasoning": null},
+  "labeler": {"kind": "llm", "runner": "codex", "model": "example-model", "reasoning": null},
   "verified": false,
   "recorded_at": "2026-11-02T00:00:00.000001Z"
 }
@@ -81,7 +81,7 @@ extracted 沿用相同核心欄位，保存來源清理與去重後的紀錄，�
 
 每個 run 對應一組固定輸入和設定：
 
-- Run 目錄：`run.json` 記錄模型、reasoning、taxonomy 版本、prepared 的 SHA-256、批次大小與有序批次清單。`taxonomy.json` 和 `annotation-rules.md` 保存此次使用的定義與規則。
+- Run 目錄：`run.json` 記錄 runner、模型、reasoning、taxonomy 版本、prepared 的 SHA-256、批次大小與有序批次清單。`taxonomy.json` 和 `annotation-rules.md` 保存此次使用的定義與規則。
 - 批次輸入：`input.json` 保存該批完整 prepared records；`prompt.txt` 保存送給模型的指令、分類定義與對話。模型對每段對話獨立判斷所有 units。
 - 批次輸出：`response.json` 是模型依 schema 回傳的答案，`events.jsonl` 是執行事件。只有整批驗收通過才將暫存檔替換為 `candidate.jsonl`；續跑據此辨識已完成的批次。
 
