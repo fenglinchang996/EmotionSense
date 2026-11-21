@@ -14,9 +14,9 @@ COPY taxonomy/encoding.py ./taxonomy/encoding.py
 COPY tasks/ ./tasks/
 
 COPY artifacts/embeddinggemma-2-text/ ./artifacts/embeddinggemma-2-text/
-COPY artifacts/short_text_go_compact_weighted.pt \
-  artifacts/long_text_go_compact.pt \
-  ./artifacts/
+COPY artifacts/short_text_go_compact_v2_weighted.pt ./artifacts/
+COPY artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt \
+  ./artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt
 
 COPY web/dist/ ./web/dist/
 
