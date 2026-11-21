@@ -23,8 +23,10 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
 
 def get_checkpoint_path(config: dict) -> Path:
     mapping_name = config["taxonomy"]["mapping"].replace("-", "_")
+    mapping_version = config["taxonomy"]["mapping_version"]
+    version_suffix = "" if mapping_version == "v1" else f"_{mapping_version}"
     use_pos_weight = config["train"]["use_pos_weight"]
     return (
         ARTIFACTS_DIR
-        / f"short_text_{mapping_name}{'_weighted' if use_pos_weight else ''}.pt"
+        / f"short_text_{mapping_name}{version_suffix}{'_weighted' if use_pos_weight else ''}.pt"
     )

@@ -1,3 +1,5 @@
+import json
+
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
@@ -5,9 +7,11 @@ from torch.utils.data import DataLoader
 from taxonomy.encoding import load_mapping
 from utils.device import get_device
 from utils.embeddinggemma import get_embed_options, get_encoder_metadata, load_encoder
+from utils.hashing import file_sha256
 from utils.metrics import classification_metrics, print_metrics
+from utils.training import get_data_metadata
 
-from .common import get_checkpoint_path, load_config
+from .common import ROOT, SPLITS_DIR, load_config
 from .data import build_speakers, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import build_model
@@ -61,8 +65,9 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    checkpoint_path = get_checkpoint_path(config)
+    checkpoint_path = ROOT / evaluate_config["checkpoint"]
     print(f"Checkpoint: {checkpoint_path}")
+    checkpoint_sha256 = file_sha256(checkpoint_path)
     checkpoint = torch.load(
         checkpoint_path,
         map_location="cpu",
@@ -82,6 +87,11 @@ def main():
         raise ValueError("Mapping does not match the checkpoint snapshot")
 
     rows, targets = load_split(split_name, mapping, source_to_target)
+
+    data_metadata = get_data_metadata(
+        {split_name: SPLITS_DIR / f"long-text.{split_name}.jsonl"}
+    )
+
     speakers = build_speakers(rows)
 
     embedding_config = checkpoint["embedding_config"]
@@ -124,6 +134,19 @@ def main():
         f"Threshold: {threshold}"
     )
     print_metrics(metrics)
+
+    result = {
+        "evaluate_config": evaluate_config,
+        "checkpoint_sha256": checkpoint_sha256,
+        "data_metadata": data_metadata,
+        "metrics": metrics,
+    }
+    result_path = checkpoint_path.parent / "evaluation.json"
+    result_path.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"Saved evaluation: {result_path}")
 
 
 if __name__ == "__main__":

@@ -28,12 +28,12 @@ uv run python -m tasks.long_text.split
 
 ## 模型與評估
 
-[config.toml](config.toml) 管理 mapping、模型、訓練與評估設定。每個 unit 先取得句向量，再依序經位置編碼與 Transformer 分類。最上層的 `model_type` 選擇模型，兩種模型共用資料處理、訓練、評估與預測流程：
+[config.toml](config.toml) 管理 mapping、模型、訓練、評估與推論設定。每個 unit 先取得句向量，再依序經位置編碼與 Transformer 分類。最上層的 `model_type` 選擇要訓練的模型，兩種模型共用資料處理、訓練、評估與預測流程：
 
 | `model_type` | 說話者資訊 |
 | --- | --- |
 | `baseline` | 不使用說話者資訊。 |
-| `speaker_bias` | 每個 attention head 學習一個同說話者偏置，不同說話者偏置固定為 `0`，跨 Encoder 層共用。設計原理見[可訓練關係偏置](speaker-modeling.md#3-t5-式可訓練關係偏置)。 |
+| `speaker_bias` | 每層、每個 attention head 各自學習「同說話者其他句子」與「不同說話者句子」的偏置，當前句本身的偏置固定為 `0`。設計原理見[可訓練關係偏置](speaker-modeling.md#3-t5-式可訓練關係偏置)。 |
 
 兩種模型都使用 `LayerNorm(語意向量) + position_scale × sin/cos 位置向量`。位置係數是單一可訓練純量，所有位置與維度共用。`model.position_scale` 設定訓練初始值；訓練後的值隨模型權重保存，載入時使用已學到的值。位置係數調整輸入向量，說話者偏置調整 attention 分數，兩者數值不代表同一尺度的影響力。
 
@@ -47,13 +47,39 @@ uv run python -m tasks.long_text.evaluate
 uv run python -m tasks.long_text.predict
 ```
 
-訓練按 dev loss 保存最佳 epoch。`model_type`、`taxonomy.mapping` 與 `train.use_pos_weight` 決定模型檔名：未加權 go-compact 分別使用 `artifacts/long_text_baseline_go_compact.pt` 與 `artifacts/long_text_speaker_bias_go_compact.pt`；啟用加權會改選 `_weighted.pt`。相同模型種類、mapping 與加權設定使用同名模型，即使調整位置係數初始值也會覆寫。選定模型不存在時不改讀其他模型。
+## 模型保存與選用
+
+每次訓練在 `artifacts/long_text/models/` 建立獨立目錄，目錄名稱使用包含微秒的時間戳。訓練按 dev loss 更新該目錄內的最佳 checkpoint，每輪完成後更新 loss 紀錄。
+
+```text
+artifacts/long_text/models/<model_id>/
+├── checkpoint.pt
+├── history.json
+└── evaluation.json
+```
+
+| 檔案 | 內容與更新方式 |
+| --- | --- |
+| `checkpoint.pt` | 最佳輪次的權重、模型與訓練相關設定、分類對應、資料 metadata、epoch 與 dev loss。 |
+| `history.json` | 每輪的 `epoch`、`train_loss`、`dev_loss`，包含未改善的輪次。 |
+| `evaluation.json` | 執行 evaluate 後產生，保存當次評估設定、權重 SHA-256、評估資料指紋及完整指標。每次評估覆寫同一檔案。 |
+
+評估與推論各自指定 checkpoint，路徑以專案根目錄為基準：
+
+| 設定 | 用途 |
+| --- | --- |
+| `evaluate.checkpoint` | 要評估的權重。`evaluate.split` 選擇資料切分，`evaluate.threshold` 決定分類門檻。 |
+| `predict.checkpoint` | CLI 與網站的 Predictor 載入的權重。`predict.threshold` 決定 CLI 顯示標籤的門檻。 |
+
+兩者從選定 checkpoint 的 `model_type` 與 `model_config` 還原模型。訓練不會自動更改這兩個路徑；選用新模型時，將對應欄位改為新目錄內的 `checkpoint.pt`。
+
+Checkpoint 的 `mapping` 保存訓練時的完整分類對應與輸出標籤順序，`data_metadata.datasets` 保存設定中的資料集名稱，`data_metadata.split_sha256` 保存 train／dev 切分檔案的指紋。評估會核對完整分類對應，並另行記錄當次評估資料的指紋。資料切分維持共用，不複製到各模型目錄。比較已保存的評估結果時，應確認資料指紋、分類對應與門檻一致；資料更新後，可用目前資料重新評估候選模型。
+
+## 向量快取與推論輸入
 
 向量快取位於 `artifacts/long_text_{train,dev,test}_vectors.pt`，以文本內容、順序、序列邊界與編碼器設定檢查有效性。train 準備 train／dev 向量，evaluate 準備 `evaluate.split` 選擇的切分向量。快取有效時直接讀取，缺少或 metadata 不符時重新計算並覆寫同一檔案。評估使用 checkpoint 的 embedding 設定。
 
-Checkpoint 的 `model_type` 與 `model_config` 用於還原模型架構，`mapping` 保存訓練時的完整分類對應與輸出標籤順序，`data_metadata.split_sha256` 保存 train／dev 切分檔案的指紋。評估會核對完整分類對應，切分指紋只供追溯。推論從 checkpoint 的 `mapping` 取得標籤順序。標註 run 資訊保留在 annotations。
-
-`evaluate.split` 選擇 dev 或 test。互動預測與評估共用 `evaluate.threshold`。predict 每個非空行是一個 unit，未提供說話者時視為單一敘述者。程式呼叫可透過 `predictor.predict(text, speaker_ids=["A", "B", "A"])` 提供對話 ID，數量須與非空行一致，且不能含 `None`。空白文本直接回傳空結果。互動 CLI 與網站目前使用純文字介面。
+推論從 checkpoint 的 `mapping` 取得標籤順序。predict 每個非空行是一個 unit，未提供說話者時視為單一敘述者。程式呼叫可透過 `predictor.predict(text, speaker_ids=["A", "B", "A"])` 提供對話 ID，數量須與非空行一致，且不能含 `None`。空白文本直接回傳空結果。互動 CLI 與網站目前使用純文字介面。
 
 ## 相關文件
 

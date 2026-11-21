@@ -5,7 +5,7 @@ datasets = ["dailydialog"]
 
 [taxonomy]
 mapping = "go-compact"
-mapping_version = "v1"
+mapping_version = "v2"
 
 [embedding]
 dim = 768
@@ -26,7 +26,12 @@ seed = 42
 use_pos_weight = false
 
 [evaluate]
+checkpoint = "artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt"
 batch_size = 32
 split = "dev"
+threshold = 0.4
+
+[predict]
+checkpoint = "artifacts/long_text/models/2026-11-21_231727_814749/checkpoint.pt"
 threshold = 0.4
 

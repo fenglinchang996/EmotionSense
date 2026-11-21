@@ -1,3 +1,5 @@
+import json
+
 import torch
 import torch.nn.functional as F
 from torch import nn, optim
@@ -9,7 +11,7 @@ from utils.training import compute_pos_weight, get_data_metadata
 
 from .common import (
     SPLITS_DIR,
-    get_checkpoint_path,
+    create_model_dir,
     load_config,
     load_mapping,
 )
@@ -32,11 +34,11 @@ def load_training_data(mapping_name: str, mapping_version: str):
     return mapping, splits, targets
 
 
-def training_metadata() -> dict:
+def training_metadata(datasets: list[str]) -> dict:
     split_paths = {
         name: SPLITS_DIR / f"long-text.{name}.jsonl" for name in TRAIN_SPLIT_NAMES
     }
-    return get_data_metadata(split_paths)
+    return {"datasets": datasets, **get_data_metadata(split_paths)}
 
 
 def load_training_vectors(
@@ -182,7 +184,7 @@ def main():
     device = torch.device(get_device())
     print(f"Device: {device}")
 
-    data_metadata = training_metadata()
+    data_metadata = training_metadata(config["data"]["datasets"])
     mapping, splits, targets = load_training_data(
         taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
@@ -216,14 +218,27 @@ def main():
     )
 
     best_dev_loss = float("inf")
-    checkpoint_path = get_checkpoint_path(config)
-    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    model_dir = create_model_dir()
+    checkpoint_path = model_dir / "checkpoint.pt"
+    history = []
 
     for epoch in range(1, epochs + 1):
         train_loss = train_one_epoch(
             model, loaders["train"], optimizer, device, pos_weight=pos_weight
         )
         dev_loss = evaluate_loss(model, loaders["dev"], device, pos_weight=pos_weight)
+
+        history.append(
+            {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "dev_loss": dev_loss,
+            }
+        )
+        (model_dir / "history.json").write_text(
+            json.dumps(history, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
         print(
             f"Epoch {epoch:02d}/{epochs} "

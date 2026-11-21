@@ -54,12 +54,12 @@ uv run python -m tasks.short_text.split
 
 ## 模型檔與評估
 
-訓練、評估與預測共用 [config.toml](config.toml)，由 `taxonomy.mapping` 與 `train.use_pos_weight` 自動選擇 `artifacts/` 下的模型檔。例如 mapping 為 `go-compact` 時：
+訓練、評估與預測共用 [config.toml](config.toml)，由 `taxonomy.mapping`、`taxonomy.mapping_version` 與 `train.use_pos_weight` 自動選擇 `artifacts/` 下的模型檔。例如 mapping 為 `go-compact` v2 時：
 
-| `train.use_pos_weight` | 模型檔                              |
-| ---------------------- | ----------------------------------- |
-| `false`                | `short_text_go_compact.pt`          |
-| `true`                 | `short_text_go_compact_weighted.pt` |
+| `train.use_pos_weight` | 模型檔                                |
+| ---------------------- | ------------------------------------- |
+| `false`                | `short_text_go_compact_v2.pt`          |
+| `true`                 | `short_text_go_compact_v2_weighted.pt` |
 
 向量快取存於 `artifacts/short_text_<split>_vector.pt`，以切分文本內容的 `texts_sha256` 與編碼器設定檢查有效性；切換分類對應時可直接重用同一份向量快取。
 

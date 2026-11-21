@@ -5,7 +5,7 @@ from tasks.long_text.data import encode_speaker_ids
 from utils.device import get_device
 from utils.embeddinggemma import load_encoder
 
-from .common import get_checkpoint_path, load_config
+from .common import ROOT, load_config
 from .embedding import get_vectors
 from .model import build_model
 
@@ -17,7 +17,7 @@ class Predictor:
         config = load_config() if config is None else config
 
         self.device = torch.device(get_device())
-        self.checkpoint_path = get_checkpoint_path(config)
+        self.checkpoint_path = ROOT / config["predict"]["checkpoint"]
 
         checkpoint = torch.load(
             self.checkpoint_path, map_location="cpu", weights_only=True
@@ -93,7 +93,7 @@ def main():
     results = predictor.predict(text)
 
     print(f"Checkpoint: {predictor.checkpoint_path}")
-    threshold = config["evaluate"]["threshold"]
+    threshold = config["predict"]["threshold"]
 
     for result in results:
         predictions = [
