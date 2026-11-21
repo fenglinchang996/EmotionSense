@@ -24,12 +24,24 @@ def add_positional_encoding(
     return x + scale * encoding
 
 
-def make_speaker_bias(
-    speakers: torch.Tensor, head_bias: torch.Tensor
-) -> torch.Tensor:
+def make_speaker_bias(speakers: torch.Tensor, head_bias: torch.Tensor) -> torch.Tensor:
     same_speaker = speakers.unsqueeze(2) == speakers.unsqueeze(1)
 
-    bias = same_speaker.unsqueeze(1) * head_bias.view(1, -1, 1, 1)
+    self_mask = torch.eye(
+        speakers.shape[1],
+        dtype=torch.bool,
+        device=speakers.device,
+    )
+    same_other = same_speaker & ~self_mask
+    different_speaker = ~same_speaker
+
+    same_bias = head_bias[:, 0].view(1, -1, 1, 1)
+    different_bias = head_bias[:, 1].view(1, -1, 1, 1)
+
+    bias = (
+        same_other.unsqueeze(1) * same_bias
+        + different_speaker.unsqueeze(1) * different_bias
+    )
 
     return bias.flatten(0, 1)
 
@@ -46,7 +58,9 @@ class SequenceClassifier(nn.Module):
     ):
         super().__init__()
 
-        self.position_scale = nn.Parameter(torch.tensor(position_scale, dtype=torch.float32))
+        self.position_scale = nn.Parameter(
+            torch.tensor(position_scale, dtype=torch.float32)
+        )
         self.input_norm = nn.LayerNorm(dim)
         self.encoder = nn.TransformerEncoder(
             nn.TransformerEncoderLayer(
@@ -88,8 +102,10 @@ class SpeakerBiasClassifier(nn.Module):
     ):
         super().__init__()
 
-        self.position_scale = nn.Parameter(torch.tensor(position_scale, dtype=torch.float32))
-        self.head_bias = nn.Parameter(torch.zeros(nhead))
+        self.position_scale = nn.Parameter(
+            torch.tensor(position_scale, dtype=torch.float32)
+        )
+        self.head_bias = nn.Parameter(torch.zeros(num_layers, nhead, 2))
         self.input_norm = nn.LayerNorm(dim)
         self.encoder = nn.TransformerEncoder(
             nn.TransformerEncoderLayer(
@@ -118,17 +134,18 @@ class SpeakerBiasClassifier(nn.Module):
         x = self.input_norm(x)
         x = add_positional_encoding(x, scale=self.position_scale)
 
-        attention_bias = make_speaker_bias(speakers, self.head_bias).to(
-            dtype=x.dtype
-        )
-
         padding_mask = torch.zeros_like(input_mask, dtype=x.dtype).masked_fill(
             ~input_mask, float("-inf")
         )
 
-        x = self.encoder(
-            x, mask=attention_bias, src_key_padding_mask=padding_mask, is_causal=False
-        )
+        for layer, head_bias in zip(self.encoder.layers, self.head_bias, strict=True):
+            attention_bias = make_speaker_bias(speakers, head_bias).to(dtype=x.dtype)
+            x = layer(
+                x,
+                src_mask=attention_bias,
+                src_key_padding_mask=padding_mask,
+                is_causal=False,
+            )
 
         return self.classifier(x)
 

@@ -1,4 +1,4 @@
-model_type = "baseline"
+model_type = "speaker_bias"
 
 [data]
 datasets = ["dailydialog"]
