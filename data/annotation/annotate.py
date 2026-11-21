@@ -30,7 +30,7 @@ def create_run(
     run_name: str,
     *,
     batch_size: int = 20,
-    model: str = "gpt-6-sol",
+    model: str = "gpt-6.2-sol",
     reasoning: str = "medium",
     taxonomy_version: str = "fine",
 ) -> Path:
@@ -43,12 +43,22 @@ def create_run(
     prepared = (task_dir / "prepared.jsonl").read_bytes()
     records = [json.loads(line) for line in prepared.splitlines()]
     taxonomy = load_taxonomy(taxonomy_dir / f"taxonomy-{taxonomy_version}.jsonl")
-    rules = (taxonomy_dir / "annotation-rules.md").read_text(encoding="utf-8")
+    rule_files = {
+        "common": "annotation-rules.md",
+        "article": "annotation-rules-article.md",
+        "dialogue": "annotation-rules-dialogue.md",
+        "short_text": "annotation-rules-short-text.md",
+    }
+    rules = {
+        kind: (taxonomy_dir / filename).read_text(encoding="utf-8")
+        for kind, filename in rule_files.items()
+    }
 
     run_dir = task_dir / "annotation_runs" / run_name
     run_dir.mkdir(parents=True)
     write_json(run_dir / "taxonomy.json", taxonomy)
-    (run_dir / "annotation-rules.md").write_text(rules, encoding="utf-8")
+    for kind, filename in rule_files.items():
+        (run_dir / filename).write_text(rules[kind], encoding="utf-8")
 
     batches = []
     for start in range(0, len(records), batch_size):

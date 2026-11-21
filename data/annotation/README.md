@@ -10,13 +10,17 @@
 
 標註提示使用各標籤的核心定義（`definition_zh`）與[共用標註原則](../../taxonomy/annotation-rules.md)，並保留 `id`、`zh`、`label_kind` 與 `exclusive` 等識別及互斥資訊。`boundary_zh` 不傳入提示，留在分類文件中供檢視案例時參考。每個 run 的 `taxonomy.json` 仍保存完整分類，實際送給 LLM 的內容以各批次的 `prompt.txt` 為準。
 
+標註原則分為共用規則與各資料結構的專屬檔案。建立提示時，依該批紀錄的 `kind` 選取適用檔案，連同共用規則送入模型；run 內保存這四份規則檔案。
+
+各資料結構的專屬原則見[文章](../../taxonomy/annotation-rules-article.md)、[對話](../../taxonomy/annotation-rules-dialogue.md)與[句子（短文本）](../../taxonomy/annotation-rules-short-text.md)。
+
 先確認本機可以使用已登入的 `codex` CLI，並將 `<run_name>` 換成新的 run 名稱。在專案根目錄執行：
 
 ```bash
 uv run -m data.annotation.annotate start <dataset> <run_name>
 ```
 
-`start` 保存本次設定、taxonomy、標註原則與輸入，依 prepared 順序分批並執行標註。預設每批 20 筆完整 record，模型為 `gpt-6-sol`、reasoning 為 `medium`、taxonomy 為 `fine`。批次大小、模型、reasoning 和 taxonomy 在建立 run 時選定，例如加上 `--batch-size 50` 改為每批 50 筆；完整參數見 `start --help`。
+`start` 保存本次設定、taxonomy、標註原則與輸入，依 prepared 順序分批並執行標註。預設每批 20 筆完整 record，模型為 `gpt-6.2-sol`、reasoning 為 `medium`、taxonomy 為 `fine`。批次大小、模型、reasoning 和 taxonomy 在建立 run 時選定，例如加上 `--batch-size 50` 改為每批 50 筆；完整參數見 `start --help`。
 
 執行中斷或分次處理時，沿用同一個 run 續跑：
 

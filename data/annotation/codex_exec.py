@@ -29,7 +29,7 @@ def run_codex(
     schema: dict,
     batch_dir: Path,
     *,
-    model: str = "gpt-6-sol",
+    model: str = "gpt-6.2-sol",
     reasoning: str = "medium",
 ) -> None:
     batch_dir = batch_dir.resolve()
