@@ -74,6 +74,9 @@ class PartialIntegrationTests(unittest.TestCase):
                     for record in batch_records
                 ]
                 write_jsonl(run_dir / batch_name / "candidate.jsonl", candidates)
+                (run_dir / batch_name / "input.json").write_text(
+                    json.dumps(batch_records), encoding="utf-8"
+                )
 
             output = source_dir / "annotations.jsonl"
             output.write_text("previous output\n", encoding="utf-8")
@@ -102,6 +105,24 @@ class PartialIntegrationTests(unittest.TestCase):
                     [row["source"]["record_id"] for row in read_jsonl(output)],
                     ["0", "1", "2", "3", "4"],
                 )
+
+                # A continued run may have a short batch before later full batches.
+                write_candidates("batch_0002", records[2:3])
+                write_candidates("batch_0003", records[3:])
+                integration.integrate("example", "sample", llm_only=True)
+                self.assertEqual(
+                    [row["source"]["record_id"] for row in read_jsonl(output)],
+                    ["0", "1", "2", "3", "4"],
+                )
+
+                previous_output = output.read_bytes()
+                input_path = run_dir / "batch_0003" / "input.json"
+                changed = json.loads(input_path.read_text())
+                changed[0]["units"][0]["text"] = "Changed input."
+                input_path.write_text(json.dumps(changed), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Batch input does not match prepared"):
+                    integration.integrate("example", "sample", llm_only=True)
+                self.assertEqual(output.read_bytes(), previous_output)
 
 
 if __name__ == "__main__":

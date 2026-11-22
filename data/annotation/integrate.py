@@ -99,12 +99,22 @@ def integrate(
             )
         selected_records = []
         candidates = []
-        for index, name in enumerate(config["batches"]):
+        records_by_source = {
+            (record["source"]["dataset"], record["source"]["record_id"]): record
+            for record in records
+        }
+        for name in config["batches"]:
             path = run_dir / name / "candidate.jsonl"
             if not path.is_file():
                 continue
-            start = index * config["batch_size"]
-            batch_records = records[start : start + config["batch_size"]]
+            batch_records = json.loads(
+                (run_dir / name / "input.json").read_text(encoding="utf-8")
+            )
+            for record in batch_records:
+                source = record["source"]
+                key = (source["dataset"], source["record_id"])
+                if records_by_source.get(key) != record:
+                    raise ValueError(f"Batch input does not match prepared: {name} {source}")
             with path.open(encoding="utf-8") as file:
                 batch_candidates = [json.loads(line) for line in file]
             if len(batch_candidates) != len(batch_records):
