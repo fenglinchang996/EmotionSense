@@ -56,6 +56,7 @@ uv run python -m tasks.long_text.predict dialogue
 ```text
 artifacts/long_text/<mode>/models/<model_id>/
 ├── checkpoint.pt
+├── metadata.json
 ├── history.json
 └── evaluation.json
 ```
@@ -63,6 +64,7 @@ artifacts/long_text/<mode>/models/<model_id>/
 | 檔案 | 內容與更新方式 |
 | --- | --- |
 | `checkpoint.pt` | 最佳輪次的權重、模型與訓練相關設定、分類對應、資料 metadata、epoch 與 dev loss。 |
+| `metadata.json` | 與最佳 checkpoint 同步更新，保存其中除權重外的全部資訊，以縮排與中文原文呈現，方便直接閱讀與比較設定。 |
 | `history.json` | 每輪的 `epoch`、`train_loss`、`dev_loss`，包含未改善的輪次。 |
 | `evaluation.json` | 執行 evaluate 後產生，保存當次評估設定、權重 SHA-256、評估資料指紋及完整指標。每次評估覆寫同一檔案。 |
 

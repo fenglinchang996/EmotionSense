@@ -16,7 +16,10 @@ batch_size = 64
 nhead = 4
 num_layers = 2
 dropout = 0.2
+use_position_encoding = true
 position_scale = 0.25
+use_position_bias = true
+relative_position_max_distance = 16
 
 [dialogue.train]
 batch_size = 32
@@ -27,13 +30,13 @@ seed = 42
 use_pos_weight = false
 
 [dialogue.evaluate]
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-21_231727_814749/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-22_155656_142023/checkpoint.pt"
 batch_size = 32
 split = "test"
 threshold = 0.4
 
 [dialogue.predict]
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-21_231727_814749/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-22_155656_142023/checkpoint.pt"
 threshold = 0.4
 
 [article]
@@ -54,7 +57,10 @@ batch_size = 64
 nhead = 4
 num_layers = 2
 dropout = 0.2
+use_position_encoding = true
 position_scale = 0.25
+use_position_bias = true
+relative_position_max_distance = 16
 
 [article.train]
 batch_size = 8
@@ -65,11 +71,11 @@ seed = 42
 use_pos_weight = false
 
 [article.evaluate]
-checkpoint = "artifacts/long_text/article/models/2026-11-22_053002_230693/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/models/2026-11-22_162421_953813/checkpoint.pt"
 batch_size = 8
 split = "test"
 threshold = 0.3
 
 [article.predict]
-checkpoint = "artifacts/long_text/article/models/2026-11-22_053002_230693/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/models/2026-11-22_162421_953813/checkpoint.pt"
 threshold = 0.3

@@ -263,20 +263,28 @@ def main():
         if dev_loss < best_dev_loss:
             best_dev_loss = dev_loss
 
+            metadata = {
+                "model_type": model_type,
+                "epoch": epoch,
+                "dev_loss": dev_loss,
+                "model_config": model_config,
+                "train_config": train_config,
+                "embedding_config": embedding_config,
+                "taxonomy_config": taxonomy_config,
+                "mapping": mapping,
+                "data_metadata": data_metadata,
+            }
+
             torch.save(
                 {
+                    **metadata,
                     "model_state": model.state_dict(),
-                    "taxonomy_config": taxonomy_config,
-                    "embedding_config": embedding_config,
-                    "train_config": train_config,
-                    "model_type": model_type,
-                    "model_config": model_config,
-                    "mapping": mapping,
-                    "data_metadata": data_metadata,
-                    "epoch": epoch,
-                    "dev_loss": dev_loss,
                 },
                 checkpoint_path,
+            )
+            (model_dir / "metadata.json").write_text(
+                json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
             )
             print(f"Saved best model: {checkpoint_path}")
 
