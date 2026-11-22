@@ -5,6 +5,7 @@
 ## 開發與目錄約定
 
 - Python 指令一律透過 `uv run` 執行。
+- 一律走既有程式支援的流程。不支援的情況，先與使用者討論並取得同意，不自行新增設定或繞過流程。
 - 核心目錄與入口：
   - `docs/`：任務定義與系統規格（見 `docs/target-definition.md`）。
   - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見[分類定義](taxonomy/taxonomy-fine.md)與[訓練映射](taxonomy/taxonomy-map.md)）。
