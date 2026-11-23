@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 
 import torch
@@ -97,7 +98,7 @@ def load_split(
     return rows, targets
 
 
-def collate_batch(batch):
+def collate_batch(batch, *, use_context: bool = True):
     sequence_vectors = []
     sequence_targets = []
     sequence_speakers = []
@@ -109,10 +110,16 @@ def collate_batch(batch):
         sequence_speakers.append(speakers)
         sequence_input_masks.append(torch.ones(len(vectors), dtype=torch.bool))
 
-    inputs = pad_sequence(sequence_vectors, batch_first=True)
-    targets = pad_sequence(sequence_targets, batch_first=True)
-    speakers = pad_sequence(sequence_speakers, batch_first=True, padding_value=-1)
-    input_mask = pad_sequence(sequence_input_masks, batch_first=True)
+    if use_context:
+        inputs = pad_sequence(sequence_vectors, batch_first=True)
+        targets = pad_sequence(sequence_targets, batch_first=True)
+        speakers = pad_sequence(sequence_speakers, batch_first=True, padding_value=-1)
+        input_mask = pad_sequence(sequence_input_masks, batch_first=True)
+    else:
+        inputs = torch.cat(sequence_vectors).unsqueeze(1)
+        targets = torch.cat(sequence_targets).unsqueeze(1)
+        speakers = torch.cat(sequence_speakers).unsqueeze(1)
+        input_mask = torch.cat(sequence_input_masks).unsqueeze(1)
     target_mask = input_mask & targets.bool().any(dim=-1)
 
     return inputs, targets, speakers, input_mask, target_mask
@@ -125,11 +132,12 @@ def make_loader(
     batch_size: int = 32,
     *,
     shuffle: bool = False,
+    use_context: bool = True,
 ) -> DataLoader:
     dataset = SequenceDataset(vectors, targets, speakers)
     return DataLoader(
         dataset,
         batch_size=batch_size,
         shuffle=shuffle,
-        collate_fn=collate_batch,
+        collate_fn=partial(collate_batch, use_context=use_context),
     )

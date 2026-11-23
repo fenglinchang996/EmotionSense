@@ -1,5 +1,6 @@
 import argparse
 import json
+from datetime import datetime
 
 import torch
 from torch import nn
@@ -104,9 +105,11 @@ def main():
 
     embedding_config = checkpoint["embedding_config"]
     dim = embedding_config["dim"]
-    metadata = get_vector_metadata(rows, get_encoder_metadata(), get_embed_options(dim))
+    vector_metadata = get_vector_metadata(
+        rows, get_encoder_metadata(), get_embed_options(dim)
+    )
     try:
-        vectors = load_vectors(vectors_dir, split_name, metadata)
+        vectors = load_vectors(vectors_dir, split_name, vector_metadata)
     except FileNotFoundError, ValueError:
         encoder = load_encoder()
         vectors = build_vectors(
@@ -114,7 +117,7 @@ def main():
             split_name,
             rows,
             encoder,
-            metadata,
+            vector_metadata,
             dim=dim,
             batch_size=embedding_config["batch_size"],
         )
@@ -126,6 +129,7 @@ def main():
         speakers,
         batch_size=evaluate_config["batch_size"],
         shuffle=False,
+        use_context=evaluate_config["use_context"],
     )
 
     metrics = evaluate_metrics(
@@ -144,13 +148,33 @@ def main():
     )
     print_metrics(metrics)
 
-    result = {
-        "evaluate_config": evaluate_config,
+    evaluation_metadata = {
+        "evaluate_config": {
+            key: value for key, value in evaluate_config.items() if key != "checkpoint"
+        },
         "checkpoint_sha256": checkpoint_sha256,
         "data_metadata": data_metadata,
+        "vector_metadata": vector_metadata,
+    }
+    result = {
+        "metadata": evaluation_metadata,
+        "checkpoint": str(checkpoint_path),
         "metrics": metrics,
     }
-    result_path = checkpoint_path.parent / "evaluation.json"
+
+    evaluated_at = datetime.now().astimezone()
+    result["evaluated_at"] = evaluated_at.isoformat()
+
+    for path in sorted(checkpoint_path.parent.glob("evaluation*.json")):
+        previous = json.loads(path.read_text(encoding="utf-8"))
+
+        if previous.get("metadata") == evaluation_metadata:
+            result_path = path
+            break
+    else:
+        timestamp = evaluated_at.strftime("%Y-%m-%d_%H%M%S_%f")
+        result_path = checkpoint_path.parent / f"evaluation-{timestamp}.json"
+
     result_path.write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
