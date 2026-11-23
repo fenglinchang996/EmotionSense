@@ -75,7 +75,16 @@ artifacts/long_text/<mode>/models/<model_id>/
 | `evaluate.checkpoint` | 要評估的權重。`evaluate.split` 選擇資料切分，`evaluate.threshold` 決定分類門檻。 |
 | `predict.checkpoint` | CLI 與網站的 Predictor 載入的權重。`predict.threshold` 決定 CLI 顯示標籤的門檻。 |
 
-兩者從選定 checkpoint 的 `model_type` 與 `model_config` 還原模型。訓練不會自動更改這兩個路徑；選用新模型時，將對應欄位改為新目錄內的 `checkpoint.pt`。
+兩者從選定 checkpoint 的 `model_type` 與 `model_config` 還原模型。評估時將 `evaluate.checkpoint` 指向要比較的原始模型目錄，評估結果保存在該目錄。
+
+`predict.checkpoint` 固定指向 `artifacts/long_text/<mode>/final/checkpoint.pt`。決定最終模型後，將該模型的 `checkpoint.pt` 與 `metadata.json` 複製到 `final/`，保留原始模型目錄。訓練不會自動更新 `final/`。以下以對話模型為例，將 `<model_id>` 換成選定的模型目錄名稱；文章模型則將 `dialogue` 換成 `article`：
+
+```bash
+mkdir -p artifacts/long_text/dialogue/final
+cp artifacts/long_text/dialogue/models/<model_id>/{checkpoint.pt,metadata.json} artifacts/long_text/dialogue/final/
+```
+
+Dockerfile 從對話模型的固定 `final/` 路徑打包權重，更新模型後不需再改路徑。CLI 載入時會讀取新檔案，已啟動的 API 需重新啟動，容器部署則需重新建置映像檔並部署。
 
 Checkpoint 的 `mapping` 保存訓練時的完整分類對應與輸出標籤順序，`data_metadata.datasets` 保存設定中的資料集名稱，`data_metadata.split_sha256` 保存 train／dev 切分檔案的指紋。評估會核對完整分類對應，並另行記錄當次評估資料的指紋。資料切分維持共用，不複製到各模型目錄。比較已保存的評估結果時，應確認資料指紋、分類對應與門檻一致；資料更新後，可用目前資料重新評估候選模型。
 

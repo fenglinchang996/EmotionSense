@@ -42,7 +42,7 @@ split = "test"
 threshold = 0.4
 
 [dialogue.predict]
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-23_180409_967146/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/final/checkpoint.pt"
 threshold = 0.4
 
 [article]
@@ -89,5 +89,5 @@ split = "test"
 threshold = 0.4
 
 [article.predict]
-checkpoint = "artifacts/long_text/article/models/2026-11-23_183240_164627/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/final/checkpoint.pt"
 threshold = 0.4
