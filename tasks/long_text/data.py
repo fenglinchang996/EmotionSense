@@ -1,3 +1,4 @@
+import random
 from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
@@ -96,6 +97,50 @@ def load_split(
         targets.append(unit_targets)
 
     return rows, targets
+
+
+def get_indices(
+    rows: list[dict],
+    *,
+    dataset: str = "",
+    sample_rates: dict[str, float] | None = None,
+    seed: int = 42,
+) -> list[int]:
+    groups = {}
+    for index, row in enumerate(rows):
+        source = row["source"]["dataset"]
+        if not dataset or source == dataset:
+            groups.setdefault(source, []).append(index)
+
+    if not groups:
+        raise ValueError(f"No data found: {dataset or 'all'}")
+
+    rates = sample_rates or {}
+    unknown = rates.keys() - groups.keys()
+    if unknown:
+        raise ValueError(f"Sampling sources not found: {sorted(unknown)}")
+
+    selected = []
+    for source, indices in sorted(groups.items()):
+        rate = rates.get(source, 1.0)
+        if not 0 < rate <= 1:
+            raise ValueError(f"{source}: sample rate must be within (0, 1]")
+
+        if rate == 1:
+            selected.extend(indices)
+            continue
+
+        target = sum(len(rows[i]["units"]) for i in indices) * rate
+        random.Random(f"{seed}:{source}").shuffle(indices)
+
+        count = 0
+        for index in indices:
+            selected.append(index)
+            count += len(rows[index]["units"])
+            if count >= target:
+                break
+
+    return sorted(selected)
 
 
 def collate_batch(batch, *, use_context: bool = True):

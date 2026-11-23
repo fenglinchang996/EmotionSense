@@ -18,7 +18,7 @@ from .common import (
     load_config,
     load_mapping,
 )
-from .data import build_speakers, load_split, make_loader
+from .data import build_speakers, get_indices, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import build_model
 
@@ -203,6 +203,13 @@ def main():
         splits_dir, taxonomy_config["mapping"], taxonomy_config["mapping_version"]
     )
     target_labels = mapping["target_labels"]
+    vectors = load_training_vectors(artifacts_dir / "vectors", splits, embedding_config)
+    data_metadata["sample_rates"] = config["data"].get("sample_rates", {})
+    for name in TRAIN_SPLIT_NAMES:
+        indices = get_indices(splits[name], sample_rates=data_metadata["sample_rates"], seed=train_config["seed"])
+        splits[name] = [splits[name][i] for i in indices]
+        targets[name] = [targets[name][i] for i in indices]
+        vectors[name] = [vectors[name][i] for i in indices]
     pos_weight = (
         compute_pos_weight(
             [target for sequence in targets["train"] for target in sequence]
@@ -211,7 +218,6 @@ def main():
         else None
     )
     speakers = {name: build_speakers(rows) for name, rows in splits.items()}
-    vectors = load_training_vectors(artifacts_dir / "vectors", splits, embedding_config)
     loaders = make_loaders(vectors, targets, speakers, batch_size=batch_size)
 
     torch.manual_seed(train_config["seed"])

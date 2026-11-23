@@ -2,7 +2,11 @@
 model_type = "speaker_bias"
 
 [dialogue.data]
-datasets = ["dailydialog"]
+datasets = ["dailydialog", "goemotions"]
+
+[dialogue.data.sample_rates]
+dailydialog = 1.0
+goemotions = 0.5
 
 [dialogue.taxonomy]
 mapping = "go-compact"
@@ -30,14 +34,15 @@ seed = 42
 use_pos_weight = false
 
 [dialogue.evaluate]
+dataset = ""
 use_context = true
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-22_155656_142023/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-23_180409_967146/checkpoint.pt"
 batch_size = 32
 split = "test"
 threshold = 0.4
 
 [dialogue.predict]
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-22_155656_142023/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-23_180409_967146/checkpoint.pt"
 threshold = 0.4
 
 [article]
@@ -45,6 +50,10 @@ model_type = "baseline"
 
 [article.data]
 datasets = ["blog1k", "goemotions"]
+
+[article.data.sample_rates]
+blog1k = 1.0
+goemotions = 0.5
 
 [article.taxonomy]
 mapping = "go-compact"
@@ -58,9 +67,9 @@ batch_size = 64
 nhead = 4
 num_layers = 2
 dropout = 0.2
-use_position_encoding = false
+use_position_encoding = true
 position_scale = 0.25
-use_position_bias = false
+use_position_bias = true
 relative_position_max_distance = 16
 
 [article.train]
@@ -72,12 +81,13 @@ seed = 42
 use_pos_weight = false
 
 [article.evaluate]
+dataset = ""
 use_context = true
-checkpoint = "artifacts/long_text/article/models/2026-11-22_164303_015150/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/models/2026-11-23_183240_164627/checkpoint.pt"
 batch_size = 8
 split = "test"
 threshold = 0.4
 
 [article.predict]
-checkpoint = "artifacts/long_text/article/models/2026-11-22_162421_953813/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/models/2026-11-23_183240_164627/checkpoint.pt"
 threshold = 0.4

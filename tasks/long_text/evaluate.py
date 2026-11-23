@@ -14,7 +14,7 @@ from utils.metrics import classification_metrics, print_metrics
 from utils.training import get_data_metadata
 
 from .common import ROOT, get_annotations_dir, get_artifacts_dir, load_config
-from .data import build_speakers, load_split, make_loader
+from .data import build_speakers, get_indices, load_split, make_loader
 from .embedding import build_vectors, get_vector_metadata, load_vectors
 from .model import build_model
 
@@ -122,6 +122,11 @@ def main():
             batch_size=embedding_config["batch_size"],
         )
         del encoder
+
+    indices = get_indices(rows, dataset=evaluate_config.get("dataset", ""))
+    targets = [targets[i] for i in indices]
+    vectors = [vectors[i] for i in indices]
+    speakers = [speakers[i] for i in indices]
 
     loader = make_loader(
         vectors,
