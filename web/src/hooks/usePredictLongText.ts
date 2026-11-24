@@ -1,13 +1,13 @@
 import type { LongTextPredictResponse } from "../types";
 
 export function usePredictLongText() {
-  const predict = async (text: string) => {
-    const response = await fetch("/api/v1/long-text/predict", {
+  const predict = async (texts: string[]) => {
+    const response = await fetch("/api/v1/article/predict", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ texts }),
     });
 
     if (!response.ok) {

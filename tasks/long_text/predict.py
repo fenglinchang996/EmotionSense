@@ -34,8 +34,9 @@ class Predictor:
         self.encoder = encoder if encoder is not None else load_encoder()
 
     @torch.inference_mode()
-    def predict(self, text: str, *, speaker_ids: list[str] | None = None) -> list[dict]:
-        texts = [line.strip() for line in text.splitlines() if line.strip()]
+    def predict(
+        self, texts: list[str], *, speaker_ids: list[str] | None = None
+    ) -> list[dict]:
         if not texts:
             return []
 
@@ -84,18 +85,16 @@ def main():
 
     print("請輸入文字，每行一個 unit；輸入空白行開始預測：")
 
-    lines = []
+    texts = []
     while True:
-        line = input()
-        if not line.strip():
+        text = input()
+        if not text.strip():
             break
-        lines.append(line)
-
-    text = "\n".join(lines)
+        texts.append(text)
 
     print("正在載入模型……")
     predictor = Predictor(config)
-    results = predictor.predict(text)
+    results = predictor.predict(texts)
 
     print(f"Checkpoint: {predictor.checkpoint_path}")
     threshold = config["predict"]["threshold"]

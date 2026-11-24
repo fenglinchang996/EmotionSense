@@ -1,7 +1,7 @@
 import type { PredictResponse } from "../types";
 
 export function usePredictShortText() {
-  const endpoint = "/api/v1/short-text/predict";
+  const endpoint = "/api/v1/snippet/predict";
   const predict = async (text: string) => {
     const response = await fetch(endpoint, {
       method: "POST",

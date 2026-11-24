@@ -12,8 +12,6 @@ export type EmotionPrediction = {
 
 export type PredictResponse = {
   emotions: EmotionPrediction[];
-  mode: "fake" | "model";
-  taxonomy: "go-compact";
 };
 
 export type UnitPrediction = {
@@ -23,6 +21,4 @@ export type UnitPrediction = {
 
 export type LongTextPredictResponse = {
   units: UnitPrediction[];
-  mode: "model";
-  taxonomy: "go-compact";
 };

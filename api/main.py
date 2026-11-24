@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
 
 from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
@@ -14,19 +13,24 @@ from utils.embeddinggemma import load_encoder
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     encoder = load_encoder()
-    short_text_predictor = ShortTextPredictor(encoder=encoder)
-    long_text_predictor = LongTextPredictor(
+    snippet_predictor = ShortTextPredictor(encoder=encoder)
+    article_predictor = LongTextPredictor(
+        load_long_text_config("article"), encoder=encoder
+    )
+    dialogue_predictor = LongTextPredictor(
         load_long_text_config("dialogue"), encoder=encoder
     )
 
-    app.state.short_text_predictor = short_text_predictor
-    app.state.long_text_predictor = long_text_predictor
+    app.state.snippet_predictor = snippet_predictor
+    app.state.article_predictor = article_predictor
+    app.state.dialogue_predictor = dialogue_predictor
 
     try:
         yield
     finally:
-        del app.state.short_text_predictor
-        del app.state.long_text_predictor
+        del app.state.snippet_predictor
+        del app.state.article_predictor
+        del app.state.dialogue_predictor
 
 
 app = FastAPI(title="EmotionSense API", lifespan=lifespan)
@@ -36,8 +40,17 @@ WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 app.frontend("/", directory=WEB_DIST)
 
 
-class PredictRequest(BaseModel):
+class SnippetPredictRequest(BaseModel):
     text: str = Field(strict=True)
+
+
+class ArticlePredictRequest(BaseModel):
+    texts: list[str] = Field(strict=True)
+
+
+class DialoguePredictRequest(BaseModel):
+    texts: list[str] = Field(strict=True)
+    speakers: list[str] = Field(strict=True)
 
 
 class EmotionResult(BaseModel):
@@ -47,8 +60,6 @@ class EmotionResult(BaseModel):
 
 class PredictResponse(BaseModel):
     emotions: list[EmotionResult]
-    mode: Literal["fake", "model"]
-    taxonomy: Literal["go-compact"]
 
 
 class UnitPrediction(BaseModel):
@@ -58,14 +69,11 @@ class UnitPrediction(BaseModel):
 
 class LongTextPredictResponse(BaseModel):
     units: list[UnitPrediction]
-    mode: Literal["model"]
-    taxonomy: Literal["go-compact"]
 
 
-@app.post("/api/v1/short-text/predict")
-def predict_short_text(body: PredictRequest, request: Request) -> PredictResponse:
-    predictor = request.app.state.short_text_predictor
-    print("init predictor")
+@app.post("/api/v1/snippet/predict")
+def predict_snippet(body: SnippetPredictRequest, request: Request) -> PredictResponse:
+    predictor = request.app.state.snippet_predictor
     results = predictor.predict(body.text)
 
     return PredictResponse(
@@ -73,17 +81,15 @@ def predict_short_text(body: PredictRequest, request: Request) -> PredictRespons
             EmotionResult(id=prediction["label"], score=prediction["score"])
             for prediction in results
         ],
-        mode="model",
-        taxonomy="go-compact",
     )
 
 
-@app.post("/api/v1/long-text/predict")
-def predict_long_text(
-    body: PredictRequest, request: Request
+@app.post("/api/v1/article/predict")
+def predict_article(
+    body: ArticlePredictRequest, request: Request
 ) -> LongTextPredictResponse:
-    predictor = request.app.state.long_text_predictor
-    results = predictor.predict(body.text)
+    predictor = request.app.state.article_predictor
+    results = predictor.predict(body.texts)
 
     return LongTextPredictResponse(
         units=[
@@ -99,6 +105,28 @@ def predict_long_text(
             )
             for unit in results
         ],
-        mode="model",
-        taxonomy="go-compact",
+    )
+
+
+@app.post("/api/v1/dialogue/predict")
+def predict_dialogue(
+    body: DialoguePredictRequest, request: Request
+) -> LongTextPredictResponse:
+    predictor = request.app.state.dialogue_predictor
+    results = predictor.predict(body.texts, body.speakers)
+
+    return LongTextPredictResponse(
+        units=[
+            UnitPrediction(
+                text=unit["text"],
+                emotions=[
+                    EmotionResult(
+                        id=prediction["label"],
+                        score=prediction["score"],
+                    )
+                    for prediction in unit["predictions"]
+                ],
+            )
+            for unit in results
+        ],
     )

@@ -30,3 +30,5 @@ export const EMOTIONS: Emotion[] = [
   { id: "surprise", zh: "驚訝", en: "Surprise", emoji: "😲" },
   { id: "neutral", zh: "中性", en: "Neutral", emoji: "😐" },
 ];
+
+export const EMOTION_THRESHOLD = 0.35;
