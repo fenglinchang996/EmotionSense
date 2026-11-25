@@ -55,12 +55,13 @@ export function ShortTextAnalyzer() {
           width="100%"
         />
         <div className="flex items-center justify-between gap-[16px]">
-          <Text as="p" type="supporting">
-            Shift＋Enter 換行，Enter 分析。
+          <Text as="p" type="supporting" size="base">
+            按下 Enter 或點擊分析按鈕進行分析。
           </Text>
           <Button
             label="分析"
             variant="primary"
+            size="lg"
             isDisabled={!text.trim()}
             clickAction={handleAnalyze}
           />
@@ -76,8 +77,7 @@ export function ShortTextAnalyzer() {
             {predictions === null ? (
               <EmptyState
                 title="尚未分析"
-                description="輸入短句後按下 Enter 或點擊分析查看結果"
-                isCompact
+                description="輸入短句後按下 Enter 或點擊分析按鈕查看結果"
               />
             ) : (
               <VStack gap={4}>

@@ -1,5 +1,5 @@
-import { Badge } from "@astryxdesign/core/Badge";
 import { Text } from "@astryxdesign/core/Text";
+import { Token } from "@astryxdesign/core/Token";
 
 import { EMOTION_THRESHOLD, EMOTIONS } from "../constants";
 import type { EmotionPrediction } from "../types";
@@ -30,9 +30,13 @@ export function EmotionBadges({ predictions, threshold = EMOTION_THRESHOLD }: Em
   return (
     <div className="flex flex-wrap gap-[8px]">
       {emotions.map((item) => (
-        <Badge
+        <Token
           key={item.emotion.id}
-          label={`${item.emotion.emoji} ${item.emotion.zh} ${(item.score * 100).toFixed(0)}%`}
+          size="lg"
+          className="px-[8px] py-[8px] text-base"
+          icon={<Text size="lg">{item.emotion.emoji}</Text>}
+          label={item.emotion.zh}
+          endContent={<Text hasTabularNumbers>{`${(item.score * 100).toFixed(0)}%`}</Text>}
         />
       ))}
     </div>

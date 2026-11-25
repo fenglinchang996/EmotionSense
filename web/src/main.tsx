@@ -4,11 +4,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App.tsx";
-import { themes, defaultThemeSlug } from "./astryx-themes";
+import { emotionSenseTheme } from "./theme.ts";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme theme={themes[defaultThemeSlug]} mode="light">
+    <Theme theme={emotionSenseTheme} mode="system">
       <App />
     </Theme>
   </StrictMode>,

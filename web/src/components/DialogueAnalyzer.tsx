@@ -78,7 +78,7 @@ export function DialogueAnalyzer() {
   return (
     <>
       <VStack gap={3}>
-        <Text as="p" type="supporting">
+        <Text as="p" type="supporting" size="base">
           依序填寫說話者與內容，同一位說話者請使用相同名稱。
         </Text>
         <VStack gap={2}>
@@ -106,7 +106,13 @@ export function DialogueAnalyzer() {
         </VStack>
         <div className="flex items-center justify-between gap-[16px]">
           <Button label="新增" variant="secondary" onClick={() => addTurn()} />
-          <Button label="分析" variant="primary" clickAction={handleAnalyze} />
+          <Button
+            label="分析"
+            variant="primary"
+            size="lg"
+            isDisabled={dialogue.length == 0}
+            clickAction={handleAnalyze}
+          />
         </div>
       </VStack>
 
@@ -117,11 +123,7 @@ export function DialogueAnalyzer() {
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
             {results === null ? (
-              <EmptyState
-                title="尚未分析"
-                description="輸入對話內容後點擊分析查看逐則結果"
-                isCompact
-              />
+              <EmptyState title="尚未分析" description="輸入對話內容後點擊分析查看逐則結果" />
             ) : (
               <VStack gap={4}>
                 <VStack gap={1}>

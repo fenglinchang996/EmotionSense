@@ -57,13 +57,14 @@ export function LongTextAnalyzer() {
           width="100%"
         />
         <div className="flex items-center justify-between gap-[16px]">
-          <Text as="p" type="supporting">
+          <Text as="p" type="supporting" size="base">
             <span>系統會根據標點符號與換行自動切句進行分析。</span>
             <span>Shift＋Enter 換行，Enter 分析。</span>
           </Text>
           <Button
             label="分析"
             variant="primary"
+            size="lg"
             isDisabled={!text.trim()}
             clickAction={handleAnalyze}
           />
@@ -79,8 +80,7 @@ export function LongTextAnalyzer() {
             {units === null ? (
               <EmptyState
                 title="尚未分析"
-                description="輸入文章後按下 Enter 或點擊分析查看逐句結果"
-                isCompact
+                description="輸入文章後按下 Enter 或點擊分析按鈕查看結果"
               />
             ) : (
               <VStack gap={4}>

@@ -1,0 +1,10 @@
+import { defineTheme } from "@astryxdesign/core/theme";
+import { neutralTheme } from "@astryxdesign/theme-neutral";
+
+export const emotionSenseTheme = defineTheme({
+  name: "emotionsense",
+  extends: neutralTheme,
+  typography: {
+    scale: { base: 16, ratio: 1.25 },
+  },
+});
