@@ -1,0 +1,14 @@
+{
+  "language": "en",
+  "source": "https://github.com/emorynlp/emotion-detection",
+  "files": {
+    "emotion-detection-trn.json": "https://raw.githubusercontent.com/emorynlp/emotion-detection/289b967a34556f0d86b52ea36571c2a0c90740ae/json/emotion-detection-trn.json",
+    "emotion-detection-dev.json": "https://raw.githubusercontent.com/emorynlp/emotion-detection/289b967a34556f0d86b52ea36571c2a0c90740ae/json/emotion-detection-dev.json",
+    "emotion-detection-tst.json": "https://raw.githubusercontent.com/emorynlp/emotion-detection/289b967a34556f0d86b52ea36571c2a0c90740ae/json/emotion-detection-tst.json"
+  },
+  "expected_sha256": {
+    "emotion-detection-trn.json": "7dcbf302c600bc206607b55c64786fe801a3cea3c21656bfd74878b0fa506788",
+    "emotion-detection-dev.json": "177f0b8ae5442045ea60e6f7940e14b1a8c15c704201f01da1ba74943f99086e",
+    "emotion-detection-tst.json": "2da84b0bffbc9da2f3b9de8016c2d3ae5478e6ccb26d473313368373b427dedc"
+  }
+}
