@@ -121,7 +121,11 @@ def read_articles(raw: Path) -> list[dict]:
 
 def structure(raw: Path = RAW, output: Path = STRUCTURED) -> dict[str, int]:
     records = read_articles(raw)
-    write_jsonl(output, records)
+    for split in SPLITS.values():
+        write_jsonl(
+            output / f"{split}.jsonl",
+            [record for record in records if record["source_split"] == split],
+        )
     report = {"records": len(records), "units": sum(len(r["units"]) for r in records)}
     print(f"records: {report['records']}, units: {report['units']}, output: {output}")
     return report

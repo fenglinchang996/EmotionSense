@@ -8,6 +8,7 @@ from pathlib import Path
 
 from utils.jsonl import read_jsonl
 
+from .extract import extract
 from .structure import sentence_spans, structure
 
 
@@ -50,33 +51,38 @@ class StructureTests(unittest.TestCase):
     def test_articles_keep_raw_text_and_source_order(self):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "blog1000.csv.gz"
-            output = Path(directory) / "articles.jsonl"
+            output = Path(directory) / "structured"
             rows = [
                 ["12", "  Mr. Lee left.&nbsp;i cried... but stayed.  ", "train"],
                 ["12", "haha.. happy birthday.", "validation"],
                 ["34", "haha.. happy birthday.", "test"],
+                ["12", "Last train article.", "train"],
             ]
             with gzip.open(raw, "wt", encoding="utf-8", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(["id", "text", "split"])
                 writer.writerows(rows)
 
-            self.assertEqual(structure(raw, output), {"records": 3, "units": 7})
-            articles = read_jsonl(output)
+            self.assertEqual(structure(raw, output), {"records": 4, "units": 8})
+            articles = [
+                article
+                for split in ("train", "dev", "test")
+                for article in read_jsonl(output / f"{split}.jsonl")
+            ]
             self.assertEqual(
                 [article["source"]["record_id"] for article in articles],
-                ["12/row-000001", "12/row-000002", "34/row-000003"],
+                ["12/row-000001", "12/row-000004", "12/row-000002", "34/row-000003"],
             )
             self.assertEqual(
                 [article["source_split"] for article in articles],
-                ["train", "dev", "test"],
+                ["train", "train", "dev", "test"],
             )
             self.assertEqual(articles[0]["raw_text"], rows[0][1])
             self.assertEqual(articles[0]["text"], "Mr. Lee left. i cried... but stayed.")
             self.assertEqual(articles[0]["author_id"], "12")
             self.assertEqual(articles[0]["source_row"], 1)
             self.assertEqual(articles[0]["kind"], "article")
-            self.assertEqual(len(articles), 3)  # No deduplication in structure.
+            self.assertEqual(len(articles), 4)  # No deduplication in structure.
             for article in articles:
                 text = article["text"]
                 for unit in article["units"]:
@@ -87,7 +93,7 @@ class StructureTests(unittest.TestCase):
     def test_invalid_source_split_does_not_write_output(self):
         with tempfile.TemporaryDirectory() as directory:
             raw = Path(directory) / "blog1000.csv.gz"
-            output = Path(directory) / "articles.jsonl"
+            output = Path(directory) / "structured"
             with gzip.open(raw, "wt", encoding="utf-8", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(["id", "text", "split"])
@@ -96,6 +102,36 @@ class StructureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "row 2: invalid split"):
                 structure(raw, output)
             self.assertFalse(output.exists())
+
+    def test_extraction_keeps_split_priority_and_source_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "blog1000.csv.gz"
+            rows = [
+                ["1", "Same text. urlLink", "train"],
+                ["2", "Dev first.", "validation"],
+                ["3", "Same text.", "test"],
+                ["4", "Same text.", "validation"],
+                ["5", "Test second.", "test"],
+                ["6", "Train first.", "train"],
+                ["7", "Train second.", "train"],
+                ["8", "Same text.", "test"],
+                ["9", "urlLink", "train"],
+            ]
+            with gzip.open(raw, "wt", encoding="utf-8", newline="") as file:
+                writer = csv.writer(file)
+                writer.writerow(["id", "text", "split"])
+                writer.writerows(rows)
+            structure(raw, root / "structured")
+            counts = extract(root / "structured", root / "extracted.jsonl")
+            self.assertEqual(counts["duplicate"], 3)
+            self.assertEqual(counts["skipped"], 1)
+            records = read_jsonl(root / "extracted.jsonl")
+            self.assertEqual(
+                [r["source"]["record_id"] for r in records],
+                ["3/row-000003", "5/row-000005", "2/row-000002",
+                 "6/row-000006", "7/row-000007"],
+            )
 
 
 if __name__ == "__main__":
