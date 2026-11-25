@@ -64,6 +64,7 @@ class PredictResponse(BaseModel):
 
 class UnitPrediction(BaseModel):
     text: str
+    speaker: str | None = None
     emotions: list[EmotionResult]
 
 
@@ -113,12 +114,13 @@ def predict_dialogue(
     body: DialoguePredictRequest, request: Request
 ) -> LongTextPredictResponse:
     predictor = request.app.state.dialogue_predictor
-    results = predictor.predict(body.texts, body.speakers)
+    results = predictor.predict(body.texts, speakers=body.speakers)
 
     return LongTextPredictResponse(
         units=[
             UnitPrediction(
                 text=unit["text"],
+                speaker=unit["speaker"],
                 emotions=[
                     EmotionResult(
                         id=prediction["label"],

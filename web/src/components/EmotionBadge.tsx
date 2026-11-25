@@ -34,7 +34,7 @@ export function EmotionBadges({
       {emotions.map((item) => (
         <Badge
           key={item.emotion.id}
-          label={`${item.emotion.emoji} ${item.emotion.zh} ${(item.score * 100).toFixed(0)}`}
+          label={`${item.emotion.emoji} ${item.emotion.zh} ${(item.score * 100).toFixed(0)}%`}
         />
       ))}
     </div>

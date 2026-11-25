@@ -88,6 +88,14 @@ export function LongTextAnalyzer() {
               />
             ) : (
               <VStack gap={4}>
+                <VStack gap={1}>
+                  <Text as="p" type="supporting">
+                    百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
+                  </Text>
+                  <Text as="p" type="supporting">
+                    目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
+                  </Text>
+                </VStack>
                 {units.map((unit, index) => (
                   <Card key={index}>
                     <VStack gap={2}>
@@ -98,14 +106,6 @@ export function LongTextAnalyzer() {
                     </VStack>
                   </Card>
                 ))}
-                <VStack gap={1}>
-                  <Text as="p" type="supporting">
-                    百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
-                  </Text>
-                  <Text as="p" type="supporting">
-                    目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
-                  </Text>
-                </VStack>
               </VStack>
             )}
           </div>

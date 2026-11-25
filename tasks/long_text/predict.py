@@ -35,16 +35,16 @@ class Predictor:
 
     @torch.inference_mode()
     def predict(
-        self, texts: list[str], *, speaker_ids: list[str] | None = None
+        self, texts: list[str], *, speakers: list[str] | None = None
     ) -> list[dict]:
         if not texts:
             return []
 
-        if speaker_ids is not None:
-            if len(speaker_ids) != len(texts):
-                raise ValueError("speaker_ids must match the number of non-empty lines")
-            if any(speaker_id is None for speaker_id in speaker_ids):
-                raise ValueError("dialogue contains missing speaker_id")
+        if speakers is not None:
+            if len(speakers) != len(texts):
+                raise ValueError("speakers must match the number of non-empty lines")
+            if any(speaker is None for speaker in speakers):
+                raise ValueError("dialogue contains missing speaker")
 
         rows = [{"units": [{"text": line} for line in texts]}]
 
@@ -54,24 +54,30 @@ class Predictor:
 
         inputs = first_sequence_vectors.unsqueeze(0).to(self.device)
         input_mask = torch.ones(inputs.shape[:2], dtype=torch.bool, device=self.device)
-        if speaker_ids is None:
-            speakers = torch.zeros(
+        if speakers is None:
+            encoded_speakers = torch.zeros(
                 inputs.shape[:2], dtype=torch.long, device=self.device
             )
         else:
-            speakers = encode_speaker_ids(speaker_ids).unsqueeze(0).to(self.device)
+            encoded_speakers = encode_speaker_ids(speakers).unsqueeze(0).to(self.device)
 
-        scores = self.model(inputs, input_mask, speakers=speakers).sigmoid()[0].cpu()
+        scores = (
+            self.model(inputs, input_mask, speakers=encoded_speakers).sigmoid()[0].cpu()
+        )
 
         results = []
-        for line, unit_scores in zip(texts, scores):
+        for line, speaker, unit_scores in zip(
+            texts, speakers if speakers is not None else [None] * len(texts), scores
+        ):
             ranked = sorted(
                 zip(self.labels, unit_scores.tolist()),
                 key=lambda item: item[1],
                 reverse=True,
             )
             predictions = [{"label": label, "score": score} for label, score in ranked]
-            results.append({"text": line, "predictions": predictions})
+            results.append(
+                {"text": line, "speaker": speaker, "predictions": predictions}
+            )
 
         return results
 

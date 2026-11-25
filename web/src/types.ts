@@ -16,6 +16,7 @@ export type PredictResponse = {
 
 export type UnitPrediction = {
   text: string;
+  speaker?: string | null;
   emotions: EmotionPrediction[];
 };
 

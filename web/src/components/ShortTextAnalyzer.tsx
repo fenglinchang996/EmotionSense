@@ -87,9 +87,6 @@ export function ShortTextAnalyzer() {
               />
             ) : (
               <VStack gap={4}>
-                <Card>
-                  <EmotionBadges predictions={predictions} />
-                </Card>
                 <VStack gap={1}>
                   <Text as="p" type="supporting">
                     百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
@@ -98,6 +95,9 @@ export function ShortTextAnalyzer() {
                     目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
                   </Text>
                 </VStack>
+                <Card>
+                  <EmotionBadges predictions={predictions} />
+                </Card>
               </VStack>
             )}
           </div>
