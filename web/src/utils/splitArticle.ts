@@ -3,7 +3,7 @@ const sentenceSegmenter = new Intl.Segmenter("zh-Hant", {
 });
 
 export function splitArticleIntoSentence(text: string): string[] {
-  return Array.from(sentenceSegmenter.segment(text), (part) =>
-    part.segment.trim(),
-  ).filter((sentence) => sentence.length > 0);
+  return Array.from(sentenceSegmenter.segment(text), (part) => part.segment.trim()).filter(
+    (sentence) => sentence.length > 0,
+  );
 }

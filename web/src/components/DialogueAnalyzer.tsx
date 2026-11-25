@@ -1,17 +1,18 @@
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
-import { Heading } from "@astryxdesign/core/Heading";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { useState } from "react";
 import { nanoid } from "nanoid";
-import type { EmotionPrediction } from "../types";
-import { usePredictDialogue } from "../hooks/usePredictDialogue";
+import { useState } from "react";
+
 import { EMOTION_THRESHOLD } from "../constants";
-import { Card } from "@astryxdesign/core/Card";
+import { usePredictDialogue } from "../hooks/usePredictDialogue";
+import type { EmotionPrediction } from "../types";
 import { EmotionBadges } from "./EmotionBadge";
 
 type DialogueTurn = {
@@ -30,17 +31,12 @@ export function DialogueAnalyzer() {
   const [dialogue, setDialogue] = useState<DialogueTurn[]>([]);
 
   const addTurn = () => {
-    setDialogue((prevDialogue) => [
-      ...prevDialogue,
-      { id: nanoid(), speaker: "", text: "" },
-    ]);
+    setDialogue((prevDialogue) => [...prevDialogue, { id: nanoid(), speaker: "", text: "" }]);
     setResults(null);
   };
 
   const removeTurn = (id: string) => {
-    setDialogue((prevDialogue) =>
-      prevDialogue.filter((turn) => turn.id !== id),
-    );
+    setDialogue((prevDialogue) => prevDialogue.filter((turn) => turn.id !== id));
     setResults(null);
   };
 
@@ -101,16 +97,10 @@ export function DialogueAnalyzer() {
                   isLabelHidden
                   value={turn.text}
                   placeholder="說話內容"
-                  onChange={(newVal) =>
-                    updateTurn(turn.id, turn.speaker, newVal)
-                  }
+                  onChange={(newVal) => updateTurn(turn.id, turn.speaker, newVal)}
                 />
               </div>
-              <Button
-                label="刪除"
-                variant="ghost"
-                onClick={() => removeTurn(turn.id)}
-              />
+              <Button label="刪除" variant="ghost" onClick={() => removeTurn(turn.id)} />
             </HStack>
           ))}
         </VStack>

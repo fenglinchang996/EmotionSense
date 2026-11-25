@@ -1,4 +1,9 @@
 {
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "sortImports": {
+    "sortSideEffects": false,
+    "partitionByComment": true
+  },
   "sortTailwindcss": {
     "stylesheet": "./src/index.css"
   }

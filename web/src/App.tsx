@@ -1,19 +1,15 @@
-import { useState } from "react";
 import { Heading } from "@astryxdesign/core/Heading";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@astryxdesign/core/SegmentedControl";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
+import { useState } from "react";
+
+import { DialogueAnalyzer } from "./components/DialogueAnalyzer";
 import { LongTextAnalyzer } from "./components/LongTextAnalyzer";
 import { ShortTextAnalyzer } from "./components/ShortTextAnalyzer";
-import { DialogueAnalyzer } from "./components/DialogueAnalyzer";
 
 function App() {
-  const [mode, setMode] = useState<"snippet" | "article" | "dialogue">(
-    "snippet",
-  );
+  const [mode, setMode] = useState<"snippet" | "article" | "dialogue">("snippet");
 
   return (
     <div className="mx-auto min-h-screen p-[16px]">
@@ -34,11 +30,7 @@ function App() {
             <SegmentedControl
               value={mode}
               onChange={(nextMode) => {
-                if (
-                  nextMode !== "snippet" &&
-                  nextMode !== "article" &&
-                  nextMode !== "dialogue"
-                )
+                if (nextMode !== "snippet" && nextMode !== "article" && nextMode !== "dialogue")
                   return;
                 setMode(nextMode);
               }}

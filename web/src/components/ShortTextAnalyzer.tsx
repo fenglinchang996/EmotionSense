@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -7,6 +6,8 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
+import { useState } from "react";
+
 import { EMOTION_THRESHOLD } from "../constants";
 import { usePredictShortText } from "../hooks/usePredictShortText";
 import type { EmotionPrediction } from "../types";
@@ -14,9 +15,7 @@ import { EmotionBadges } from "./EmotionBadge";
 
 export function ShortTextAnalyzer() {
   const [text, setText] = useState("");
-  const [predictions, setPredictions] = useState<EmotionPrediction[] | null>(
-    null,
-  );
+  const [predictions, setPredictions] = useState<EmotionPrediction[] | null>(null);
 
   const { predict } = usePredictShortText();
 
@@ -46,12 +45,7 @@ export function ShortTextAnalyzer() {
             setPredictions(null);
           }}
           onKeyDown={(event) => {
-            if (
-              event.key !== "Enter" ||
-              event.shiftKey ||
-              event.nativeEvent.isComposing
-            )
-              return;
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
 
             event.preventDefault();
             void handleAnalyze();

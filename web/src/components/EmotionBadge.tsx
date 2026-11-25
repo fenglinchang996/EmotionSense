@@ -1,17 +1,15 @@
+import { Badge } from "@astryxdesign/core/Badge";
 import { Text } from "@astryxdesign/core/Text";
+
 import { EMOTION_THRESHOLD, EMOTIONS } from "../constants";
 import type { EmotionPrediction } from "../types";
-import { Badge } from "@astryxdesign/core/Badge";
 
 type EmotionBadgeProps = {
   predictions: EmotionPrediction[];
   threshold?: number;
 };
 
-export function EmotionBadges({
-  predictions,
-  threshold = EMOTION_THRESHOLD,
-}: EmotionBadgeProps) {
+export function EmotionBadges({ predictions, threshold = EMOTION_THRESHOLD }: EmotionBadgeProps) {
   const emotions = predictions
     .filter((item) => item.score >= threshold)
     .map((prediction) => {

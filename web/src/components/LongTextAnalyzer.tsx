@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
@@ -7,11 +6,13 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
+import { useState } from "react";
+
 import { EMOTION_THRESHOLD } from "../constants";
 import { usePredictLongText } from "../hooks/usePredictLongText";
 import type { UnitPrediction } from "../types";
-import { EmotionBadges } from "./EmotionBadge";
 import { splitArticleIntoSentence } from "../utils/splitArticle";
+import { EmotionBadges } from "./EmotionBadge";
 
 export function LongTextAnalyzer() {
   const [text, setText] = useState("");
@@ -46,12 +47,7 @@ export function LongTextAnalyzer() {
             setUnits(null);
           }}
           onKeyDown={(event) => {
-            if (
-              event.key !== "Enter" ||
-              event.shiftKey ||
-              event.nativeEvent.isComposing
-            )
-              return;
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
 
             event.preventDefault();
             void handleAnalyze();
