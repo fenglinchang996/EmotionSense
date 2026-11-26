@@ -5,11 +5,12 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App.tsx";
 import { ThresholdProvider } from "./contexts/ThresholdProvider";
-import { emotionSenseTheme } from "./theme.ts";
+import { emotionsenseTheme } from "./theme/emotionsense";
+import "./theme/emotionsense";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme theme={emotionSenseTheme} mode="system">
+    <Theme theme={emotionsenseTheme} mode="system">
       <ThresholdProvider>
         <App />
       </ThresholdProvider>
