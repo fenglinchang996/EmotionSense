@@ -46,7 +46,7 @@ export const EMOTIONS: Emotion[] = [
     zh: "關懷",
     en: "Caring",
     emoji: "🫶",
-    display: ["關心", "同情"],
+    display: ["體諒", "關心"],
     definition: "對他人的處境、需要或感受表達關心、善意或體恤，包括對他人痛苦的同情、心疼與不忍。",
   },
   {
