@@ -2,11 +2,12 @@
 model_type = "speaker_bias"
 
 [dialogue.data]
-datasets = ["dailydialog", "goemotions"]
+datasets = ["dailydialog", "goemotions", "emorynlp"]
 
 [dialogue.data.sample_rates]
 dailydialog = 1.0
-goemotions = 0.5
+goemotions = 1.0
+emorynlp = 1.0
 
 [dialogue.taxonomy]
 mapping = "go-compact"
@@ -36,7 +37,7 @@ use_pos_weight = false
 [dialogue.evaluate]
 dataset = ""
 use_context = true
-checkpoint = "artifacts/long_text/dialogue/models/2026-11-23_180409_967146/checkpoint.pt"
+checkpoint = "artifacts/long_text/dialogue/models/2026-11-26_114350_646390/checkpoint.pt"
 batch_size = 32
 split = "test"
 threshold = 0.4
