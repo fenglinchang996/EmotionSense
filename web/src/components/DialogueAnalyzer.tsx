@@ -10,8 +10,8 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { nanoid } from "nanoid";
 import { useState } from "react";
 
-import { EMOTION_THRESHOLD } from "../constants";
 import { usePredictDialogue } from "../hooks/usePredictDialogue";
+import { useThreshold } from "../hooks/useThreshold";
 import type { EmotionPrediction } from "../types";
 import { EmotionBadges } from "./EmotionBadge";
 
@@ -28,6 +28,7 @@ type DialogueResult = {
 };
 
 export function DialogueAnalyzer() {
+  const { threshold } = useThreshold();
   const [dialogue, setDialogue] = useState<DialogueTurn[]>([]);
 
   const addTurn = () => {
@@ -130,9 +131,6 @@ export function DialogueAnalyzer() {
                   <Text as="p" type="supporting">
                     百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
                   </Text>
-                  <Text as="p" type="supporting">
-                    目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
-                  </Text>
                 </VStack>
                 {results.map((unit, index) => (
                   <Card key={index}>
@@ -141,7 +139,7 @@ export function DialogueAnalyzer() {
                         {unit.speaker}
                       </Text>
                       <Text as="p">{unit.text}</Text>
-                      <EmotionBadges predictions={unit.emotions} />
+                      <EmotionBadges predictions={unit.emotions} threshold={threshold} />
                     </VStack>
                   </Card>
                 ))}

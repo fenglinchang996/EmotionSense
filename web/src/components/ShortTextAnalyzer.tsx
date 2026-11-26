@@ -8,12 +8,13 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
-import { EMOTION_THRESHOLD } from "../constants";
 import { usePredictShortText } from "../hooks/usePredictShortText";
+import { useThreshold } from "../hooks/useThreshold";
 import type { EmotionPrediction } from "../types";
 import { EmotionBadges } from "./EmotionBadge";
 
 export function ShortTextAnalyzer() {
+  const { threshold } = useThreshold();
   const [text, setText] = useState("");
   const [predictions, setPredictions] = useState<EmotionPrediction[] | null>(null);
 
@@ -85,12 +86,9 @@ export function ShortTextAnalyzer() {
                   <Text as="p" type="supporting">
                     百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
                   </Text>
-                  <Text as="p" type="supporting">
-                    目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
-                  </Text>
                 </VStack>
                 <Card>
-                  <EmotionBadges predictions={predictions} />
+                  <EmotionBadges predictions={predictions} threshold={threshold} />
                 </Card>
               </VStack>
             )}

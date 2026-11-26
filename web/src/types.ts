@@ -2,6 +2,8 @@ export type Emotion = {
   id: string;
   zh: string;
   en: string;
+  definition: string;
+  display: string[];
   emoji: string;
 };
 

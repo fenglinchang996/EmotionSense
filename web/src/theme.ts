@@ -7,4 +7,19 @@ export const emotionSenseTheme = defineTheme({
   typography: {
     scale: { base: 16, ratio: 1.25 },
   },
+  components: {
+    "slider-thumb": {
+      base: {
+        width: "26px",
+        height: "20px",
+        borderRadius: "999px",
+      },
+    },
+    "slider-track": {
+      base: {
+        height: "4px",
+        borderRadius: "2px",
+      },
+    },
+  },
 });

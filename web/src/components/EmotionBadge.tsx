@@ -1,15 +1,15 @@
 import { Text } from "@astryxdesign/core/Text";
 import { Token } from "@astryxdesign/core/Token";
 
-import { EMOTION_THRESHOLD, EMOTIONS } from "../constants";
+import { EMOTIONS } from "../constants";
 import type { EmotionPrediction } from "../types";
 
 type EmotionBadgeProps = {
   predictions: EmotionPrediction[];
-  threshold?: number;
+  threshold: number;
 };
 
-export function EmotionBadges({ predictions, threshold = EMOTION_THRESHOLD }: EmotionBadgeProps) {
+export function EmotionBadges({ predictions, threshold }: EmotionBadgeProps) {
   const emotions = predictions
     .filter((item) => item.score >= threshold)
     .map((prediction) => {
@@ -35,7 +35,7 @@ export function EmotionBadges({ predictions, threshold = EMOTION_THRESHOLD }: Em
           size="lg"
           className="px-[8px] py-[8px] text-base"
           icon={<Text size="lg">{item.emotion.emoji}</Text>}
-          label={item.emotion.zh}
+          label={item.emotion.display.join(" | ")}
           endContent={<Text hasTabularNumbers>{`${(item.score * 100).toFixed(0)}%`}</Text>}
         />
       ))}

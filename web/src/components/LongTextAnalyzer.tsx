@@ -8,13 +8,14 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
-import { EMOTION_THRESHOLD } from "../constants";
 import { usePredictLongText } from "../hooks/usePredictLongText";
+import { useThreshold } from "../hooks/useThreshold";
 import type { UnitPrediction } from "../types";
 import { splitArticleIntoSentence } from "../utils/splitArticle";
 import { EmotionBadges } from "./EmotionBadge";
 
 export function LongTextAnalyzer() {
+  const { threshold } = useThreshold();
   const [text, setText] = useState("");
   const [units, setUnits] = useState<UnitPrediction[] | null>(null);
 
@@ -88,9 +89,6 @@ export function LongTextAnalyzer() {
                   <Text as="p" type="supporting">
                     百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
                   </Text>
-                  <Text as="p" type="supporting">
-                    目前信心度門檻為 {EMOTION_THRESHOLD * 100}%。
-                  </Text>
                 </VStack>
                 {units.map((unit, index) => (
                   <Card key={index}>
@@ -98,7 +96,7 @@ export function LongTextAnalyzer() {
                       <Text as="p" className="whitespace-pre-wrap">
                         {unit.text}
                       </Text>
-                      <EmotionBadges predictions={unit.emotions} />
+                      <EmotionBadges predictions={unit.emotions} threshold={threshold} />
                     </VStack>
                   </Card>
                 ))}

@@ -1,5 +1,7 @@
 import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Slider } from "@astryxdesign/core/Slider";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
@@ -7,9 +9,11 @@ import { useState } from "react";
 import { DialogueAnalyzer } from "./components/DialogueAnalyzer";
 import { LongTextAnalyzer } from "./components/LongTextAnalyzer";
 import { ShortTextAnalyzer } from "./components/ShortTextAnalyzer";
+import { useThreshold } from "./hooks/useThreshold";
 
 function App() {
   const [mode, setMode] = useState<"snippet" | "article" | "dialogue">("snippet");
+  const { threshold, setThreshold } = useThreshold();
 
   return (
     <div className="mx-auto min-h-screen p-[16px]">
@@ -27,19 +31,32 @@ function App() {
         </VStack>
         <section className="mt-[24px]">
           <VStack gap={4}>
-            <SegmentedControl
-              value={mode}
-              onChange={(nextMode) => {
-                if (nextMode !== "snippet" && nextMode !== "article" && nextMode !== "dialogue")
-                  return;
-                setMode(nextMode);
-              }}
-              label="分析模式"
-            >
-              <SegmentedControlItem value="snippet" label="短句" />
-              <SegmentedControlItem value="article" label="文章" />
-              <SegmentedControlItem value="dialogue" label="對話" />
-            </SegmentedControl>
+            <HStack gap={4} justify="between">
+              <SegmentedControl
+                value={mode}
+                onChange={(nextMode) => {
+                  if (nextMode !== "snippet" && nextMode !== "article" && nextMode !== "dialogue")
+                    return;
+                  setMode(nextMode);
+                }}
+                label="分析模式"
+              >
+                <SegmentedControlItem value="snippet" label="短句" />
+                <SegmentedControlItem value="article" label="文章" />
+                <SegmentedControlItem value="dialogue" label="對話" />
+              </SegmentedControl>
+              <Slider
+                label="信心度門檻"
+                value={threshold}
+                onChange={(val: number) => setThreshold(val)}
+                min={0.1}
+                max={0.9}
+                step={0.05}
+                valueDisplay="text"
+                formatValue={(value) => `${(value * 100).toFixed(0)}%`}
+                width={220}
+              />
+            </HStack>
             {mode === "snippet" && <ShortTextAnalyzer />}
             {mode === "article" && <LongTextAnalyzer />}
             {mode === "dialogue" && <DialogueAnalyzer />}
