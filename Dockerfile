@@ -15,6 +15,8 @@ COPY tasks/ ./tasks/
 
 COPY artifacts/embeddinggemma-2-text/ ./artifacts/embeddinggemma-2-text/
 COPY artifacts/short_text_go_compact_v2_weighted.pt ./artifacts/
+COPY artifacts/long_text/article/final/checkpoint.pt \
+  ./artifacts/long_text/article/final/checkpoint.pt
 COPY artifacts/long_text/dialogue/final/checkpoint.pt \
   ./artifacts/long_text/dialogue/final/checkpoint.pt
 
