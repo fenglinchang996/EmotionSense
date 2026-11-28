@@ -54,7 +54,7 @@ datasets = ["blog1k", "goemotions"]
 
 [article.data.sample_rates]
 blog1k = 1.0
-goemotions = 0.5
+goemotions = 1.0
 
 [article.taxonomy]
 mapping = "go-compact"
@@ -84,7 +84,7 @@ use_pos_weight = false
 [article.evaluate]
 dataset = ""
 use_context = true
-checkpoint = "artifacts/long_text/article/models/2026-11-23_183240_164627/checkpoint.pt"
+checkpoint = "artifacts/long_text/article/models/2026-11-27_111013_120724/checkpoint.pt"
 batch_size = 8
 split = "test"
 threshold = 0.4
