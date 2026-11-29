@@ -16,7 +16,7 @@ function App() {
   const { threshold, setThreshold } = useThreshold();
 
   return (
-    <div className="mx-auto min-h-screen p-[16px]">
+    <div className="mx-auto min-h-screen max-w-3xl p-[16px]">
       <header>
         <Text as="span" type="large" weight="semibold">
           EmotionSense
@@ -39,6 +39,7 @@ function App() {
                     return;
                   setMode(nextMode);
                 }}
+                size="lg"
                 label="分析模式"
               >
                 <SegmentedControlItem value="snippet" label="短句" />

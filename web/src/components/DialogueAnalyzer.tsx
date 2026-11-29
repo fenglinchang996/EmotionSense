@@ -14,6 +14,7 @@ import { usePredictDialogue } from "../hooks/usePredictDialogue";
 import { useThreshold } from "../hooks/useThreshold";
 import type { EmotionPrediction } from "../types";
 import { EmotionBadges } from "./EmotionBadge";
+import { PasteDialogueDialog } from "./PasteDialogueDialog";
 
 type DialogueTurn = {
   id: string;
@@ -29,7 +30,9 @@ type DialogueResult = {
 
 export function DialogueAnalyzer() {
   const { threshold } = useThreshold();
-  const [dialogue, setDialogue] = useState<DialogueTurn[]>([]);
+  const [dialogue, setDialogue] = useState<DialogueTurn[]>(() => [
+    { id: nanoid(), speaker: "", text: "" },
+  ]);
 
   const addTurn = () => {
     setDialogue((prevDialogue) => [...prevDialogue, { id: nanoid(), speaker: "", text: "" }]);
@@ -57,8 +60,16 @@ export function DialogueAnalyzer() {
     (turn) => turn.speaker.trim() !== "" && turn.text.trim() !== "",
   );
 
+  const hasIncompleteTurn = dialogue.some((turn) => {
+    const isSpeakerEmpty = turn.speaker.trim() === "";
+    const isTextEmpty = turn.text.trim() === "";
+    return isSpeakerEmpty !== isTextEmpty;
+  });
+
+  const canAnalyze = validTurns.length > 0 && !hasIncompleteTurn;
+
   async function handleAnalyze() {
-    if (validTurns.length === 0) return;
+    if (!canAnalyze) return;
     setResults(null);
     try {
       const texts = validTurns.map((turn) => turn.text.trim());
@@ -75,6 +86,13 @@ export function DialogueAnalyzer() {
       console.error("分析失敗：", error);
     }
   }
+
+  const [isPasteOpen, setIsPasteOpen] = useState(false);
+
+  const handleImportTurns = (turns: { speaker: string; text: string }[]) => {
+    setDialogue(turns.map((turn) => ({ id: nanoid(), ...turn })));
+    setResults(null);
+  };
 
   return (
     <>
@@ -105,13 +123,15 @@ export function DialogueAnalyzer() {
             </HStack>
           ))}
         </VStack>
-        <div className="flex items-center justify-between gap-[16px]">
+        <div className="flex items-center justify-start gap-[16px]">
           <Button label="新增" variant="secondary" onClick={() => addTurn()} />
+          <Button label="貼上對話" variant="secondary" onClick={() => setIsPasteOpen(true)} />
           <Button
             label="分析"
             variant="primary"
             size="lg"
-            isDisabled={dialogue.length == 0}
+            className="ml-auto"
+            isDisabled={!canAnalyze}
             clickAction={handleAnalyze}
           />
         </div>
@@ -148,6 +168,12 @@ export function DialogueAnalyzer() {
           </div>
         </VStack>
       </section>
+
+      <PasteDialogueDialog
+        isOpen={isPasteOpen}
+        onOpenChange={setIsPasteOpen}
+        onImport={handleImportTurns}
+      />
     </>
   );
 }
