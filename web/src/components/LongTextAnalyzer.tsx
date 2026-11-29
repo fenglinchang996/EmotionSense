@@ -1,5 +1,4 @@
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -12,7 +11,7 @@ import { usePredictLongText } from "../hooks/usePredictLongText";
 import { useThreshold } from "../hooks/useThreshold";
 import type { UnitPrediction } from "../types";
 import { splitArticleIntoSentence } from "../utils/splitArticle";
-import { EmotionBadges } from "./EmotionBadge";
+import { ResultCard } from "./ResultCard";
 
 export function LongTextAnalyzer() {
   const { threshold } = useThreshold();
@@ -91,14 +90,12 @@ export function LongTextAnalyzer() {
                   </Text>
                 </VStack>
                 {units.map((unit, index) => (
-                  <Card key={index}>
-                    <VStack gap={2}>
-                      <Text as="p" className="whitespace-pre-wrap">
-                        {unit.text}
-                      </Text>
-                      <EmotionBadges predictions={unit.emotions} threshold={threshold} />
-                    </VStack>
-                  </Card>
+                  <ResultCard
+                    key={index}
+                    text={unit.text}
+                    predictions={unit.emotions}
+                    threshold={threshold}
+                  />
                 ))}
               </VStack>
             )}

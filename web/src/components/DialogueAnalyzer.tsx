@@ -1,5 +1,4 @@
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -13,8 +12,8 @@ import { useState } from "react";
 import { usePredictDialogue } from "../hooks/usePredictDialogue";
 import { useThreshold } from "../hooks/useThreshold";
 import type { EmotionPrediction } from "../types";
-import { EmotionBadges } from "./EmotionBadge";
 import { PasteDialogueDialog } from "./PasteDialogueDialog";
+import { ResultCard } from "./ResultCard";
 
 type DialogueTurn = {
   id: string;
@@ -153,15 +152,13 @@ export function DialogueAnalyzer() {
                   </Text>
                 </VStack>
                 {results.map((unit, index) => (
-                  <Card key={index}>
-                    <VStack gap={2}>
-                      <Text as="p" weight="semibold">
-                        {unit.speaker}
-                      </Text>
-                      <Text as="p">{unit.text}</Text>
-                      <EmotionBadges predictions={unit.emotions} threshold={threshold} />
-                    </VStack>
-                  </Card>
+                  <ResultCard
+                    key={index}
+                    speaker={unit.speaker}
+                    text={unit.text}
+                    predictions={unit.emotions}
+                    threshold={threshold}
+                  />
                 ))}
               </VStack>
             )}

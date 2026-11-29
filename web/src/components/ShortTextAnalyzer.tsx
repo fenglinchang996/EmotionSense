@@ -1,5 +1,4 @@
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
@@ -11,7 +10,7 @@ import { useState } from "react";
 import { usePredictShortText } from "../hooks/usePredictShortText";
 import { useThreshold } from "../hooks/useThreshold";
 import type { EmotionPrediction } from "../types";
-import { EmotionBadges } from "./EmotionBadge";
+import { ResultCard } from "./ResultCard";
 
 export function ShortTextAnalyzer() {
   const { threshold } = useThreshold();
@@ -87,9 +86,7 @@ export function ShortTextAnalyzer() {
                     百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
                   </Text>
                 </VStack>
-                <Card>
-                  <EmotionBadges predictions={predictions} threshold={threshold} />
-                </Card>
+                <ResultCard predictions={predictions} threshold={threshold} />
               </VStack>
             )}
           </div>
