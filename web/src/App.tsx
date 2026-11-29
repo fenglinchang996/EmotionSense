@@ -18,9 +18,7 @@ function App() {
   return (
     <div className="mx-auto min-h-screen max-w-3xl p-[16px]">
       <header>
-        <Text as="span" type="large" weight="semibold">
-          EmotionSense
-        </Text>
+        <Heading level={2}>EmotionSense</Heading>
       </header>
       <main className="my-[32px]">
         <VStack gap={2}>

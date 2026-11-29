@@ -11,7 +11,7 @@ import "./theme/emotionsense.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Theme theme={emotionsenseTheme} mode="system">
+    <Theme theme={emotionsenseTheme} mode="light">
       <ThresholdProvider>
         <App />
       </ThresholdProvider>
