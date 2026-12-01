@@ -60,19 +60,23 @@ export function ResultCard({ speaker, text, predictions, threshold }: ResultCard
         }
       >
         <Divider className="my-[16px]" />
-        <VStack gap={3}>
+        <VStack gap={4}>
           {visibleEmotions.map((item) => {
             const percent = Math.round(item.score * 100);
             const isAbove = item.score >= threshold;
             return (
-              <ProgressBar
-                key={item.emotion.id}
-                label={`${item.emotion.emoji} ${item.emotion.display.join(" | ")}`}
-                value={percent}
-                hasValueLabel
-                variant={isAbove ? "success" : "neutral"}
-                marks={thresholdMarks}
-              />
+              <VStack key={item.emotion.id} gap={1}>
+                <ProgressBar
+                  label={`${item.emotion.emoji} ${item.emotion.display.join(" | ")}`}
+                  value={percent}
+                  hasValueLabel
+                  variant={isAbove ? "success" : "neutral"}
+                  marks={thresholdMarks}
+                />
+                <Text as="p" type="supporting">
+                  {item.emotion.definition}
+                </Text>
+              </VStack>
             );
           })}
           {hasMore && (
