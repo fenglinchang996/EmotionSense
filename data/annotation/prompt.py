@@ -72,6 +72,7 @@ record 是一筆紀錄，unit 是其中的標註單位。先讀完整筆 record�
 在 evidence 中引用其他 unit 的內容時，請標明同一 record 內對應的 unit_index。若上下文改變當前 unit 的字面解讀，另說明它如何影響選標。
 依輸入順序回傳每筆 record，原樣保留 source。每個 unit 必須恰有一筆對應的 decision。
 輸出前，依原文與分類定義核對 labels 與 evidence 的一致性，並確認引用的 unit_index 對應正確文本。不一致時，修正標籤或說明。
+並逐筆核對 source 與輸入完全一致，確認沒有遺漏或重複的 record、unit。
 """
 
     payload = {
