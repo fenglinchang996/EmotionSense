@@ -1,26 +1,24 @@
 # 訓練分類對應
 
-本文件說明 fine 標註如何轉為訓練輸出。標籤的定義與判讀界線見[Fine 分類定義](taxonomy-fine.md)。分類對應改變輸出粒度，不改寫原始標註。
+本文件說明訓練階段如何將 `fine` 標註轉換為模型輸出。這個步驟只調整輸出粒度，不會改動原始標註；各標籤定義見[Fine 分類定義](taxonomy-fine.md)。
 
 ## 分類對應
 
-目前以 `go-compact` 為主要訓練方案，保留 `basic` 供較少輸出類別的需求使用。
+目前主要採用 `go-compact`，另保留 `basic` 供需要精簡類別數量的情境使用。
 
-| 方案 | 輸出類數（含 neutral） | 用途與主要差異 |
+| 方案 | 輸出類數（含 neutral） | 說明 |
 | --- | ---: | --- |
-| [go-compact](mapping-fine-to-go-compact-v2.json) | 27 | 各自保留 fine 中的 GoEmotions 類別與 neutral，其餘不納入輸出。 |
-| [basic](mapping-fine-to-basic-v1.json) | 7 | 保留六種情緒與 neutral，合併 annoyance→anger、excitement→joy、nervousness→fear，其餘不納入輸出。不依 fine 的 core 欄位選類別。 |
+| [go-compact](mapping-fine-to-go-compact-v2.json) | 27 | 保留 `fine` 中對應 GoEmotions 的 26 類與 `neutral`，其餘略過。 |
+| [basic](mapping-fine-to-basic-v1.json) | 7 | 保留 Ekman 六種基本情緒（不含 `contempt`）與 `neutral`，將 `annoyance` 併入 `anger`、`excitement` 併入 `joy`、`nervousness` 併入 `fear`，其餘略過。 |
 
-完整來源對應、輸出順序與 `unmapped_sources` 以各 JSON 為準。檔案依 `mapping-{source_version}-to-{target_version}-{mapping_version}.json` 命名，檔內記錄相同三個欄位。
-
-研究與取捨理由見討論紀錄的[研究參考](taxonomy-fine-discussion.md#訓練分類對應的研究參考)與[滿意感的處理](taxonomy-fine-discussion.md#go-compact-與-basic-的滿意感處理)。
+各方案的完整對應表、輸出順序與略過清單（`unmapped_sources`）以 JSON 檔為準。檔案統一命名為 `mapping-{source_version}-to-{target_version}-{mapping_version}.json`，檔內亦記錄這三個版本欄位。
 
 ## 未對應標籤
 
-`unmapped_sources` 列出不納入該方案輸出的 fine 標籤，不將它們對應為 neutral 或其他替代標籤。訓練與評估如何處理這些標籤，見[短文本任務](../tasks/short_text/README.md#資料流)與[長文本任務](../tasks/long_text/README.md#模型與評估)。
+列在 `unmapped_sources` 中的 `fine` 標籤會直接排除在該方案輸出之外，不會轉成 `neutral` 或其他替代類別。訓練與評估階段對這類樣本的處理方式，見[短文本任務](../tasks/short_text/README.md#資料流)與[長文本任務](../tasks/long_text/README.md#模型與評估)。
 
 ## 輸出解讀
 
-- 合併類別表示來源標籤的聯集，不表示來源概念同義。即使輸出名稱與 fine ID 相同，也應依完整來源群組解讀。例如 basic 的 fear 包含緊張與焦慮，joy 包含興奮與熱情高昂。
-- 來源原標籤先由各來源匯入程式對應為 fine，訓練時再套用本文件的方案。對應後仍保留多標籤，不強制取單一類別。
-- GoEmotions 的 neutral 用於無法確定文本表達任何列出情緒的情況；本專案 fine 另將資訊不足列為 unknown，兩者不直接互換。
+- 合併後的類別代表所屬 `fine` 標籤的聯集，閱讀輸出時要看它實際涵蓋的來源。例如 `basic` 的 `fear` 包含緊張與焦慮，`joy` 也涵蓋興奮與熱情高昂。
+- 使用外部資料集的原始標籤時，會先在整合階段轉成 `fine`，訓練時再套用這裡的方案；轉換後仍維持多標籤格式。
+- GoEmotions 原本會將「無法判斷」也歸入 `neutral`，而本專案另以 `unknown` 區分資訊不足的情況，解讀 `neutral` 時與原資料集略有差異。

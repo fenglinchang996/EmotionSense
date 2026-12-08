@@ -1,19 +1,27 @@
 # 情緒詞彙來源對照
 
-這是[分類表](taxonomy-fine.md)的詞彙索引，不是另一套分類。下表七套來源共有 **82 個**不同英文名稱，不計中性等標註狀態。詞彙欄以名詞為主；EmpatheticDialogues 的原始標籤多為形容詞，列在來源欄的 `ED（原詞）` 中。`impressed` 沒有精確的情緒名詞對應，保留原詞。分類採用與否、對照方式及原因以[分類表](taxonomy-fine.md)為準；來源詞不能自動轉換成逐句標註。
+這份清單整理了本專案設計[分類表](taxonomy-fine.md)時參考的外部情緒詞彙。下方七套主要來源合計收錄 **82 個**不同英文詞（不含中性等標註狀態），各詞最後是否採用以及在專案中的處理方式，請以[分類表](taxonomy-fine.md)為準。
 
-來源縮寫：**E**＝[Ekman](https://www.paulekman.com/universal-emotions/)、**P**＝[Plutchik](https://kli.ac.at/webroot/files/file/Evolution%20%26%20Cognition/2001%207-2.pdf)、**S**＝[SemEval-2018](https://aclanthology.org/S18-1001/)、**W**＝[GEW](https://www.unige.ch/cisa/gew)、**Go**＝[GoEmotions](https://aclanthology.org/2020.acl-main.372/)、**H**＝[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)的 *Emotional Language* 類別、**ED**＝[EmpatheticDialogues 論文](../docs/references/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個標籤。**Go** 以粗體標示；「P 組合」是 Plutchik 的複合情緒。中文及簡述是本專案的工作譯法。
+## 參考來源
 
-[Gagne 與 Dayan（2023）論文](../docs/references/gagne-dayan-2023-inner-sentiments-of-a-thought.pdf)指出，Hume 的 53 類文字模型承接 GoEmotions 使用的 27 類模型，並以更多人類標註的英文 Reddit 短留言訓練。論文未逐類說明新增標籤的選取或驗證；H 的完整名稱取自官方文件存檔，兩份資料的模型版本是否完全一致未經確認。因此 **H 是詞彙來源，不代表逐類驗證，也不代表繁體中文適用性**。
+下表「所屬系統」欄以縮寫標示來源（**Go** 以粗體標出，「P 組合」指 Plutchik 的複合情緒），詞彙的中文名稱與簡述由本專案整理：
 
-EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一個感受詞，描述相關情境，再進行對話。**ED 是說話者自選的情境層級標籤，不是逐句重新判讀的情緒標註**。名詞對照與中文說明由本專案整理，不表示論文把近義詞合併。
+- **E**：[Ekman](https://www.paulekman.com/universal-emotions/)
+- **P**：[Plutchik](https://kli.ac.at/webroot/files/file/Evolution%20%26%20Cognition/2001%207-2.pdf)
+- **S**：[SemEval-2018](https://aclanthology.org/S18-1001/)
+- **W**：[GEW](https://www.unige.ch/cisa/gew)
+- **Go**：[GoEmotions](https://aclanthology.org/2020.acl-main.372/)
+- **H**：[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)中的 *Emotional Language* 類別。依據 [Gagne 與 Dayan（2023）](../docs/references/gagne-dayan-2023-inner-sentiments-of-a-thought.pdf)，該 53 類文字模型延伸自 GoEmotions，以英文 Reddit 短留言訓練而成。
+- **ED**：[EmpatheticDialogues 論文](../docs/references/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個情境感受詞。原標籤為說話者針對整段情境自選的詞彙且多為形容詞，下表統一改以對應名詞呈現，並以 `ED（原詞）` 註記（僅 `impressed` 無對應名詞而保留原詞）。
 
-| 詞彙 | 意義／界線 | 所屬系統 |
+## 詞彙對照表
+
+| 詞彙 | 簡述 | 所屬系統 |
 | --- | --- | --- |
-| enjoyment／愉快 | 享受、感到快樂；與 joy 相近。 | E |
+| enjoyment／愉快 | 享受、感到快樂，與 joy 相近。 | E |
 | joy／喜悅 | 高興、快樂。 | P、S、W、**Go**、H、ED（joyful） |
 | sadness／悲傷 | 難過、哀傷。 | E、P、S、W、**Go**、H、ED（sad） |
-| loneliness／孤獨感 | 缺少想要的連結而感到孤單；不等於獨處。 | ED（lonely） |
+| loneliness／孤獨感 | 缺少想要的連結而感到孤單，不等於獨處。 | ED（lonely） |
 | devastation／深受打擊 | 因重大打擊而強烈痛苦或失落。 | ED（devastated） |
 | anger／憤怒 | 生氣、對阻礙或冒犯不滿。 | E、P、S、W、**Go**、H、ED（angry） |
 | fury／暴怒 | 極強烈的憤怒。 | ED（furious） |
@@ -24,7 +32,7 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | horror／驚駭 | 面對可怕之事而強烈震驚或反感。 | H |
 | surprise (positive)／正向驚訝 | 對出乎意料且有利之事的反應。 | H |
 | surprise (negative)／負向驚訝 | 對出乎意料且不利之事的反應。 | H |
-| awe／敬畏、震撼 | 面對宏大或超乎理解之事而震撼；可正可負。 | H |
+| awe／敬畏、震撼 | 面對宏大或超乎理解之事而震撼，可正可負。 | H |
 | pleasure／愉悅 | 舒適、快樂的體驗。 | W |
 | ecstasy／狂喜 | 極強烈的喜悅。 | H |
 | amusement／覺得有趣或好笑 | 覺得好玩、被逗樂或被娛樂。 | W、**Go**、H |
@@ -33,7 +41,7 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | contentment／滿足 | 安穩、知足的正向感受。 | W、H、ED（content） |
 | confidence／自信 | 對自己能力或判斷有把握。 | ED（confident） |
 | satisfaction／滿意 | 對結果或現況感到符合期待。 | H |
-| calmness／平靜 | 平穩、不緊繃；未必愉快或滿足。 | H |
+| calmness／平靜 | 平穩、不緊繃，未必愉快或滿足。 | H |
 | relief／如釋重負 | 壓力解除後安心。 | W、**Go**、H |
 | love／愛、喜愛 | 對人或對象有愛與情感依附，不限浪漫。 | P 組合（joy＋acceptance）、S、W、**Go**、H |
 | adoration／崇愛 | 對人深切愛慕或崇敬。 | H |
@@ -44,7 +52,7 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | empathic pain／共感痛苦 | 因感受到他人的痛苦而自己也難受。 | H |
 | gratitude／感激 | 因受惠而感謝。 | **Go**、H、ED（grateful） |
 | admiration／欽佩 | 覺得他人值得尊敬。 | W、**Go**、H |
-| impressed／印象深刻、佩服 | 對人、表現或結果感到印象深刻；不必然欽佩。 | ED（impressed） |
+| impressed／印象深刻、佩服 | 對人、表現或結果感到印象深刻，不必然欽佩。 | ED（impressed） |
 | aesthetic appreciation／美感欣賞 | 因美感而欣賞或感動。 | H |
 | pride／自豪 | 因自己或認同對象的成就而驕傲。 | P 組合（anger＋joy）、W、**Go**、H、ED（proud） |
 | triumph／勝利感 | 達成目標或克服困難後感到勝利。 | H |
@@ -74,33 +82,33 @@ EmpatheticDialogues 彙整既有情緒預測資料集的詞彙；說話者選一
 | disappointment／失望 | 期待落空後失落或不滿。 | W、**Go**、H、ED（disappointed） |
 | boredom／無聊 | 想投入有意思的事，卻無法投入。 | H |
 | grief／悲痛 | 重大失去後的深切悲傷。 | **Go** |
-| distress／苦惱 | 因處境而難受、痛苦；具體情緒未明。 | H |
+| distress／苦惱 | 因處境而難受、痛苦，具體情緒未明。 | H |
 | pain／痛苦 | 身體痛感或心理苦痛，兩者需由語境區分。 | H |
 | tiredness／疲倦 | 身心疲乏、精力不足。 | H |
-| nostalgia／懷舊 | 因回想過往而產生的情感；可喜可悲。 | H、ED（nostalgic） |
+| nostalgia／懷舊 | 因回想過往而產生的情感，可喜可悲。 | H、ED（nostalgic） |
 | sentimentality／感懷 | 因回憶或牽掛而感性、易受觸動。 | ED（sentimental） |
 | regret／後悔 | 希望自己先前沒有那樣選擇或行動。 | W |
 | remorse／懊悔 | 後悔且感到自責或有過錯。 | P 組合（sadness＋disgust）、**Go** |
 | guilt／愧疚 | 因認為自己做錯或未盡責而難受。 | P 組合（joy＋fear）、W、H、ED（guilty） |
-| shame／羞愧 | 對自身作負面評價；不只是尷尬較強。 | P 組合（fear＋disgust）、W、H、ED（ashamed） |
+| shame／羞愧 | 對自身作負面評價，不只是較強的尷尬。 | P 組合（fear＋disgust）、W、H、ED（ashamed） |
 | embarrassment／尷尬 | 因社交失誤、被注視或難為情而不自在。 | **Go**、H、ED（embarrassed） |
 | awkwardness／不自在 | 在社交情境中感到彆扭、不自然。 | H |
 | annoyance／煩躁 | 較輕的生氣或不耐。 | **Go**、H、ED（annoyed） |
 | hate／憎恨 | 對特定對象有強烈敵意，可能伴隨厭惡。 | W |
 | envy／羨妒 | 比較他人優勢而感到不舒服。 | H |
-| jealousy／嫉妒、吃醋 | 擔心重視的關係或關注被取代；英文用法可與 envy 重疊。 | ED（jealous） |
+| jealousy／嫉妒、吃醋 | 擔心重視的關係或關注被取代，英文用法常與 envy 重疊。 | ED（jealous） |
 | contempt／輕蔑 | 看低、鄙視或不屑某人。 | E（後增）、P 組合（disgust＋anger）、W、H |
-| disapproval／不贊同（否定） | 對某事持負面評價；純事實否定不算。 | **Go**、H |
+| disapproval／不贊同（否定） | 對某事持負面評價，不含單純的事實否定。 | **Go**、H |
 | sarcasm／反諷、挖苦 | 以反話或嘲弄方式表達，情緒未必固定。 | H |
 
-上表未納入中性：SemEval、GEW、GoEmotions 各有「無情緒／其他／中性」選項。本分類另以 unknown 表示「難以判斷／資訊不足」，與中性分開；[分類表](taxonomy-fine.md)列出目前採用的標籤與判讀界線。
+上表未列出中性類別（SemEval、GEW 與 GoEmotions 各自設有「無情緒／其他／中性」選項）。本專案將「中性（`neutral`）」與「難以判斷／資訊不足（`unknown`）」分開處理，細節見[分類表](taxonomy-fine.md)。
 
 ## 補充來源
 
-針對新增分類另行查核的來源列於此處，不計入上方七套來源的詞彙數量。
+下列為後續新增標籤時另外查核的參考來源，不計入上方七套來源的 82 個詞彙中。
 
-| 詞彙 | 意義／界線 | 來源 |
+| 詞彙 | 簡述 | 來源 |
 | --- | --- | --- |
 | helplessness／無助、無力感 | 感到自身無力應對或改變處境。 | [MAFW（Liu 等人，2022）](https://arxiv.org/abs/2208.00847) |
 
-MAFW 將 helplessness 列為獨立類別，標註對象為影音，文字描述由標註者觀看影片後撰寫。這是分類來源依據，不直接證明一般對話的純文本標註穩定性。無助經驗的研究與本專案採用理由見[討論紀錄](taxonomy-fine-discussion.md#helplessness無助無力感)。
+MAFW 是一個影音情緒資料集，將 `helplessness` 列為獨立類別，並由標註者觀看影片後撰寫對應的文字描述。

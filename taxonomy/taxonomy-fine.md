@@ -2,9 +2,7 @@
 
 本文件說明 fine 標籤的定義、判讀界線，以及保留或合併各詞彙的理由。訓練輸出的合併與排除規則見[分類對應](taxonomy-map.md#分類對應)，詞彙來源見[來源對照](taxonomy-survey.md)。
 
-各標籤的討論問題、對照例句與判讀討論參考[標籤討論紀錄](taxonomy-fine-discussion.md)。
-
-下表的判讀界線整理常見的概念差異，只供檢視案例時參考，不作為判定標註對錯的基準，也不是完整的條件清單。標註程式使用的欄位見[標註流程](../data/annotation/README.md#llm-標註)。
+下表的判讀界線整理了常見的概念差異，供檢視案例時參考；標註程式實際使用的欄位見[標註流程](../data/annotation/README.md#llm-標註)。
 
 ## 分類篩選與合併原則
 
@@ -15,8 +13,6 @@
 3. **文本可辨識性：** 各類別的判讀界線應清楚，讓標註者能根據文字與上下文穩定判斷。即使樣本較少，仍可保留。
 4. **依定義與使用需要決定是否合併：** 如果研究或資料集的定義已將幾種感受包含在同一類，優先考慮合併。感受接近但仍有差異的類別，則看文字是否容易區分、標註是否費力、產品是否需要這項區別，以及合併後會少掉哪些資訊。
 5. **標註與訓練分開：** 標註保留可辨識的細節，訓練再依任務需要透過[分類對應](taxonomy-map.md#分類對應)合併。
-
-來源與取捨理由見[討論紀錄](taxonomy-fine-discussion.md)。
 
 ## 分組與閱讀方式
 
@@ -31,13 +27,13 @@
 | [認知狀態](#認知狀態)             | `cognitive`  |    3 | 對事情是否理解、是否懷疑，以及從不理解到明白的變化。 |
 | [標註狀態](#標註狀態)             | `status`     |    2 | 資訊是否足夠，以及是否有可辨識的情緒或其他線索。     |
 
-- 分組供閱讀與整理使用，同組不表示應合併標籤。選擇標籤的方式見[標註原則](annotation-rules.md)。
+- 分組方便閱讀與整理，實際選擇標籤的方式見[標註原則](annotation-rules.md)。
 - 方向使用 Positive／Negative／Ambiguous，表示標籤通常的情感傾向。Ambiguous 表示線索明確，但正負依語境而定。
 - [定義檔](taxonomy-fine.jsonl) 是這份文件的 JSONL 格式檔案，用來讓程式或大型語言模型讀取定義。
 - 定義檔每行是一個標籤，供程式與標註流程讀取，下表逐項呈現其定義與界線。
 - 定義檔欄位：
   - 其中的必填欄位 `label_kind` 使用上表六種分組名稱。
-  - `sources` 記錄已確認的來源。本專案的定義不一定與來源完全相同，也不一定收錄來源中同一詞的所有形式。空陣列表示尚未記錄來源。
+  - `sources` 記錄參考來源，空陣列表示尚未記錄來源。
   - 定義檔的 `core: true` 代表標籤屬於 Ekman 六類加上 Contempt。
 
 ◆ 表示 GoEmotions 原有標籤，★ 表示標籤屬於 Ekman 六類加上 Contempt 。
@@ -126,17 +122,16 @@
 ## 定義補充與研究依據
 
 - love 涵蓋帶有崇敬或理想化意味的喜愛，以及戀愛情感，不另分 adoration 與 romance。admiration 著重對出色之處的佩服或敬重，不要求喜愛對象。
-- jealousy 採用涵蓋羨妒與吃醋的廣義範圍，envy 不再獨立輸出。研究中的感受差異、命名依據與合併取捨見[討論紀錄](taxonomy-fine-discussion.md#jealousy嫉妒吃醋)。
+- jealousy 採用涵蓋羨妒與吃醋的廣義範圍，envy 不再獨立輸出。[Smith 等人](https://pubmed.ncbi.nlm.nih.gov/30045477/)
 - remorse 採用 GoEmotions 的「後悔或愧疚」範圍，涵蓋 regret 與 guilt。[GoEmotions 附錄 A](https://aclanthology.org/2020.acl-main.372.pdf)
 - embarrassment 採用 GoEmotions 涵蓋 shame 與 awkwardness 的廣義範圍，不分別輸出難為情、社交不自在與羞愧。[GoEmotions 附錄 A](https://aclanthology.org/2020.acl-main.372.pdf)
 - boredom 可與其他負向情緒區分，不能只依「無聊」一詞判斷說話者的感受。[研究](https://pubmed.ncbi.nlm.nih.gov/27709976/)
 - nostalgia 可苦樂交織，不預設為悲傷。[Wildschut 等人](https://www.southampton.ac.uk/~crsi/WildschutSedikidesArndtRoutledge2006.pdf)
-
-- helplessness 的分類來源見[來源對照](taxonomy-survey.md#補充來源)，無助經驗的研究與保留理由見[討論紀錄](taxonomy-fine-discussion.md#helplessness無助無力感)。
+- helplessness 的分類來源見[來源對照](taxonomy-survey.md#補充來源)。
 
 ## 不收錄為標籤的來源詞
 
-[來源對照](taxonomy-survey.md)中，下列詞彙不在可選標籤中。有些可依文本線索選現有標籤，有些沒有固定對照；原因欄用來協助閱讀原文、重新選擇標籤，不能只憑外部資料集的標籤名稱直接替換。
+[來源對照](taxonomy-survey.md)中，下列詞彙未列為可選標籤。原因欄說明處理方式與參照標籤，實際標註仍依原文語境判斷。
 
 | 詞彙                             | 處理             | 原因或參照標籤                                                                                                                                                                            |
 | -------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -153,10 +148,10 @@
 | adoration／崇愛                  | 不收錄為獨立標籤 | 帶有崇敬或理想化意味的喜愛由 love 涵蓋。                                                                                                                                                  |
 | romance／浪漫情愛                | 不收錄為獨立標籤 | 戀愛意味的心動、愛慕與親密感由 love 涵蓋。                                                                                                                                                |
 | compassion／同情、憐憫           | 不收錄為獨立標籤 | 對他人痛苦的體恤、心疼與不忍由廣義 caring 涵蓋。                                                                                                                                          |
-| triumph／勝利感                  | 不收錄為標籤     | 不獨立區分勝利感。依文字與語境判斷實際表達的感受，不固定對應 pride，也不擴張其他標籤的定義。                                                                                              |
-| horror／驚駭                     | 不收錄為標籤     | 不獨立區分驚駭。依文字與語境判斷實際感受，不固定對應 fear。                                                                                                                               |
-| awe／敬畏、震撼                  | 不收錄為標籤     | 不獨立呈現敬畏、震撼。依實際表達的感受選擇標籤，不固定合併到 surprise、admiration 或其他標籤，也不擴張其定義。                                                                            |
-| hate／憎恨                       | 不收錄為標籤     | 不獨立區分恨意。依文字與語境判斷實際表達的感受，不固定對應 disgust、anger、contempt 或其他標籤，也不擴張其定義。                                                                          |
+| triumph／勝利感                  | 不收錄為標籤     | 依語境判斷實際感受，不固定對應 pride。                                                                                                                                                    |
+| horror／驚駭                     | 不收錄為標籤     | 依語境判斷實際感受，不固定對應 fear。                                                                                                                                                     |
+| awe／敬畏、震撼                  | 不收錄為標籤     | 依語境判斷實際感受，不固定對應 surprise 或 admiration。                                                                                                                                   |
+| hate／憎恨                       | 不收錄為標籤     | 依語境判斷實際感受，不固定對應 disgust、anger 或 contempt。                                                                                                                               |
 | contentment／滿足                | 不收錄為獨立標籤 | 知足、對已有或當下感到滿足，由廣義 satisfaction 涵蓋。                                                                                                                                    |
 | pleasure／愉悅                   | 不收錄為標籤     | 一般愉悅感受以 joy 涵蓋。                                                                                                                                                                 |
 | ecstasy／狂喜                    | 不收錄為標籤     | 主要描述更強烈的喜悅，不另外按強度分類。依文字與上下文選 joy 或 excitement。                                                                                                              |
@@ -207,6 +202,6 @@
 
 ## 分類維護
 
-本專案只維護一套現行標註分類：[taxonomy-fine.jsonl](taxonomy-fine.jsonl)。標籤新增、移除及定義修訂直接更新現行分類，並同步本文件與討論紀錄，修改歷史由 Git 保存。
+本專案只維護一套現行標註分類：[taxonomy-fine.jsonl](taxonomy-fine.jsonl)。標籤新增、移除及定義修訂直接更新現行分類，並同步本文件，修改歷史由 Git 保存。
 
 分類定稿後，如果修改會影響標籤的選擇，就重新標註，不維護多套標註分類或舊標籤遷移規則。訓練時要將情緒分得多細，由[分類對應](taxonomy-map.md#分類對應)另行決定。
