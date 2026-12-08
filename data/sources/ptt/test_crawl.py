@@ -49,7 +49,7 @@ class CrawlManifestTest(unittest.TestCase):
     def args(self, directory):
         root = Path(directory)
         return argparse.Namespace(
-            out=root / "raw", state_out=root / "state", parsed_out=root / "structured",
+            out=root / "raw", state_out=root / "state", parsed_out=root / "parsed",
             delay=1.2, board=["Diary"], pages=1, direction="older",
             page=None, retry_failed=False,
         )
@@ -73,8 +73,8 @@ class CrawlManifestTest(unittest.TestCase):
                 first = self.manifest(args)
                 self.assertEqual(list(first["pages"]), ["3"])
                 self.assertEqual(first["pages"]["3"]["status"], "complete")
-                self.assertEqual(first["pages"]["3"]["articles"]["M.4"]["status"], "structured")
-                self.assertEqual(first["pages"]["3"]["articles"]["M.3"]["status"], "structured")
+                self.assertEqual(first["pages"]["3"]["articles"]["M.4"]["status"], "parsed")
+                self.assertEqual(first["pages"]["3"]["articles"]["M.3"]["status"], "parsed")
                 self.assertEqual(set(first["pages"]["3"]["articles"]["M.3"]), {"fetched_at", "status"})
                 self.assertIsNotNone(first["pages"]["3"]["fetched_at"])
                 crawl_ptt(args)
@@ -120,7 +120,7 @@ class CrawlManifestTest(unittest.TestCase):
             self.assertEqual(client.calls.count(HOST + "index.html"), 1)
             self.assertEqual(client.calls.count(HOST + "index3.html"), 2)
             self.assertIn(HOST + "index4.html", client.calls)
-            self.assertEqual(self.manifest(args)["pages"]["3"]["articles"]["M.5"]["status"], "structured")
+            self.assertEqual(self.manifest(args)["pages"]["3"]["articles"]["M.5"]["status"], "parsed")
 
     def test_missing_page_and_unavailable_article_are_recorded(self):
         self.assertEqual(older_page({"pages": {
@@ -194,7 +194,7 @@ class CrawlManifestTest(unittest.TestCase):
                 args.page = 3
                 args.retry_failed = True
                 crawl_ptt(args)
-            self.assertEqual(self.manifest(args)["pages"]["3"]["articles"]["M.4"]["status"], "structured")
+            self.assertEqual(self.manifest(args)["pages"]["3"]["articles"]["M.4"]["status"], "parsed")
             self.assertEqual(client.calls.count(HOST + "index.html"), 1)
 
     def test_html_cache_does_not_write_sidecar(self):

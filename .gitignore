@@ -5,6 +5,7 @@ __pycache__/
 .DS_Store
 data/sources/*/raw/
 data/sources/*/structured/
+data/sources/*/parsed/
 data/sources/*/annotation_runs/
 data/sources/**/*.jsonl*
 data/sources/*/state/

@@ -118,33 +118,9 @@ uv run python -m data.sources.dailydialog.prepare
 
 ## 標註審閱與保存
 
-本次標註審閱已結案，採用 E。研究依據、實驗證據與可沿用的經驗分別由下列文件負責，不另建結案報告。
+全量驗收、比較結果與抽查紀錄見[定稿報告](annotation_runs/fine-2026-11-19-final/comparison.md)，獨立複核見[Gemini 報告與 Codex 查核](annotation_runs/fine-2026-11-19-final/gemini-review.md)。
 
-| 文件 | 保留內容 |
-|---|---|
-| [跨資料集審閱參考](../../annotation/README.md#跨資料集的審閱參考) | 比較與抽查方法、新來源可注意的情境。 |
-| [分類設計與研究查核](../../../taxonomy/taxonomy-fine-discussion.md) | 研究原意、合併取捨及現行定義的依據。 |
-| [E 定稿與全量比較](annotation_runs/fine-2026-11-19-final/comparison.md) | 全量驗收、數量與比例、前 50 批五輪比較、結案判斷及證據索引。 |
-| [C 完整案例與討論](annotation_runs/fine-2026-11-19-2/review-discussion.md#review-conclusions) | 完整對話、各輪標籤與理由、人工判斷、使用者決定及有效複核更正。 |
-| [D 定義試驗](annotation_runs/fine-2026-11-19-3/comparison.md#逐例討論)／[E 獨立複核](annotation_runs/fine-2026-11-19-final/gemini-review.md#codex-c001) | 程度措辭造成的縮限案例，以及 Gemini 意見與 Codex 查核更正。 |
-
-### Run 保存評估
-
-2026-11-20 盤點如下。大小是文件整理前的檔案內容總量，壓縮值由完整 run 的 gzip 串流估算，單位 MiB。本次只評估，尚未封存或刪除。
-
-| 代號／run | 用途 | 已完成批次 | 原始／壓縮約量 | 建議 |
-|---|---|---:|---:|---|
-| A：[fine-2026-11-14](annotation_runs/fine-2026-11-14/run.json) | 舊版全量基準 | 248 | 89.3／20.6 | 保留。日後很少比較時可完整封存。 |
-| B：[fine-2026-11-19-1](annotation_runs/fine-2026-11-19-1/run.json) | 更新分類、仍傳入判讀界線 | 50 | 52.9／10.8 | 可封存，保留快照與比較證據。 |
-| C：[fine-2026-11-19-2](annotation_runs/fine-2026-11-19-2/run.json) | 核心定義與規則，不傳入界線 | 50 | 53.3／10.4 | 可封存批次資料，完整案例庫維持可讀。 |
-| D：[fine-2026-11-19-3](annotation_runs/fine-2026-11-19-3/run.json) | curiosity「較強的」及 gratitude／confidence 定義試驗 | 50 | 48.7／9.5 | 可封存，保留逐例討論。 |
-| E：[fine-2026-11-19-final](annotation_runs/fine-2026-11-19-final/run.json) | curiosity「增進理解」，目前採用版本 | 248 | 86.7／19.5 | 完整保留，作正式標註來源與後續比較基準。 |
-
-五輪合計約 331 MiB，沒有急迫的空間壓力。B／C／D 合計約 154.9 MiB，完整壓縮約 30.7 MiB，可減少約 124 MiB；若另外保留未壓縮報告與快照供閱讀，實際節省略少。這三輪皆預建 248 批，第 51–248 批尚未執行的 input／prompt 約占 95.9 MiB。
-
-**建議保留 A、E，將 B／C／D 列為可封存，不直接刪除。** 中間輪仍是五輪比較與案例的來源。日後封存時，報告、比較 JSON、run 設定及分類／規則快照留在原處供閱讀，批次資料完整壓縮保存；查核原始候選時還原到原路徑。確認封存內容、雜湊與試解壓通過後，再移除已封存的批次目錄。不要零碎刪除 `events.jsonl` 或 `response.json`，既有結果驗證仍會讀取它們。
-
-`annotation_runs/` 整個目錄受 Git 忽略，包含這些報告，Git 提交不會保存它們。備份範圍沿用[資料保存規範](../../README.md#保存原則)。
+保存方式見[資料保存規範](../../README.md#保存原則)。
 
 ## 資料驗收
 

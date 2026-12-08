@@ -1,4 +1,4 @@
-"""Extract PTT article text and pushes from saved HTML, without network access."""
+"""Parse PTT article text and pushes from saved HTML, without network access."""
 
 from __future__ import annotations
 
@@ -146,7 +146,7 @@ def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__)
     folder = Path(__file__).resolve().parent
     cli.add_argument("--input", type=Path, default=folder / "raw")
-    cli.add_argument("--out", type=Path, default=folder / "structured")
+    cli.add_argument("--out", type=Path, default=folder / "parsed")
     args = cli.parse_args()
     paths = [args.input] if args.input.is_file() else sorted(args.input.glob("*/M.*.html"))
     if not paths:

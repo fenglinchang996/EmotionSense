@@ -11,7 +11,7 @@ from pathlib import Path
 from data.common.http import Client, CrawlError
 from data.sources.ptt import manifest as progress
 from data.sources.ptt.html_store import get_or_fetch_html
-from data.sources.ptt.structure import excluded_title, parse_file, write_record
+from data.sources.ptt.parse import excluded_title, parse_file, write_record
 
 HOST = "https://www.ptt.cc"
 def ptt_entries(page: str, board: str) -> list[tuple[str, str]]:
@@ -58,7 +58,7 @@ def process_article(
     raw_path = args.out / board / f"{article_id}.html"
     parsed_path = args.parsed_out / board / f"{article_id}.json"
     if parsed_path.exists() and raw_path.exists():
-        return "structured", None, False
+        return "parsed", None, False
     url = f"{HOST}/bbs/{board}/{article_id}.html"
     fetched = False
     fetched_at = None
@@ -72,7 +72,7 @@ def process_article(
             return "excluded", fetched_at, fetched
         write_record(parsed_path, record)
         print(f"  {board}: {record['title']} — {url}")
-        return "structured", fetched_at, fetched
+        return "parsed", fetched_at, fetched
     except CrawlError as exc:
         if exc.status_code in (403, 429):
             raise
@@ -109,7 +109,7 @@ def process_page(
         raw_path = args.out / board / f"{article_id}.html"
         if article["status"] == "excluded" and not raw_path.exists():
             article["status"] = "pending"
-        if article["status"] == "structured" and (
+        if article["status"] == "parsed" and (
             not raw_path.exists() or not (args.parsed_out / board / f"{article_id}.json").exists()
         ):
             article["status"] = "pending"
@@ -190,7 +190,7 @@ def main() -> None:
     parser.add_argument("--pages", type=int, default=1, help="Numbered pages per board per run; maximum 100")
     parser.add_argument("--page", type=int, help="Refresh one numbered page instead of following the crawl direction")
     parser.add_argument("--retry-failed", action="store_true", help="Retry failed/raw-only articles on --page")
-    parser.add_argument("--parsed-out", type=Path, default=folder / "structured", help="Parsed article JSON directory")
+    parser.add_argument("--parsed-out", type=Path, default=folder / "parsed", help="Parsed article JSON directory")
     args = parser.parse_args()
     if not 1 <= args.pages <= 100:
         parser.error("--pages must be between 1 and 100")

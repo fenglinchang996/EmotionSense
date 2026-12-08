@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from data.sources.ptt.crawl import ptt_entries
-from data.sources.ptt.structure import excluded_title, parse_article, parse_file
+from data.sources.ptt.parse import excluded_title, parse_article, parse_file
 
 
 HTML = '''<div id="main-content">

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from data.common.http import CrawlError
-from data.sources.ptt.structure import write_record
+from data.sources.ptt.parse import write_record
 
 
 def fetched_at() -> str:

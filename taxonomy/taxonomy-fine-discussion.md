@@ -2,7 +2,7 @@
 
 本文件說明現行分類的研究來源、合併取捨與例句。正式定義以[分類定義](taxonomy-fine.md)及 [JSONL](taxonomy-fine.jsonl)為準，通用標註要求見[標註原則](annotation-rules.md)。這裡的參考例句與判讀界線不傳入標註 prompt，也不是額外的選擇條件。
 
-閱讀入口：[分類合併](#merge-rationale) · [逐類設計](#joy喜悅) · [研究證據層級](#research-evidence) · [40 類研究對照](#research-labels) · [原研究標註分歧](#research-agreement) · [來源與查閱範圍](#research-sources)。DailyDialog 的數量、驗收與完整案例分別見 [run 比較報告][comparison]與[案例審閱][review]。
+閱讀入口：[分類合併](#merge-rationale) · [逐類設計](#joy喜悅) · [研究證據層級](#research-evidence) · [40 類研究對照](#research-labels) · [原研究標註分歧](#research-agreement) · [來源與查閱範圍](#research-sources)。DailyDialog 的數量、驗收與抽查結果見 [run 比較報告][comparison]。
 
 研究查核與 Codex／Gemini 複核整理日期：2026-11-19。概念有依據、中文範圍合理與實際標註可靠，是不同層次的判斷。各來源未驗證本專案整套分類的效度；合併依據是語義涵蓋及接受的資訊取捨，不以模型低分或標籤稀少單獨決定。
 
@@ -917,7 +917,7 @@ joy 著重高興、愉快，知足則描述對已有或當下感到滿足。此�
 
 現行定義見[分類定義](taxonomy-fine.md#動機與投入)。以「求知或探索」及「增進理解」描述求知的方向，不設額外強度門檻，也不暗示必須追加提問或先有 interest。採純正面描述，不把事務詢問的排除條件寫入定義。「增進理解」描述目的，不要求先有一輪理解或提問。
 
-決策所依據的 DailyDialog 案例與比較見[本輪比較報告](../data/sources/dailydialog/annotation_runs/fine-2026-11-19-3/comparison.md#逐例討論)。
+curiosity 定義調整的比較結果見[定稿報告][comparison]。
 
 **設計問題：** 「請問幾點開始？」和「我一直想知道，他們怎麼做到的？」都在問問題。哪一句表達了好奇？
 
@@ -1242,14 +1242,13 @@ Unknown 關注可用資訊是否足以判讀。除了截斷與關鍵語境缺失
 - jealousy 的 Hume 來源經由 Envy 併入，不要求來源詞與最終 ID 同名。EmpatheticDialogues 的 trusting 亦是 trust 的詞彙線索，已列於[來源索引](taxonomy-survey.md)，正式 JSONL 的 sources 未列此項。
 - Plutchik 同年另一篇 *The Nature of Emotions*（American Scientist 89(4), pp.344–350）是不同書目。其輪狀層級本輪未完成正文核對，不用來改寫現有 acceptance 索引。
 - GEW 2012 報告評估 v2.0，不能當作 v3.0 官網全部詞彙的驗證。Gemini 提出的 v3.0 增刪清單，以及 Ekman 1992 的 enjoyment 家族、attitudes／plots 原頁，未完成雙方獨立核對，保留為來源限制，不當成已證實的新結論。
-- satisfaction 的廣義定義能容納知足，不須逐字出現 contentment。既有 DailyDialog 檢索未提出可核實的知足漏判反例，亦未驗證完整保留，詳見[案例核對][review-contentment]。
+- satisfaction 的廣義定義能容納知足，不須逐字出現 contentment。
 
 [fine]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-fine.md
 [jsonl]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-fine.jsonl
 [rules]: /Users/fenglin/Documents/EmotionSense/taxonomy/annotation-rules.md
 [discussion]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-fine-discussion.md
 [survey]: /Users/fenglin/Documents/EmotionSense/taxonomy/taxonomy-survey.md
-[review]: ../data/sources/dailydialog/annotation_runs/fine-2026-11-19-2/review-discussion.md
 [comparison]: ../data/sources/dailydialog/annotation_runs/fine-2026-11-19-final/comparison.md
 [Go]: https://aclanthology.org/2020.acl-main.372.pdf
 [S]: https://aclanthology.org/S18-1001.pdf
@@ -1286,4 +1285,3 @@ Unknown 關注可用資訊是否足以判讀。除了截斷與關鍵語境缺失
 [Interest]: https://libres.uncg.edu/ir/uncg/f/P_Silvia_What_2005.pdf
 [Curiosity]: https://cognition.princeton.edu/sites/g/files/toruqf3386/files/documents/1-s2.0-S0010027722001810-main.pdf
 [Gratitude-disposition]: https://pages.ucsd.edu/~memccullough/Papers/The%20Grateful%20Disposition_JPSP.pdf
-[review-contentment]: ../data/sources/dailydialog/annotation_runs/fine-2026-11-19-2/review-discussion.md#contentment-check
