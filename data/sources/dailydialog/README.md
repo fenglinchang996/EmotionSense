@@ -1,12 +1,10 @@
 # DailyDialog
 
-英文日常對話來源，資料介紹見[原始論文](https://aclanthology.org/I17-1099/)，適配性與使用限制見[來源總表](../../text-source-acquisition-plan.md)。
+DailyDialog 是英文日常雙人對話語料（見[原始論文](https://aclanthology.org/I17-1099/)），採用 [diixo/daily-dialogs-dataset](https://github.com/diixo/daily-dialogs-dataset) 的固定 commit 鏡像，版本與 SHA-256 見 [source.json](source.json)（對照 [Hugging Face datasets 2.0.0](https://github.com/huggingface/datasets/blob/2.0.0/datasets/daily_dialog/dataset_infos.json)）。
 
-## 取得方式
+## 下載與解壓
 
-使用 [diixo/daily-dialogs-dataset](https://github.com/diixo/daily-dialogs-dataset) 的第三方 GitHub 鏡像，下載網址固定到 Git commit。版本與預期 SHA-256 以 [source.json](source.json) 為準，校驗碼依據 [Hugging Face datasets 2.0.0 的原始下載紀錄](https://github.com/huggingface/datasets/blob/2.0.0/datasets/daily_dialog/dataset_infos.json)。
-
-在專案根目錄執行下載與驗證，再解開外層及三個切分壓縮檔。外層使用 macOS 的 `tar`（bsdtar）移除壓縮包的第一層目錄：
+在專案根目錄下載並解開外層與三個切分壓縮檔（使用 macOS `tar` 移除外層目錄）：
 
 ```bash
 uv run python -m data.common.download dailydialog
@@ -16,115 +14,37 @@ uv run python -m zipfile -e data/sources/dailydialog/raw/validation.zip data/sou
 uv run python -m zipfile -e data/sources/dailydialog/raw/test.zip data/sources/dailydialog/raw
 ```
 
-## 原始檔案
+`raw/` 同時包含全量檔（`dialogues_*.txt`）與作者提供的三個切分目錄（`train/`、`validation/`、`test/`）。管線只讀取三個切分檔，避免與全量檔重複（`topic` 僅存在於全量檔，不納入）。
 
-`raw/ijcnlp_dailydialog.zip` 保留下載的壓縮包，解壓內容直接放在 `raw/` 下：
+## 處理流程與規則
 
-| 檔案                                      | 內容                                        |
-| ----------------------------------------- | ------------------------------------------- |
-| `dialogues_text.txt`                      | 全量對話，一行一段，發話以 `__eou__` 分隔。 |
-| `dialogues_emotion.txt`                   | 逐發話情緒標籤，按行對應全量對話。          |
-| `dialogues_act.txt`                       | 逐發話對話行為標籤，按行對應全量對話。      |
-| `dialogues_topic.txt`                     | 逐段對話主題，按行對應全量對話。            |
-| `readme.txt`                              | 來源檔案與標籤代碼說明，保留原貌。          |
-| `train.zip`、`validation.zip`、`test.zip` | 原始切分壓縮檔，與解壓結果一併保留。        |
-| `<split>/dialogues_<split>.txt`           | 該切分的對話。                              |
-| `<split>/dialogues_emotion_<split>.txt`   | 該切分的逐發話情緒標籤。                    |
-| `<split>/dialogues_act_<split>.txt`       | 該切分的逐發話對話行為標籤。                |
-
-全量檔與切分檔是同一資料集的不同組織方式，不串接成兩份語料。主題檔只在全量目錄提供，不能按切分行號直接對齊。
-
-切分沿用作者提供的版本。[原始論文第 4.1 節](https://aclanthology.org/I17-1099.pdf#page=5)明確記載作者將對話隨機分為 training／validation／test，筆數與下方驗收表一致；壓縮包內的 `readme.txt` 也列出三個切分 ZIP。
-
-## structured 整合
-
-在專案根目錄執行：
+在專案根目錄依序執行：
 
 ```bash
 uv run python -m data.sources.dailydialog.structure
-```
-
-[`structure.py`](structure.py) 只讀取三個切分各自的文字、emotion 與 act 檔，產出 `structured/train.jsonl`、`structured/validation.jsonl`、`structured/test.jsonl`。不讀全量檔或 topic。每行一段對話，以下為 train 第 22 行的展開範例：
-
-```json
-{
-  "source": {"dataset": "dailydialog", "record_id": "train-000022"},
-  "kind": "dialogue",
-  "source_split": "train",
-  "units": [
-    {
-      "text": "How do you like the pizza here ?",
-      "speaker_id": null,
-      "original_labels": ["happiness"],
-      "act": "question"
-    },
-    {
-      "text": "Perfect . It really hits the spot .",
-      "speaker_id": null,
-      "original_labels": ["happiness"],
-      "act": "inform"
-    }
-  ]
-}
-```
-
-- `source.record_id` 使用原始切分名稱與從 1 起算、補六位的原始行號。保留 `validation` 名稱，紀錄不重新編號。
-- `units` 按 `__eou__` 分隔並保持原順序，移除最後分隔符後的空白尾項，再以 `str.strip()` 移除每個發話的前後空白。內部空白、標點、拼字與大小寫全部保留。
-- emotion 與 act 依原始代碼一對一轉為來源英文名稱，對照定義集中在程式的 `EMOTIONS`、`ACTS`。情緒名稱放入 `original_labels` 陣列，act 保留為額外欄位。這不是 fine 映射，`no emotion` 與 `happiness` 不改名為 `neutral` 或 `joy`。
-- 核心欄位採用[共用中間格式](../../sequence-format.md#structured-與-extracted)，`kind` 固定為 `dialogue`。`source_split` 將 `validation` 寫為 `dev`，其餘沿用原始切分名稱。`speaker_id` 先填 `null`，不放 topic。
-- 不篩選或去重。相同對話出現在不同位置、切分，或有不同原標籤時，各自保留。
-
-程式先驗證三個切分，再寫入結果。檔案缺漏、空檔、行數或逐發話標籤數量不一致、空白發話、結尾分隔符異常、未知標籤代碼都會報錯，不截斷或自動修復。通過後逐檔原子替換；內容相同時不重寫。structured 可由 raw 重建，不手動維護。
-
-## 擷取（extract）
-
-在專案根目錄執行：
-
-```bash
 uv run python -m data.sources.dailydialog.extract
-```
-
-[`extract.py`](extract.py) 依 `test → validation → train` 讀取 structured，每份檔案按原始行序處理，合併輸出 `extracted.jsonl`。
-
-- 先處理單筆內的完整重複區塊：整筆由至少兩句的相同區塊重複組成時，只保留第一個區塊及其標籤。
-- 再以處理後所有 `unit.text` 按順序組成的 tuple 做跨紀錄去重。只有發話數量、邊界、順序與文字全部相同，才視為重複。
-- 第一次遇到的對話保留，後續重複的跳過。同切分自然保留原始行號最小者。
-- 保留該筆的 ID 與完整 original_labels／act，即使其他副本標籤不同也不改寫、不合併、不清空。
-- 不以單一發話去重，不再清洗文字，不依長度或情緒篩選。structured 保留所有副本供回查。
-
-來源的 `clean_record` 負責重複區塊縮減，並依雙人輪替結構，對縮減後的 units 從第一句起交替填入 `speaker_id: "A"`、`"B"`。代號僅適用於該筆對話，是依順序推導，非來源提供的身分標註。其餘欄位沿用 structured，包含額外的 `act`。
-
-後續 prepared／annotations 的欄位及原標籤使用邊界見[共用序列格式](../../sequence-format.md)。
-
-檔案讀寫、以 `text_sequence_key` 去重及輸出統計由[共用擷取流程](../../README.md#共用語料準備流程)負責。
-
-## 準備（prepare）
-
-完成 extract 後，在專案根目錄執行：
-
-```bash
 uv run python -m data.sources.dailydialog.prepare
 ```
 
-[`prepare.py`](prepare.py) 呼叫[共用準備流程](../../README.md#共用語料準備流程)讀取 `extracted.jsonl`，選取並驗證標準欄位，不保留 `act`，覆寫輸出 `prepared.jsonl`。文字、original_labels、speaker_id、來源資訊、發話邊界與順序原樣保留。欄位定義見[共用序列格式](../../sequence-format.md#preparedjsonl)。
+1. **`structure.py`（`raw/` → `structured/`）**：讀取三個切分的文字、emotion 與 act 檔，輸出 `structured/{train,validation,test}.jsonl`：
+   - `source.record_id` 採 `<切分名稱>-<6 位一基行號>`（例如 `train-000022`，保留 `validation` 名稱），`kind` 為 `dialogue`，`source_split` 將 `validation` 對應為 `dev`。
+   - 發話以 `__eou__` 切分並去除首尾空白（保留內部空白、標點、拼字與大小寫）。
+   - emotion 與 act 依原始代碼轉為來源英文名稱，分別存入 `original_labels`（如 `["happiness"]`、`["no emotion"]`）與額外欄位 `act`；`speaker_id` 先填 `null`。
+2. **`extract.py`（`structured/` → `extracted.jsonl`）**：依 `test → validation → train` 順序讀取，透過[共用準備流程](../../README.md#共用語料準備流程)清理與去重：
+   - 若單筆對話由至少兩句的相同區塊完整重複組成，只保留第一個區塊。
+   - 依雙人輪替結構，由第一句起交替填入推導的 `speaker_id`（`"A"`、`"B"`）。
+   - 使用 `text_sequence_key` 做跨紀錄精確去重，保留較早遇到的紀錄及其完整原標籤。
+3. **`prepare.py`（`extracted.jsonl` → `prepared.jsonl`）**：呼叫 `run_prepare` 選取並驗證標準欄位（不保留 `act`）。
 
-## 正式標註
+來源測試：
 
-目前採用 `annotation_runs/fine-2026-11-19-final/` 的完整結果，共 248 批，每批最多 50 段對話。標註模型為 `gpt-6-sol`、推理設定 `medium`，實際分類、原則與提示以 run 內快照為準。
-
-正式 `annotations.jsonl` 以 `--llm-only` 整合，全部 `labels` 與候選 `llm_labels` 一致，不混入來源標籤。`original_labels` 僅保留供回查，`verified` 維持 `false`。69 則 `unknown` 原樣保留。執行方式與欄位契約見[標註與整合流程](../../annotation/README.md)及[序列格式](../../sequence-format.md)。
-
-[label_mapping.json](label_mapping.json) 提供來源標籤對應；目前純 LLM 整合不使用此檔。
-
-## 標註審閱與保存
-
-全量驗收、比較結果與抽查紀錄見[定稿報告](annotation_runs/fine-2026-11-19-final/comparison.md)，獨立複核見[Gemini 報告與 Codex 查核](annotation_runs/fine-2026-11-19-final/gemini-review.md)。
-
-保存方式見[資料保存規範](../../README.md#保存原則)。
+```bash
+uv run python -m unittest data.sources.dailydialog.test_structure
+```
 
 ## 資料驗收
 
-下載包的預期雜湊見 [source.json](source.json)。原始三個切分共 13,118 段對話；來源 readme 的 11,318 為不一致記載，以實際檔案為準。
+原始三個切分合計 13,118 段對話（來源 `readme.txt` 記載的 11,318 與實際檔案不符），整理後共保留 12,372 段對話、97,564 則發話：
 
 | 原始切分 | 輸入對話 | 保留對話 | 移除重複 |
 | --- | ---: | ---: | ---: |
@@ -133,12 +53,8 @@ uv run python -m data.sources.dailydialog.prepare
 | train | 11,118 | 10,385 | 733 |
 | 合計 | 13,118 | 12,372 | 746 |
 
-整理後共 97,564 則發言。prepared 與 extracted 的原文、說話者、ID、切分及順序一致；正式標註與 prepared 逐筆對齊。ID 與完整對話均唯一，標籤合法且符合互斥規則。去重後筆數不同於原始資料集，後續評估使用整理後的切分。
+## 正式標註
 
-來源轉換測試：
+目前採用 `annotation_runs/fine-2026-11-19-final/`（248 批、每批最多 50 段對話，模型 `gpt-6-sol`、reasoning `medium`），並以 `--llm-only` 整合至 `annotations.jsonl`（其中含 69 則 `unknown`）。本機審閱與比較紀錄保留在該 run 目錄的 `comparison.md` 與 `gemini-review.md`（不提交 Git）。
 
-```bash
-uv run python -m unittest data.sources.dailydialog.test_structure
-```
-
-訓練與評估入口見[長文本任務](../../../tasks/long_text/README.md)。
+[label_mapping.json](label_mapping.json) 提供來源標籤對應，供需要純來源模式時使用。下游訓練入口見[長文本任務](../../../tasks/long_text/README.md)。
