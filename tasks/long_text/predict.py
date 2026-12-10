@@ -1,22 +1,25 @@
 import argparse
+from collections.abc import Sequence
 
 import torch
 from sentence_transformers import SentenceTransformer
 
 from tasks.long_text.data import encode_speaker_ids
-from utils.device import get_device
-from utils.embeddinggemma import load_encoder
+from utils.embeddinggemma import embed, load_encoder
 
 from .common import ROOT, load_config
-from .embedding import get_vectors
 from .model import build_model
 
 
 class Predictor:
     def __init__(
-        self, config: dict, *, encoder: SentenceTransformer | None = None
+        self,
+        config: dict,
+        *,
+        encoder: SentenceTransformer | None = None,
+        device: str | torch.device = "cpu",
     ) -> None:
-        self.device = torch.device(get_device())
+        self.device = torch.device(device)
         self.checkpoint_path = ROOT / config["predict"]["checkpoint"]
 
         checkpoint = torch.load(
@@ -31,28 +34,29 @@ class Predictor:
         self.model = self.model.to(self.device)
         self.model.eval()
 
-        self.encoder = encoder if encoder is not None else load_encoder()
+        self.encoder = encoder
 
     @torch.inference_mode()
-    def predict(
-        self, texts: list[str], *, speakers: list[str] | None = None
-    ) -> list[dict]:
-        if not texts:
+    def predict_vectors(
+        self, vectors: torch.Tensor, *, speakers: Sequence[str | int] | None = None
+    ) -> list[list[dict]]:
+        if not (vectors.ndim == 2 and vectors.shape[1] == self.dim):
+            raise ValueError(
+                f"Expected vectors of shape (N, {self.dim}), got {tuple(vectors.shape)}"
+            )
+        if vectors.shape[0] == 0:
+            if speakers:
+                raise ValueError("speakers must match the number of vectors")
             return []
-
+        if not torch.isfinite(vectors).all():
+            raise ValueError("Vectors contain non-finite values")
         if speakers is not None:
-            if len(speakers) != len(texts):
-                raise ValueError("speakers must match the number of non-empty lines")
+            if len(speakers) != vectors.shape[0]:
+                raise ValueError("speakers must match the number of vectors")
             if any(speaker is None for speaker in speakers):
-                raise ValueError("dialogue contains missing speaker")
+                raise ValueError("speakers contains missing value")
 
-        rows = [{"units": [{"text": line} for line in texts]}]
-
-        first_sequence_vectors = get_vectors(
-            rows, self.encoder, dim=self.dim, batch_size=self.batch_size
-        )[0]
-
-        inputs = first_sequence_vectors.unsqueeze(0).to(self.device)
+        inputs = vectors.unsqueeze(0).to(dtype=torch.float32, device=self.device)
         input_mask = torch.ones(inputs.shape[:2], dtype=torch.bool, device=self.device)
         if speakers is None:
             encoded_speakers = torch.zeros(
@@ -66,15 +70,42 @@ class Predictor:
         )
 
         results = []
-        for line, speaker, unit_scores in zip(
-            texts, speakers if speakers is not None else [None] * len(texts), scores
-        ):
+        for unit_scores in scores:
             ranked = sorted(
                 zip(self.labels, unit_scores.tolist()),
                 key=lambda item: item[1],
                 reverse=True,
             )
-            predictions = [{"label": label, "score": score} for label, score in ranked]
+            results.append(
+                [{"label": label, "score": score} for label, score in ranked]
+            )
+
+        return results
+
+    @torch.inference_mode()
+    def predict_texts(
+        self, texts: list[str], *, speakers: Sequence[str] | None = None
+    ) -> list[dict]:
+        if self.encoder is None:
+            raise RuntimeError("Encoder is not loaded")
+
+        if not texts:
+            if speakers:
+                raise ValueError("speakers must match the number of vectors")
+            return []
+
+        vectors = embed(
+            texts, self.encoder, dim=self.dim, batch_size=self.batch_size
+        )
+
+        predictions_list = self.predict_vectors(vectors, speakers=speakers)
+
+        results = []
+        for line, speaker, predictions in zip(
+            texts,
+            speakers if speakers is not None else [None] * len(texts),
+            predictions_list,
+        ):
             results.append(
                 {"text": line, "speaker": speaker, "predictions": predictions}
             )
@@ -99,8 +130,9 @@ def main():
         texts.append(text)
 
     print("正在載入模型……")
-    predictor = Predictor(config)
-    results = predictor.predict(texts)
+    encoder = load_encoder()
+    predictor = Predictor(config, encoder=encoder)
+    results = predictor.predict_texts(texts)
 
     print(f"Checkpoint: {predictor.checkpoint_path}")
     threshold = config["predict"]["threshold"]

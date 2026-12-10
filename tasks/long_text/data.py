@@ -12,7 +12,7 @@ from taxonomy.encoding import map_labels, multi_hot
 from .common import read_jsonl
 
 
-def encode_speaker_ids(speaker_ids: Sequence[str | None]) -> torch.Tensor:
+def encode_speaker_ids(speaker_ids: Sequence[str | int | None]) -> torch.Tensor:
     speaker_map = {}
     encoded = []
 

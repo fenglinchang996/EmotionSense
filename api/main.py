@@ -75,7 +75,7 @@ class LongTextPredictResponse(BaseModel):
 @app.post("/api/v1/snippet/predict")
 def predict_snippet(body: SnippetPredictRequest, request: Request) -> PredictResponse:
     predictor = request.app.state.snippet_predictor
-    results = predictor.predict(body.text)
+    results = predictor.predict_text(body.text)
 
     return PredictResponse(
         emotions=[
@@ -90,7 +90,7 @@ def predict_article(
     body: ArticlePredictRequest, request: Request
 ) -> LongTextPredictResponse:
     predictor = request.app.state.article_predictor
-    results = predictor.predict(body.texts)
+    results = predictor.predict_texts(body.texts)
 
     return LongTextPredictResponse(
         units=[
@@ -114,7 +114,7 @@ def predict_dialogue(
     body: DialoguePredictRequest, request: Request
 ) -> LongTextPredictResponse:
     predictor = request.app.state.dialogue_predictor
-    results = predictor.predict(body.texts, speakers=body.speakers)
+    results = predictor.predict_texts(body.texts, speakers=body.speakers)
 
     return LongTextPredictResponse(
         units=[
