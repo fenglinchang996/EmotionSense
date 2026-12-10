@@ -2,51 +2,49 @@
 
 ## 任務範圍
 
-EmotionSense 網站供一般使用者查看文字表達的情緒，涵蓋短文本、長文本與多輪對話：
+EmotionSense 提供繁體中文與英文純文本的多標籤情緒分析（網站介面以繁體中文為主），支援三種輸入型態：
 
-- **短文本（最低目標）**：以整筆中文或英文短文本為多標籤判斷單位，網站介面先使用繁體中文。
-- **長文本（理想目標）**：先處理散文、評論、心得、日記與一般文章，在全文語境下逐句輸出多標籤結果。文章若含引述或對白，須保留邊界並釐清表達者，不將被引述者的情緒算給作者。
-- **多輪對話（理想目標）**：保留說話者與發話順序，逐發話輸出多標籤結果。
+- **短文本**：以整則短文本為判斷單位，輸出多標籤結果。
+- **長文本（文章）**：以散文、評論、心得、日記與一般文章為主，在全文語境下逐句輸出多標籤結果。
+- **多輪對話**：保留說話者與發話順序，在對話語境下逐發話輸出多標籤結果。
 
-判斷依據限於文字與明確提供的文字語境，不推斷當事人無法驗證的內心感受，也不從事件好壞直接推定情緒。短文本的參考長度與長文本所需結構見[收集範圍表](../data/text-collection-scope.md)。專案專注於純文本分類，不處理語音或動態表情。
+語料格式、文類與主題規劃見[文本收集範圍](../data/text-collection-scope.md)，情緒判讀與表達者歸屬依[標註原則](../taxonomy/annotation-rules.md)。
 
 ## 分類詞彙與對應
 
-分類設計與定義見[分類定義](../taxonomy/taxonomy-fine.md)，候選詞彙來源見[詞彙索引](../taxonomy/taxonomy-survey.md)。標註時統一使用現行細分類（`fine`）並保留原資料集標籤，訓練前再透過版本化對應檔合併相近概念，不直接改寫原始標註。
+標註階段統一使用細分類（`fine`），保留各來源原標籤供回查；訓練時再依任務需求透過版本化的分類對應檔調整輸出粒度。
 
 | 用途 | 主責文件 |
 | --- | --- |
-| fine 標註定義與分組 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
-| go-compact、basic 訓練輸出 | [分類對應](../taxonomy/taxonomy-map.md#分類對應) |
-
-不同分類設定即使使用相同標籤 ID，仍須依各自定義解讀，不能只因名稱相同就直接合併資料或比較分數。
+| `fine` 標註定義與分組 | [Fine 分類定義](../taxonomy/taxonomy-fine.md) |
+| 候選詞彙來源索引 | [情緒詞彙來源對照](../taxonomy/taxonomy-survey.md) |
+| `go-compact`、`basic` 訓練輸出對應 | [訓練分類對應](../taxonomy/taxonomy-map.md#分類對應) |
 
 ## 模型與部署方向
 
-短文本、文章與對話共用 EmbeddingGemma 2 取得文本單位的向量，再由各任務的分類模型輸出多標籤結果：
+三種模式共用同一套 EmbeddingGemma 2 句向量編碼器，再依任務型態交由對應分類模型預測：
 
-- **短文本**：將整筆文本的向量送入多層感知器（MLP）分類器。
-- **長文本與多輪對話**：依序排列各句或各發話的向量，加上位置編碼後送入 Transformer Encoder 與分類頭，利用前後文逐單位分類。目前不加入說話者或文章／對話類型編碼，使用者不必提供說話者資訊。
+- **短文本（`short_text`）**：將整筆文本的句向量送入多層感知器（MLP）分類器。
+- **文章（`long_text` 的 `article` 模式）**：將全文各句向量依序排列，結合位置資訊後送入 Transformer Encoder（`baseline`）逐句分類。
+- **多輪對話（`long_text` 的 `dialogue` 模式）**：將各次發話向量依序排列，結合位置資訊與說話者關係偏置（`speaker_bias`）送入 Transformer Encoder 逐發話分類。
 
-兩個任務分別訓練並保存模型。後端啟動時載入一份 EmbeddingGemma 2，由兩個任務的 Predictor 共用。
+後端（[api/main.py](../api/main.py)）啟動時載入一份 EmbeddingGemma 2，供短文本、文章與對話三個 Predictor 共用。
 
-三種輸入的單位、共用格式與標註規則見[共用序列資料格式](../data/sequence-format.md)。短文本訓練入口見[短文本任務](../tasks/short_text/README.md)。長文本的[標註與整合](../data/annotation/README.md)與[任務訓練](../tasks/long_text/README.md)各有獨立入口。
+- 序列格式與標註資料契約：[共用序列資料格式](../data/sequence-format.md)
+- LLM 標註與整合：[標註與整合流程](../data/annotation/README.md)
+- 模型訓練入口：[短文本任務](../tasks/short_text/README.md)、[長文本與多輪對話任務](../tasks/long_text/README.md)
 
-部署除了後端推論外，句子向量方案亦可評估瀏覽器端推論：以 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 執行 EmbeddingGemma 2 取得句向量，再將各任務的分類模型轉為 LiteRT 模型交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行。採用前須確認句數與 padding mask 處理、瀏覽器相容性，以及 LiteRT 與 PyTorch 輸出的一致性。
+除了後端推論外，句向量架構也保留未來評估瀏覽器端推論的彈性：可考慮透過 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 在端點執行 EmbeddingGemma 2，並將分類模型轉為 LiteRT 格式交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行（導入前須驗證變長序列與 padding mask 處理、瀏覽器相容性及與 PyTorch 輸出的一致性）。
 
 ## 網站使用流程
 
-完整流程為「**選擇短句、文章或對話 → 輸入原文 → 分析 → 查看結果**」：
+基本互動流程為「**選擇短句、文章或對話 → 輸入原文 → 分析 → 查看結果**」：
 
-1. 使用者選擇短句、文章或對話入口並輸入原文，文章與對話保留原文順序。
-2. 按下「分析」，網站依入口整理文本單位後呼叫對應任務的模型：短句使用短文本模型，文章與對話使用長文本模型（文章先切句，對話保留發話邊界）。
-3. 短文本顯示整筆標籤；文章與對話在各句或各發話旁顯示主要標籤，點擊可展開其他符合的標籤，並提示結果僅為依文字作出的判斷。
-4. 使用者可修改原文並重新分析。
+1. 使用者選擇短句、文章或對話入口並輸入原文（對話入口可一併指定各則發話的說話者）。
+2. 送出分析後，後端依入口呼叫對應的 Predictor：短文本回傳整筆標籤，文章與對話回傳逐句或逐發話的多標籤結果。
+3. 介面於每筆文字旁顯示主要情緒標籤，點擊可展開完整標籤與分數，並可隨時修改原文重新分析。
 
-## 標註規範
+## 標註與評估
 
-情緒判讀與表達者歸屬依[標註原則](../taxonomy/annotation-rules.md)。資料與標註契約統一採用[共用序列格式](../data/sequence-format.md)，操作流程見[資料目錄](../data/README.md#處理流程)。
-
-## 評估原則
-
-- **報告指標**：評估時至少報告各類樣本數、逐類指標與常見混淆。若僅有一位人工標註者，須說明尚未檢驗標註者間一致性（IAA）；不同來源、語言或分類對應的分數不直接視為同一任務結果。
+- **資料與標註流程**：資料準備與整合流程見[資料目錄](../data/README.md#處理流程)，標註原則見[標註原則](../taxonomy/annotation-rules.md)。
+- **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現，比較不同模型時應對齊相同的資料切分、分類對應與門檻。
