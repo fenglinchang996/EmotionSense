@@ -1,16 +1,16 @@
 # EmotionSense 專案指引
 
-本專案建立繁體中文與英文的文本情緒多標籤分類模型與網站（涵蓋短文本、長文本逐句與多輪對話）。
+本專案建立繁體中文與英文的文本情緒多標籤分類模型與網站（涵蓋短文本、文章與對話）。
 
 ## 開發與目錄約定
 
 - Python 指令一律透過 `uv run` 執行。
 - 一律走既有程式支援的流程。不支援的情況，先與使用者討論並取得同意，不自行新增設定或繞過流程。
 - 核心目錄與入口：
-  - `docs/`：任務定義與系統規格（見 `docs/target-definition.md`）。
+  - `docs/references/`：情緒分類與語料相關的參考論文 PDF。
   - `taxonomy/`：情緒分類定義、JSONL 與訓練映射（見[分類定義](taxonomy/taxonomy-fine.md)與[訓練映射](taxonomy/taxonomy-map.md)）。
   - `data/`：語料收集、下載、清洗與各來源的情緒標註決策（見 `data/README.md`；原始資料存於各來源 `raw/`，不提交 Git）。
-  - `tasks/`：各任務（如 `tasks/short_text/`）之訓練資料合併、檢查、切分與模型訓練（見 `tasks/short_text/README.md`）。
+  - `tasks/`：各任務（`tasks/short_text/`、`tasks/long_text/`）之訓練資料合併、切分與模型訓練（見 [`tasks/README.md`](tasks/README.md)）。
   - `utils/`：跨任務通用工具（運算裝置偵測、多標籤分類指標計算等）。
 - 資料與任務管道原則：
   - **三段式分層管線**：

@@ -101,4 +101,4 @@
 - 訓練時依[分類對應](../taxonomy/taxonomy-map.md)轉換輸出粒度，保留完整的 `annotations.jsonl` 與候選紀錄。
 - `prepared.jsonl` 與 `annotations.jsonl` 保留完整序列；截斷、滑動視窗與 padding 由任務端處理。
 - 資料切分以完整 record 及來源關聯群組為單位（見[原文保留與切分原則](text-collection-scope.md#原文保留與切分原則)），同一篇文章或對話不會拆散到不同切分。
-- `original_labels`、`llm_evidence`、`llm_labeler` 等欄位僅供回查，不送入情緒分類模型；模型設計見[模型與部署方向](../docs/target-definition.md#模型與部署方向)。
+- `original_labels`、`llm_evidence`、`llm_labeler` 等欄位僅供回查，不送入情緒分類模型；模型設計見[模型與部署方向](../README.md#模型與部署方向)。

@@ -1,6 +1,6 @@
 # 標註與整合
 
-本文件說明共用的 LLM 批次標註與正式標註整合流程（適用於短文本、長文本與對話）。各來源的準備方式見來源 README，資料契約見[共用序列格式](../sequence-format.md)。
+本文件說明共用的 LLM 批次標註與正式標註整合流程（適用於短文本、文章與對話）。各來源的準備方式見來源 README，資料契約見[共用序列格式](../sequence-format.md)。
 
 執行前需先準備好 `data/sources/<dataset>/prepared.jsonl`。以下指令皆從專案根目錄執行，`<dataset>` 為來源目錄名稱（例如 `goemotions`、`dailydialog`、`blog1k`）。
 

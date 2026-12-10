@@ -1,10 +1,42 @@
 # EmotionSense
 
-繁體中文與英文的文本情緒多標籤分類研究與網站（涵蓋短文本、長文本逐句與多輪對話）。
+EmotionSense 是繁體中文與英文的純文本多標籤情緒分析專案與網站（介面以繁體中文為主），支援三種文本型態：
+
+- **短文本**：以整則短文本為單一判斷單位（即使含數句也不切分），輸出整體多標籤結果。
+- **文章**：以散文、評論、心得、日記與一般文章為主，在全文語境下逐句輸出多標籤結果。
+- **對話**：保留說話者與發話順序，在對話語境下逐發話輸出多標籤結果。
+
+## 模型與部署方向
+
+三種型態共用同一套 EmbeddingGemma 2 句向量編碼器，分為短文本與長文本兩套訓練管線：
+
+- **短文本任務（`tasks/short_text/`）**：將整筆短文本編成單一向量，送入多層感知器（MLP）分類器。
+- **長文本任務（`tasks/long_text/`）**：以 Transformer Encoder 處理序列上下文，涵蓋兩種模式：
+  - **文章（`article`）**：將全文各句向量依序排列，結合位置資訊送入 `baseline` 模型逐句分類。
+  - **對話（`dialogue`）**：將各次發話向量依序排列，結合位置資訊與說話者關係偏置（`speaker_bias`）逐發話分類。
+
+後端（[api/main.py](api/main.py)）啟動時載入一份 EmbeddingGemma 2，供短文本、文章與對話三個 Predictor 共用。
+
+除了後端推論外，句向量架構也保留未來評估瀏覽器端推論的彈性：可考慮透過 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 在端點執行 EmbeddingGemma 2，並將分類模型轉為 LiteRT 格式交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行（導入前須驗證變長序列與 padding mask 處理、瀏覽器相容性及與 PyTorch 輸出的一致性）。
+
+## 網站使用流程
+
+基本互動流程為「**選擇短句、文章或對話 → 輸入原文 → 分析 → 查看結果**」：
+
+1. 使用者選擇短句、文章或對話入口並輸入原文（UI 以「短句」引導輸入簡短文字，對應短文本模型；對話入口可一併指定各則發話的說話者）。
+2. 送出分析後，後端依入口呼叫對應的 Predictor：短句入口回傳整筆標籤，文章與對話入口回傳逐句或逐發話的多標籤結果。
+3. 介面於每筆文字旁顯示主要情緒標籤，點擊可展開完整標籤與分數，並可隨時修改原文重新分析。
+
+## 分類與評估原則
+
+- **標註與訓練分開**：標註階段統一使用細分類（`fine`）並保留來源原標籤供回查；訓練時再透過版本化的分類對應檔（`go-compact`、`basic`）調整輸出粒度。
+- **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現；比較不同模型時須對齊相同的資料切分、分類對應與門檻。
 
 ## 文件入口
 
-- [任務定義與系統方向](docs/target-definition.md)
-- [分類定義](taxonomy/taxonomy-fine.md)、[分類對應](taxonomy/taxonomy-map.md)與[詞彙來源對照](taxonomy/taxonomy-survey.md)
-- [語料收集與清理規範](data/README.md)
-- [短文本情緒分類任務](tasks/short_text/README.md)
+| 主題 | 說明 | 文件 |
+| --- | --- | --- |
+| 情緒分類 | `fine` 定義、詞彙來源索引與訓練輸出對應 | [分類定義](taxonomy/taxonomy-fine.md)、[詞彙來源對照](taxonomy/taxonomy-survey.md)、[訓練分類對應](taxonomy/taxonomy-map.md#分類對應) |
+| 標註原則 | 共用標註原則與各結構專屬規則 | [標註原則](taxonomy/annotation-rules.md) |
+| 語料與標註 | 語料範圍、來源總表、序列格式與 LLM 標註整合 | [語料與標註處理](data/README.md)、[文本收集範圍](data/text-collection-scope.md)、[來源總表](data/text-source-acquisition-plan.md)、[共用序列格式](data/sequence-format.md)、[標註與整合流程](data/annotation/README.md) |
+| 模型訓練 | 共用合併切分與兩套任務的訓練／評估／推論 | [任務資料處理](tasks/README.md)、[短文本任務](tasks/short_text/README.md)、[長文本任務（文章／對話）](tasks/long_text/README.md) |

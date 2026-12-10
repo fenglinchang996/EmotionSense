@@ -16,5 +16,5 @@
 
 ## 任務入口
 
-- [短文本](short_text/README.md)
-- [長文本與多輪對話](long_text/README.md)
+- [短文本任務](short_text/README.md)（單筆整體分類）
+- [長文本任務](long_text/README.md)（序列上下文分類，涵蓋文章與對話）

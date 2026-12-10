@@ -1,6 +1,6 @@
 # 語料與標註處理
 
-`data/` 負責語料取得、清洗準備與標註整合。短文本、長文本與對話共用同一套[序列資料格式](sequence-format.md)，標註與整合操作見[標註與整合流程](annotation/README.md)。
+`data/` 負責語料取得、清洗準備與標註整合。短文本、文章與對話共用同一套[序列資料格式](sequence-format.md)，標註與整合操作見[標註與整合流程](annotation/README.md)。
 
 ## 文件分工
 
@@ -81,7 +81,7 @@ run_prepare(extracted_path, prepared_path)
 
 - **去重**：`run_extract` 在清理後計算去重鍵，遇到重複時保留最早讀到的紀錄。傳入 `dedupe_key=None` 可關閉去重；`text_sequence_key` 會以所有 unit 的文字順序比對，需要連同說話者比對時可傳入自訂函式（參考 [EmoryNLP](sources/emorynlp/extract.py)）。
 - **驗證與統計**：`run_prepare` 依 [prepared.jsonl 格式](sequence-format.md#preparedjsonl)驗證全部紀錄，全數通過才寫出檔案，失敗時回報來源路徑與行號。兩個步驟都會印出輸入、排除／重複、保留筆數與 unit 數。
-- **範例參考**：單句來源可參考 [GoEmotions](sources/goemotions/README.md)，文章可參考 [Blog-1K](sources/blog1k/README.md)，對話可參考 [DailyDialog](sources/dailydialog/README.md) 與 [EmoryNLP](sources/emorynlp/README.md)。
+- **範例參考**：短文本來源可參考 [GoEmotions](sources/goemotions/README.md)，文章可參考 [Blog-1K](sources/blog1k/README.md)，對話可參考 [DailyDialog](sources/dailydialog/README.md) 與 [EmoryNLP](sources/emorynlp/README.md)。
 
 新增來源的測試應涵蓋原始格式解析與該來源的清理規則（可參考 [GoEmotions](sources/goemotions/test_pipeline.py) 與 [DailyDialog](sources/dailydialog/test_structure.py)）。共用流程的單元測試執行方式：
 
