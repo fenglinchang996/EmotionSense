@@ -2,12 +2,21 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from pydantic import BaseModel, Field
 
 from tasks.long_text.common import load_config as load_long_text_config
 from tasks.long_text.predict import Predictor as LongTextPredictor
 from tasks.short_text.predict import Predictor as ShortTextPredictor
 from utils.embeddinggemma import load_encoder
+
+from .shemas import (
+    ArticlePredictRequest,
+    DialoguePredictRequest,
+    EmotionResult,
+    LongTextPredictResponse,
+    PredictResponse,
+    SnippetPredictRequest,
+    UnitPrediction,
+)
 
 
 @asynccontextmanager
@@ -38,38 +47,6 @@ app = FastAPI(title="EmotionSense API", lifespan=lifespan)
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 
 app.frontend("/", directory=WEB_DIST)
-
-
-class SnippetPredictRequest(BaseModel):
-    text: str = Field(strict=True)
-
-
-class ArticlePredictRequest(BaseModel):
-    texts: list[str] = Field(strict=True)
-
-
-class DialoguePredictRequest(BaseModel):
-    texts: list[str] = Field(strict=True)
-    speakers: list[str] = Field(strict=True)
-
-
-class EmotionResult(BaseModel):
-    id: str
-    score: float
-
-
-class PredictResponse(BaseModel):
-    emotions: list[EmotionResult]
-
-
-class UnitPrediction(BaseModel):
-    text: str
-    speaker: str | None = None
-    emotions: list[EmotionResult]
-
-
-class LongTextPredictResponse(BaseModel):
-    units: list[UnitPrediction]
 
 
 @app.post("/api/v1/snippet/predict")
