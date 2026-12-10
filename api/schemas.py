@@ -31,3 +31,18 @@ class UnitPrediction(BaseModel):
 
 class LongTextPredictResponse(BaseModel):
     units: list[UnitPrediction]
+
+
+class EmbeddingSpec(BaseModel):
+    model: str
+    dim: int
+    prompt: str
+    normalize: bool
+
+
+class TaskMeta(BaseModel):
+    embedding: EmbeddingSpec
+
+
+class MetaResponse(BaseModel):
+    tasks: dict[str, TaskMeta]

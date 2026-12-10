@@ -6,15 +6,23 @@ from fastapi import FastAPI, Request
 from tasks.long_text.common import load_config as load_long_text_config
 from tasks.long_text.predict import Predictor as LongTextPredictor
 from tasks.short_text.predict import Predictor as ShortTextPredictor
-from utils.embeddinggemma import load_encoder
+from utils.embeddinggemma import (
+    CLASSIFICATION_PROMPT,
+    MODEL_ID,
+    NORMALIZE_EMBEDDINGS,
+    load_encoder,
+)
 
-from .shemas import (
+from .schemas import (
     ArticlePredictRequest,
     DialoguePredictRequest,
+    EmbeddingSpec,
     EmotionResult,
     LongTextPredictResponse,
+    MetaResponse,
     PredictResponse,
     SnippetPredictRequest,
+    TaskMeta,
     UnitPrediction,
 )
 
@@ -47,6 +55,28 @@ app = FastAPI(title="EmotionSense API", lifespan=lifespan)
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 
 app.frontend("/", directory=WEB_DIST)
+
+
+def _build_task_meta(dim: int) -> TaskMeta:
+    return TaskMeta(
+        embedding=EmbeddingSpec(
+            model=MODEL_ID,
+            dim=dim,
+            prompt=CLASSIFICATION_PROMPT,
+            normalize=NORMALIZE_EMBEDDINGS,
+        )
+    )
+
+
+@app.get("/api/v1/meta")
+def get_meta(request: Request) -> MetaResponse:
+    return MetaResponse(
+        tasks={
+            "snippet": _build_task_meta(request.app.state.snippet_predictor.dim),
+            "article": _build_task_meta(request.app.state.article_predictor.dim),
+            "dialogue": _build_task_meta(request.app.state.dialogue_predictor.dim),
+        }
+    )
 
 
 @app.post("/api/v1/snippet/predict")

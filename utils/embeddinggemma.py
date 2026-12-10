@@ -13,6 +13,7 @@ TEXT_ONLY_MODEL_PATH = (
     Path(__file__).resolve().parents[1] / "artifacts" / "embeddinggemma-2-text"
 )
 CLASSIFICATION_PROMPT = "task: classification | query: "
+NORMALIZE_EMBEDDINGS = True
 
 
 def encoder_sha256() -> str:
@@ -47,7 +48,7 @@ def get_embed_options(dim: int) -> dict:
     return {
         "prompt": CLASSIFICATION_PROMPT,
         "truncate_dim": dim,
-        "normalize_embeddings": True,
+        "normalize_embeddings": NORMALIZE_EMBEDDINGS,
     }
 
 
