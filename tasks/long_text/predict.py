@@ -84,8 +84,8 @@ class Predictor:
 
     @torch.inference_mode()
     def predict_texts(
-        self, texts: list[str], *, speakers: Sequence[str] | None = None
-    ) -> list[dict]:
+        self, texts: list[str], *, speakers: Sequence[str | int] | None = None
+    ) -> list[list[dict]]:
         if self.encoder is None:
             raise RuntimeError("Encoder is not loaded")
 
@@ -98,19 +98,7 @@ class Predictor:
             texts, self.encoder, dim=self.dim, batch_size=self.batch_size
         )
 
-        predictions_list = self.predict_vectors(vectors, speakers=speakers)
-
-        results = []
-        for line, speaker, predictions in zip(
-            texts,
-            speakers if speakers is not None else [None] * len(texts),
-            predictions_list,
-        ):
-            results.append(
-                {"text": line, "speaker": speaker, "predictions": predictions}
-            )
-
-        return results
+        return self.predict_vectors(vectors, speakers=speakers)
 
 
 def main():
@@ -137,13 +125,13 @@ def main():
     print(f"Checkpoint: {predictor.checkpoint_path}")
     threshold = config["predict"]["threshold"]
 
-    for result in results:
+    for text, unit_predictions in zip(texts, results, strict=True):
         predictions = [
-            f"{item['label']}: {item["score"]:.3f}"
-            for item in result["predictions"]
+            f"{item['label']}: {item['score']:.3f}"
+            for item in unit_predictions
             if item["score"] >= threshold
         ]
-        print(f"{result['text']}")
+        print(text)
         print("、".join(predictions) if predictions else "None")
 
 

@@ -9,14 +9,19 @@ import { useState } from "react";
 
 import { usePredictLongText } from "../hooks/usePredictLongText";
 import { useThreshold } from "../hooks/useThreshold";
-import type { UnitPrediction } from "../types";
+import type { EmotionPrediction } from "../types";
 import { splitArticleIntoSentence } from "../utils/splitArticle";
 import { ResultCard } from "./ResultCard";
+
+type ArticleUnitResult = {
+  text: string;
+  emotions: EmotionPrediction[];
+};
 
 export function LongTextAnalyzer() {
   const { threshold } = useThreshold();
   const [text, setText] = useState("");
-  const [units, setUnits] = useState<UnitPrediction[] | null>(null);
+  const [units, setUnits] = useState<ArticleUnitResult[] | null>(null);
 
   const { predict } = usePredictLongText();
 
@@ -27,7 +32,12 @@ export function LongTextAnalyzer() {
     setUnits(null);
     try {
       const result = await predict(sentences);
-      setUnits(result.units);
+      setUnits(
+        sentences.map((sentence, index) => ({
+          text: sentence,
+          emotions: result.units[index].emotions,
+        })),
+      );
     } catch (error) {
       console.error("分析失敗：", error);
     }

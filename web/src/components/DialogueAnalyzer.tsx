@@ -22,7 +22,7 @@ type DialogueTurn = {
 };
 
 type DialogueResult = {
-  speaker: string | null | undefined;
+  speaker: string;
   text: string;
   emotions: EmotionPrediction[];
 };
@@ -75,10 +75,10 @@ export function DialogueAnalyzer() {
       const speakers = validTurns.map((turn) => turn.speaker.trim());
       const response = await predict(texts, speakers);
       setResults(
-        response.units.map((unit) => ({
-          speaker: unit.speaker,
-          text: unit.text,
-          emotions: unit.emotions,
+        texts.map((turnText, index) => ({
+          speaker: speakers[index],
+          text: turnText,
+          emotions: response.units[index].emotions,
         })),
       );
     } catch (error) {
