@@ -4,16 +4,19 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "./App.tsx";
+import { EmbeddingProvider } from "./contexts/EmbeddingProvider.tsx";
 import { ThresholdProvider } from "./contexts/ThresholdProvider";
-import { emotionsenseTheme } from "./theme/emotionsense";
 
 import "./theme/emotionsense.css";
+import { emotionsenseTheme } from "./theme/emotionsense";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Theme theme={emotionsenseTheme} mode="light">
       <ThresholdProvider>
-        <App />
+        <EmbeddingProvider>
+          <App />
+        </EmbeddingProvider>
       </ThresholdProvider>
     </Theme>
   </StrictMode>,

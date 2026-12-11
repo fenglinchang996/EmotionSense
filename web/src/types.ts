@@ -1,3 +1,22 @@
+import type { EmotionResult, TasksMeta } from "./api.generated";
+
+export type {
+  ArticlePredictRequest,
+  ArticleVectorPredictRequest,
+  DialoguePredictRequest,
+  DialogueVectorPredictRequest,
+  EmbeddingSpec,
+  EmotionResult,
+  LongTextPredictResponse,
+  MetaResponse,
+  Prediction,
+  ShortTextPredictResponse,
+  SnippetPredictRequest,
+  SnippetVectorPredictRequest,
+  TaskMeta,
+  TasksMeta,
+} from "./api.generated";
+
 export type Emotion = {
   id: string;
   zh: string;
@@ -7,19 +26,8 @@ export type Emotion = {
   emoji: string;
 };
 
-export type EmotionPrediction = {
-  id: string;
-  score: number;
-};
+export type TaskName = keyof TasksMeta;
 
-export type PredictResponse = {
-  emotions: EmotionPrediction[];
-};
+export type EmbeddingSource = "local" | "server";
 
-export type UnitPrediction = {
-  emotions: EmotionPrediction[];
-};
-
-export type LongTextPredictResponse = {
-  units: UnitPrediction[];
-};
+export type EmotionPrediction = EmotionResult;

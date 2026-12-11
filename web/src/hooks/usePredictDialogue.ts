@@ -1,22 +1,34 @@
-import type { LongTextPredictResponse } from "../types";
+import { predictDialogueTexts, predictDialogueVectors } from "../lib/api";
+import { embedTexts } from "../lib/embeddingGemma";
+import { encodeSpeakerIds } from "../utils/encodeSpeaker";
+import { useEmbedding } from "./useEmbedding";
 
 export function usePredictDialogue() {
-  const predict = async (texts: string[], speakers: string[]) => {
-    const response = await fetch("/api/v1/dialogue/predict", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ texts, speakers }),
-    });
+  const { source, meta, engine, getEmbeddingSpec } = useEmbedding();
+  const spec = getEmbeddingSpec("dialogue");
+  const canPredict = source === "server" || (engine !== null && spec !== null);
 
-    if (!response.ok) {
-      throw new Error(`預測請求失敗：HTTP ${response.status}`);
+  const predict = async (texts: string[], speakers: string[]) => {
+    if (source === "local") {
+      if (!engine) {
+        throw new Error("本地模型尚未就緒");
+      }
+      if (!meta) {
+        throw new Error("無法取得後端模型規格");
+      }
+      if (!spec) {
+        throw new Error("目前本地模型與後端規格不相容");
+      }
+      const vectors = await embedTexts(engine, texts, spec);
+      return predictDialogueVectors({
+        embedding_model: spec.model,
+        vectors,
+        speakers: encodeSpeakerIds(speakers),
+      });
     }
 
-    const result: LongTextPredictResponse = await response.json();
-    return result;
+    return predictDialogueTexts({ texts, speakers });
   };
 
-  return { predict };
+  return { predict, canPredict };
 }
