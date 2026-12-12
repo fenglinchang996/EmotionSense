@@ -4,13 +4,13 @@ import { encodeSpeakerIds } from "../utils/encodeSpeaker";
 import { useEmbedding } from "./useEmbedding";
 
 export function usePredictDialogue() {
-  const { source, meta, engine, getEmbeddingSpec } = useEmbedding();
+  const { source, meta, modelStatus, getEmbeddingSpec } = useEmbedding();
   const spec = getEmbeddingSpec("dialogue");
-  const canPredict = source === "server" || (engine !== null && spec !== null);
+  const canPredict = source === "server" || (modelStatus === "ready" && spec !== null);
 
   const predict = async (texts: string[], speakers: string[]) => {
     if (source === "local") {
-      if (!engine) {
+      if (modelStatus !== "ready") {
         throw new Error("本地模型尚未就緒");
       }
       if (!meta) {
@@ -19,7 +19,7 @@ export function usePredictDialogue() {
       if (!spec) {
         throw new Error("目前本地模型與後端規格不相容");
       }
-      const vectors = await embedTexts(engine, texts, spec);
+      const vectors = await embedTexts(texts, spec);
       return predictDialogueVectors({
         embedding_model: spec.model,
         vectors,

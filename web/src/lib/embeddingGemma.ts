@@ -1,122 +1,109 @@
-import { Backend, EmbeddingEngine } from "@litert-lm/core";
-
 import type { EmbeddingSpec } from "../types";
+import { LOCAL_EMBEDDING_MODEL, MODEL_CACHE_NAME, MODEL_URL } from "./embeddingConfig";
+import type { DownloadProgressHandler, WorkerRequest, WorkerResponse } from "./embeddingWorker";
 
-export const LOCAL_EMBEDDING_MODEL = "google/embeddinggemma-2";
+export { LOCAL_EMBEDDING_MODEL };
+export type { DownloadProgressHandler };
 
-const MODEL_CACHE_NAME = "embeddinggemma-model";
-const MODEL_URL =
-  "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/main/embeddinggemma-2-text-270m.litertlm";
+type PendingRequest = {
+  resolve: (response: WorkerResult) => void;
+  reject: (error: Error) => void;
+  onProgress?: DownloadProgressHandler;
+};
 
-export type DownloadProgressHandler = (loaded: number, total: number | null) => void;
+type WorkerPayload =
+  | { type: "load" }
+  | { type: "embedText"; text: string; spec: EmbeddingSpec }
+  | { type: "embedTexts"; texts: string[]; spec: EmbeddingSpec };
 
-let enginePromise: Promise<EmbeddingEngine> | undefined;
+type WorkerResult = Exclude<WorkerResponse, { type: "progress" | "error" }>;
 
-async function openModelCache(): Promise<Cache | null> {
-  if (typeof caches === "undefined") {
-    return null;
+let worker: Worker | null = null;
+let nextRequestId = 0;
+const pendingRequests = new Map<number, PendingRequest>();
+
+function handleMessage(event: MessageEvent<WorkerResponse>) {
+  const response = event.data;
+  const { id, type } = response;
+  const pending = pendingRequests.get(id);
+  if (!pending) {
+    return;
   }
-  return caches.open(MODEL_CACHE_NAME);
+  if (type === "progress") {
+    pending.onProgress?.(response.loaded, response.total);
+    return;
+  }
+  pendingRequests.delete(id);
+  if (type === "error") {
+    pending.reject(new Error(response.message));
+  } else {
+    pending.resolve(response);
+  }
+}
+
+function handleWorkerError(event: ErrorEvent) {
+  const error = new Error(event.message || "Worker 執行發生未預期錯誤");
+  pendingRequests.forEach((request) => request.reject(error));
+  pendingRequests.clear();
+  worker?.terminate();
+  worker = null;
+}
+
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL("./embeddingWorker.ts", import.meta.url), { type: "module" });
+  worker.addEventListener("message", handleMessage);
+  worker.addEventListener("error", handleWorkerError);
+  return worker;
+}
+
+function sendRequest(
+  payload: WorkerPayload,
+  onProgress?: DownloadProgressHandler,
+): Promise<WorkerResult> {
+  return new Promise((resolve, reject) => {
+    const id = nextRequestId++;
+    const request: PendingRequest = {
+      resolve,
+      reject,
+      onProgress,
+    };
+    pendingRequests.set(id, request);
+    const message: WorkerRequest = { id, ...payload };
+    getWorker().postMessage(message);
+  });
 }
 
 export async function isModelCached(): Promise<boolean> {
-  const cache = await openModelCache();
-  if (!cache) return false;
-
+  if (typeof caches === "undefined") {
+    return false;
+  }
+  const cache = await caches.open(MODEL_CACHE_NAME);
   const cached = await cache.match(MODEL_URL);
   return cached !== undefined;
 }
 
-export async function getModelBlob(onProgress?: DownloadProgressHandler): Promise<Blob> {
-  const cache = await openModelCache();
-  const cached = await cache?.match(MODEL_URL);
-
-  if (cached) {
-    const blob = await cached.blob();
-    onProgress?.(blob.size, blob.size);
-    return blob;
-  }
-
-  const response = await fetch(MODEL_URL);
-
-  if (!response.ok) {
-    throw new Error(`Model downloaded failed: ${response.status}`);
-  }
-
-  if (!onProgress || !response.body) {
-    await cache?.put(MODEL_URL, response.clone());
-    return response.blob();
-  }
-
-  const contentLength = response.headers.get("content-length");
-  const total = contentLength ? Number(contentLength) : null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let loaded = 0;
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    chunks.push(value);
-    loaded += value.byteLength;
-    onProgress(loaded, total);
-  }
-
-  const blob = new Blob(chunks);
-  await cache?.put(MODEL_URL, new Response(blob));
-  return blob;
-}
-
 export async function loadEmbeddingGemma(options?: {
   onProgress?: DownloadProgressHandler;
-}): Promise<EmbeddingEngine> {
-  enginePromise ??= (async () => {
-    try {
-      const adapter = await navigator.gpu?.requestAdapter({
-        powerPreference: "high-performance",
-      });
-      const backend = adapter ? Backend.GPU : Backend.CPU;
-      const model = await getModelBlob(options?.onProgress);
-      const engine = await EmbeddingEngine.create({ model, backend });
-      return engine;
-    } catch (error) {
-      enginePromise = undefined;
-      throw error;
-    }
-  })();
-
-  return enginePromise;
+}): Promise<void> {
+  await sendRequest({ type: "load" }, options?.onProgress);
 }
 
-export async function embedText(
-  engine: EmbeddingEngine,
-  text: string,
-  spec: EmbeddingSpec,
-): Promise<number[]> {
-  const result = await engine.computeEmbedding(`${spec.prompt}${text}`, {
-    outputSize: spec.dim,
-    normalize: spec.normalize,
-  });
-
-  return result.embedding;
+export async function embedText(text: string, spec: EmbeddingSpec): Promise<number[]> {
+  const result = await sendRequest({ type: "embedText", text, spec });
+  if (result.type === "embedTextResult") {
+    return result.embedding;
+  }
+  throw new Error("未預期的 Worker 回應格式");
 }
 
-export async function embedTexts(
-  engine: EmbeddingEngine,
-  texts: string[],
-  spec: EmbeddingSpec,
-): Promise<number[][]> {
+export async function embedTexts(texts: string[], spec: EmbeddingSpec): Promise<number[][]> {
   if (texts.length === 0) {
     return [];
   }
-
-  const inputs = texts.map((text) => `${spec.prompt}${text}`);
-
-  const results = await engine.computeEmbeddingBatch(inputs, {
-    outputSize: spec.dim,
-    normalize: spec.normalize,
-  });
-
-  return results.map((result) => result.embedding);
+  const result = await sendRequest({ type: "embedTexts", texts, spec });
+  if (result.type === "embedTextsResult") {
+    return result.embeddings;
+  }
+  throw new Error("未預期的 Worker 回應格式");
 }

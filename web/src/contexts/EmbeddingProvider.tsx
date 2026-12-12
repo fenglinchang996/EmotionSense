@@ -1,4 +1,3 @@
-import type { EmbeddingEngine } from "@litert-lm/core";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { fetchMeta } from "../lib/api";
@@ -12,7 +11,6 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
   const [modelStatus, setModelStatus] = useState<LocalModelStatus>("idle");
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
   const [isCached, setIsCached] = useState(false);
-  const [engine, setEngine] = useState<EmbeddingEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,14 +43,13 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     try {
-      const [loadedEngine, loadedMeta] = await Promise.all([
+      const [, loadedMeta] = await Promise.all([
         loadEmbeddingGemma({
           onProgress: (loaded, total) => setDownloadProgress({ loaded, total }),
         }),
         meta ? Promise.resolve(meta) : fetchMeta(),
       ]);
 
-      setEngine(loadedEngine);
       setMeta(loadedMeta);
       setIsCached(true);
       setModelStatus("ready");
@@ -82,7 +79,6 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
         modelStatus,
         downloadProgress,
         isCached,
-        engine,
         error,
         loadLocalModel,
         getEmbeddingSpec,

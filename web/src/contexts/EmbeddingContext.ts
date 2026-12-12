@@ -1,4 +1,3 @@
-import type { EmbeddingEngine } from "@litert-lm/core";
 import { createContext } from "react";
 
 import type { EmbeddingSource, EmbeddingSpec, MetaResponse, TaskName } from "../types";
@@ -17,7 +16,6 @@ export type EmbeddingContextValue = {
   modelStatus: LocalModelStatus;
   downloadProgress: DownloadProgress | null;
   isCached: boolean;
-  engine: EmbeddingEngine | null;
   error: string | null;
   loadLocalModel: () => Promise<void>;
   getEmbeddingSpec: (task: TaskName) => EmbeddingSpec | null;
