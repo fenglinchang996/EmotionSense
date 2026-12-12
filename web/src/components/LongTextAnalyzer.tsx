@@ -1,3 +1,4 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -22,14 +23,16 @@ export function LongTextAnalyzer() {
   const { threshold } = useThreshold();
   const [text, setText] = useState("");
   const [units, setUnits] = useState<ArticleUnitResult[] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { predict } = usePredictLongText();
+  const { predict, canPredict, isPredicting } = usePredictLongText();
 
   async function handleAnalyze() {
     const sentences = splitArticleIntoSentence(text);
-    if (sentences.length === 0) return;
+    if (sentences.length === 0 || !canPredict || isPredicting) return;
 
     setUnits(null);
+    setErrorMessage(null);
     try {
       const result = await predict(sentences);
       setUnits(
@@ -40,6 +43,7 @@ export function LongTextAnalyzer() {
       );
     } catch (error) {
       console.error("分析失敗：", error);
+      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
     }
   }
 
@@ -55,6 +59,7 @@ export function LongTextAnalyzer() {
           onChange={(nextText) => {
             setText(nextText);
             setUnits(null);
+            setErrorMessage(null);
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -75,8 +80,9 @@ export function LongTextAnalyzer() {
             label="分析"
             variant="primary"
             size="lg"
-            isDisabled={!text.trim()}
-            clickAction={handleAnalyze}
+            isDisabled={!text.trim() || !canPredict}
+            isLoading={isPredicting}
+            onClick={() => void handleAnalyze()}
           />
         </div>
       </VStack>
@@ -87,7 +93,9 @@ export function LongTextAnalyzer() {
         <VStack gap={4}>
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
-            {units === null ? (
+            {errorMessage !== null ? (
+              <Banner status="error" title="分析失敗" description={errorMessage} />
+            ) : units === null ? (
               <EmptyState
                 title="尚未分析"
                 description="輸入文章後按下 Enter 或點擊分析按鈕查看結果"
@@ -96,7 +104,7 @@ export function LongTextAnalyzer() {
               <VStack gap={4}>
                 <VStack gap={1}>
                   <Text as="p" type="supporting">
-                    百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
+                    百分比為模型信心度，表示模型對各情緒標籤的支持程度。
                   </Text>
                 </VStack>
                 {units.map((unit, index) => (

@@ -7,18 +7,25 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
 import { DialogueAnalyzer } from "./components/DialogueAnalyzer";
+import { EmbeddingSourceControl, EmbeddingStatusBar } from "./components/EmbeddingSourceControl";
 import { LongTextAnalyzer } from "./components/LongTextAnalyzer";
 import { ShortTextAnalyzer } from "./components/ShortTextAnalyzer";
+import { usePrediction } from "./hooks/usePrediction";
 import { useThreshold } from "./hooks/useThreshold";
 
 function App() {
   const [mode, setMode] = useState<"snippet" | "article" | "dialogue">("snippet");
+  const { isPredicting } = usePrediction();
   const { threshold, setThreshold } = useThreshold();
 
   return (
     <div className="mx-auto min-h-screen max-w-3xl p-[16px]">
       <header>
-        <Heading level={2}>EmotionSense</Heading>
+        <HStack gap={4} justify="between" align="center">
+          <Heading level={2}>EmotionSense</Heading>
+          <EmbeddingSourceControl />
+        </HStack>
+        <EmbeddingStatusBar />
       </header>
       <main className="my-[32px]">
         <VStack gap={2}>
@@ -39,6 +46,7 @@ function App() {
                 }}
                 size="lg"
                 label="分析模式"
+                isDisabled={isPredicting}
               >
                 <SegmentedControlItem value="snippet" label="短句" />
                 <SegmentedControlItem value="article" label="文章" />

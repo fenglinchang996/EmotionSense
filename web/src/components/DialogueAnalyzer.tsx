@@ -1,3 +1,4 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -36,11 +37,13 @@ export function DialogueAnalyzer() {
   const addTurn = () => {
     setDialogue((prevDialogue) => [...prevDialogue, { id: nanoid(), speaker: "", text: "" }]);
     setResults(null);
+    setErrorMessage(null);
   };
 
   const removeTurn = (id: string) => {
     setDialogue((prevDialogue) => prevDialogue.filter((turn) => turn.id !== id));
     setResults(null);
+    setErrorMessage(null);
   };
 
   const updateTurn = (id: string, newSpeaker: string, newText: string) => {
@@ -50,10 +53,12 @@ export function DialogueAnalyzer() {
       ),
     );
     setResults(null);
+    setErrorMessage(null);
   };
 
   const [results, setResults] = useState<DialogueResult[] | null>(null);
-  const { predict } = usePredictDialogue();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { predict, canPredict, isPredicting } = usePredictDialogue();
 
   const validTurns = dialogue.filter(
     (turn) => turn.speaker.trim() !== "" && turn.text.trim() !== "",
@@ -65,11 +70,12 @@ export function DialogueAnalyzer() {
     return isSpeakerEmpty !== isTextEmpty;
   });
 
-  const canAnalyze = validTurns.length > 0 && !hasIncompleteTurn;
+  const canAnalyze = validTurns.length > 0 && !hasIncompleteTurn && canPredict;
 
   async function handleAnalyze() {
-    if (!canAnalyze) return;
+    if (!canAnalyze || isPredicting) return;
     setResults(null);
+    setErrorMessage(null);
     try {
       const texts = validTurns.map((turn) => turn.text.trim());
       const speakers = validTurns.map((turn) => turn.speaker.trim());
@@ -83,6 +89,7 @@ export function DialogueAnalyzer() {
       );
     } catch (error) {
       console.error("分析失敗：", error);
+      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
     }
   }
 
@@ -91,6 +98,7 @@ export function DialogueAnalyzer() {
   const handleImportTurns = (turns: { speaker: string; text: string }[]) => {
     setDialogue(turns.map((turn) => ({ id: nanoid(), ...turn })));
     setResults(null);
+    setErrorMessage(null);
   };
 
   return (
@@ -131,7 +139,8 @@ export function DialogueAnalyzer() {
             size="lg"
             className="ml-auto"
             isDisabled={!canAnalyze}
-            clickAction={handleAnalyze}
+            isLoading={isPredicting}
+            onClick={() => void handleAnalyze()}
           />
         </div>
       </VStack>
@@ -142,13 +151,15 @@ export function DialogueAnalyzer() {
         <VStack gap={4}>
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
-            {results === null ? (
+            {errorMessage !== null ? (
+              <Banner status="error" title="分析失敗" description={errorMessage} />
+            ) : results === null ? (
               <EmptyState title="尚未分析" description="輸入對話內容後點擊分析查看逐則結果" />
             ) : (
               <VStack gap={4}>
                 <VStack gap={1}>
                   <Text as="p" type="supporting">
-                    百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
+                    百分比為模型信心度，表示模型對各情緒標籤的支持程度。
                   </Text>
                 </VStack>
                 {results.map((unit, index) => (

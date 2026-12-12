@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App.tsx";
 import { EmbeddingProvider } from "./contexts/EmbeddingProvider.tsx";
+import { PredictionProvider } from "./contexts/PredictionProvider.tsx";
 import { ThresholdProvider } from "./contexts/ThresholdProvider";
 
 import "./theme/emotionsense.css";
@@ -15,7 +16,9 @@ createRoot(document.getElementById("root")!).render(
     <Theme theme={emotionsenseTheme} mode="light">
       <ThresholdProvider>
         <EmbeddingProvider>
-          <App />
+          <PredictionProvider>
+            <App />
+          </PredictionProvider>
         </EmbeddingProvider>
       </ThresholdProvider>
     </Theme>

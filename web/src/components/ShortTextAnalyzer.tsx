@@ -1,3 +1,4 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -16,18 +17,21 @@ export function ShortTextAnalyzer() {
   const { threshold } = useThreshold();
   const [text, setText] = useState("");
   const [predictions, setPredictions] = useState<EmotionPrediction[] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const { predict } = usePredictShortText();
+  const { predict, canPredict, isPredicting } = usePredictShortText();
 
   async function handleAnalyze() {
-    if (!text.trim()) return;
+    if (!text.trim() || !canPredict || isPredicting) return;
 
     setPredictions(null);
+    setErrorMessage(null);
     try {
       const result = await predict(text);
       setPredictions(result.emotions);
     } catch (error) {
       console.error("分析失敗：", error);
+      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
     }
   }
 
@@ -43,6 +47,7 @@ export function ShortTextAnalyzer() {
           onChange={(nextText) => {
             setText(nextText);
             setPredictions(null);
+            setErrorMessage(null);
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -62,8 +67,9 @@ export function ShortTextAnalyzer() {
             label="分析"
             variant="primary"
             size="lg"
-            isDisabled={!text.trim()}
-            clickAction={handleAnalyze}
+            isDisabled={!text.trim() || !canPredict}
+            isLoading={isPredicting}
+            onClick={() => void handleAnalyze()}
           />
         </div>
       </VStack>
@@ -74,7 +80,9 @@ export function ShortTextAnalyzer() {
         <VStack gap={4}>
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
-            {predictions === null ? (
+            {errorMessage !== null ? (
+              <Banner status="error" title="分析失敗" description={errorMessage} />
+            ) : predictions === null ? (
               <EmptyState
                 title="尚未分析"
                 description="輸入短句後按下 Enter 或點擊分析按鈕查看結果"
@@ -83,7 +91,7 @@ export function ShortTextAnalyzer() {
               <VStack gap={4}>
                 <VStack gap={1}>
                   <Text as="p" type="supporting">
-                    百分比為模型信心度，表示模型對各情緒標籤的支持程度，不代表情緒分佈比例。
+                    百分比為模型信心度，表示模型對各情緒標籤的支持程度。
                   </Text>
                 </VStack>
                 <ResultCard predictions={predictions} threshold={threshold} />
