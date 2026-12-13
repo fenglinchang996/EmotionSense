@@ -30,7 +30,7 @@ uv run python -m tasks.long_text.split dialogue
 
 ## 模型與評估
 
-每個 unit 先取得句向量，經 `LayerNorm` 後送入 Transformer Encoder 與分類頭。各模式由 `model_type` 選擇架構：
+每個 unit 先取得嵌入向量，經 `LayerNorm` 後送入 Transformer Encoder 與分類頭。各模式由 `model_type` 選擇架構：
 
 | `model_type` | 說明 |
 | --- | --- |

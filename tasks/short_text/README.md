@@ -11,8 +11,8 @@
 | `merge.py` | 依 `config.toml` 的 `datasets` 清單合併來源 `annotations.jsonl` 並去重 |
 | `split.py` | 呼叫共用流程，將完整 record 切分為 train／dev／test |
 | `data.py` | 載入單一切分、套用分類對應並建立 DataLoader |
-| `embedding.py` | 計算句向量、驗證快取 metadata，並讀取或重建向量快取 |
-| `model.py` | 句向量多標籤分類器（`Classifier`） |
+| `embedding.py` | 計算嵌入向量、驗證快取 metadata，並讀取或重建向量快取 |
+| `model.py` | 嵌入向量多標籤分類器（`Classifier`） |
 | `train.py` | 準備向量快取、訓練模型並保存最佳 dev loss 權重 |
 | `evaluate.py` | 評估指定切分的 Micro／Macro 與各類別指標 |
 | `predict.py` | 提供 `Predictor` 類別與互動式短文本 CLI 推論 |

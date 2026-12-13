@@ -8,16 +8,16 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 ## 模型與部署方向
 
-三種型態共用同一套 EmbeddingGemma 2 句向量編碼器，分為短文本與長文本兩套訓練管線：
+三種型態共用同一套 EmbeddingGemma 2 嵌入模型，分為短文本與長文本兩套訓練管線：
 
 - **短文本任務（`tasks/short_text/`）**：將整筆短文本編成單一向量，送入多層感知器（MLP）分類器。
 - **長文本任務（`tasks/long_text/`）**：以 Transformer Encoder 處理序列上下文，涵蓋兩種模式：
-  - **文章（`article`）**：將全文各句向量依序排列，結合位置資訊送入 `baseline` 模型逐句分類。
+  - **文章（`article`）**：將全文各句子的向量依序排列，結合位置資訊送入 `baseline` 模型逐句分類。
   - **對話（`dialogue`）**：將各次發話向量依序排列，結合位置資訊與說話者關係偏置（`speaker_bias`）逐發話分類。
 
 後端（[api/main.py](api/main.py)）啟動時載入一份 EmbeddingGemma 2，供短文本、文章與對話三個 Predictor 共用。
 
-除了後端推論外，句向量架構也保留未來評估瀏覽器端推論的彈性：可考慮透過 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 在端點執行 EmbeddingGemma 2，並將分類模型轉為 LiteRT 格式交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行（導入前須驗證變長序列與 padding mask 處理、瀏覽器相容性及與 PyTorch 輸出的一致性）。
+除了後端推論外，嵌入向量架構也保留未來評估瀏覽器端推論的彈性：可考慮透過 [LiteRT-LM](https://developers.google.com/edge/litert-lm/embedding_models) 在端點執行 EmbeddingGemma 2，並將分類模型轉為 LiteRT 格式交由 [LiteRT.js](https://developers.google.com/edge/litert/web/get_started) 執行（導入前須驗證變長序列與 padding mask 處理、瀏覽器相容性及與 PyTorch 輸出的一致性）。
 
 ## 網站使用流程
 
@@ -41,3 +41,4 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 | 標註原則   | 共用標註原則與各結構專屬規則                | [標註原則](taxonomy/annotation-rules.md)                                                                                                                                                                                |
 | 語料與標註 | 語料範圍、來源總表、序列格式與 LLM 標註整合 | [語料與標註處理](data/README.md)、[文本收集範圍](data/text-collection-scope.md)、[來源總表](data/text-source-acquisition-plan.md)、[共用序列格式](data/sequence-format.md)、[標註與整合流程](data/annotation/README.md) |
 | 模型訓練   | 共用合併切分與兩套任務的訓練／評估／推論    | [任務資料處理](tasks/README.md)、[短文本任務](tasks/short_text/README.md)、[長文本任務（文章／對話）](tasks/long_text/README.md)                                                                                        |
+| 授權與限制 | 程式碼授權與模型來源、授權限制及已知偏差    | [LICENSE](LICENSE)、[模型說明](MODEL_CARD.md)                                                                                                                                                                           |
