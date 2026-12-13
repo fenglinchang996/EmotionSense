@@ -1,4 +1,3 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -8,30 +7,33 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
+import { useEmbedding } from "../hooks/useEmbedding";
 import { usePredictShortText } from "../hooks/usePredictShortText";
 import { useThreshold } from "../hooks/useThreshold";
-import type { EmotionPrediction } from "../types";
+import type { EmbeddingSource, EmotionPrediction } from "../types";
 import { ResultCard } from "./ResultCard";
 
 export function ShortTextAnalyzer() {
   const { threshold } = useThreshold();
+  const { source } = useEmbedding();
   const [text, setText] = useState("");
   const [predictions, setPredictions] = useState<EmotionPrediction[] | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; source: EmbeddingSource } | null>(null);
 
   const { predict, canPredict, isPredicting } = usePredictShortText();
+  const errorMessage = error?.source === source ? error.message : null;
 
   async function handleAnalyze() {
     if (!text.trim() || !canPredict || isPredicting) return;
 
     setPredictions(null);
-    setErrorMessage(null);
+    setError(null);
     try {
       const result = await predict(text);
       setPredictions(result.emotions);
-    } catch (error) {
-      console.error("分析失敗：", error);
-      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
+    } catch (err) {
+      console.error("分析失敗：", err);
+      setError({ message: err instanceof Error ? err.message : "分析失敗", source });
     }
   }
 
@@ -47,7 +49,7 @@ export function ShortTextAnalyzer() {
           onChange={(nextText) => {
             setText(nextText);
             setPredictions(null);
-            setErrorMessage(null);
+            setError(null);
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -81,7 +83,7 @@ export function ShortTextAnalyzer() {
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
             {errorMessage !== null ? (
-              <Banner status="error" title="分析失敗" description={errorMessage} />
+              <EmptyState title="分析失敗" description={errorMessage} />
             ) : predictions === null ? (
               <EmptyState
                 title="尚未分析"

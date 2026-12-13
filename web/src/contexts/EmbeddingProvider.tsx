@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { fetchMeta } from "../lib/api";
-import { LOCAL_EMBEDDING_MODEL, isModelCached, loadEmbeddingGemma } from "../lib/embeddingGemma";
+import {
+  LOCAL_EMBEDDING_MODEL,
+  LoadCancelledError,
+  cancelLoadEmbeddingGemma,
+  isModelCached,
+  loadEmbeddingGemma,
+} from "../lib/embeddingGemma";
 import type { EmbeddingSource, EmbeddingSpec, MetaResponse, TaskName } from "../types";
 import { EmbeddingContext, type DownloadProgress, type LocalModelStatus } from "./EmbeddingContext";
 
@@ -52,12 +58,31 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
 
       setMeta(loadedMeta);
       setIsCached(true);
+
+      const hasIncompatibleModel = Object.values(loadedMeta.tasks).some(
+        (taskMeta) => taskMeta.embedding.model !== LOCAL_EMBEDDING_MODEL,
+      );
+      if (hasIncompatibleModel) {
+        throw new Error("目前瀏覽器端模型與伺服器規格不相容，請改用伺服器或重新整理頁面。");
+      }
+
       setModelStatus("ready");
     } catch (err) {
+      if (err instanceof LoadCancelledError) {
+        return;
+      }
       setError(err instanceof Error ? err.message : "載入本地模型失敗");
       setModelStatus("error");
     }
   }, [meta, modelStatus]);
+
+  const cancelLoadLocalModel = useCallback(() => {
+    cancelLoadEmbeddingGemma();
+    setModelStatus("idle");
+    setDownloadProgress(null);
+    setError(null);
+    setSource("server");
+  }, []);
 
   const getEmbeddingSpec = useCallback(
     (task: TaskName): EmbeddingSpec | null => {
@@ -81,6 +106,7 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
         isCached,
         error,
         loadLocalModel,
+        cancelLoadLocalModel,
         getEmbeddingSpec,
       }}
     >

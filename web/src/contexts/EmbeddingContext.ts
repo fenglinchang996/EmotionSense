@@ -18,6 +18,7 @@ export type EmbeddingContextValue = {
   isCached: boolean;
   error: string | null;
   loadLocalModel: () => Promise<void>;
+  cancelLoadLocalModel: () => void;
   getEmbeddingSpec: (task: TaskName) => EmbeddingSpec | null;
 };
 

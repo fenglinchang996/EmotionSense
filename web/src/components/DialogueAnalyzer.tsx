@@ -1,4 +1,3 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -10,9 +9,10 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { nanoid } from "nanoid";
 import { useState } from "react";
 
+import { useEmbedding } from "../hooks/useEmbedding";
 import { usePredictDialogue } from "../hooks/usePredictDialogue";
 import { useThreshold } from "../hooks/useThreshold";
-import type { EmotionPrediction } from "../types";
+import type { EmbeddingSource, EmotionPrediction } from "../types";
 import { PasteDialogueDialog } from "./PasteDialogueDialog";
 import { ResultCard } from "./ResultCard";
 
@@ -30,6 +30,7 @@ type DialogueResult = {
 
 export function DialogueAnalyzer() {
   const { threshold } = useThreshold();
+  const { source } = useEmbedding();
   const [dialogue, setDialogue] = useState<DialogueTurn[]>(() => [
     { id: nanoid(), speaker: "", text: "" },
   ]);
@@ -37,13 +38,13 @@ export function DialogueAnalyzer() {
   const addTurn = () => {
     setDialogue((prevDialogue) => [...prevDialogue, { id: nanoid(), speaker: "", text: "" }]);
     setResults(null);
-    setErrorMessage(null);
+    setError(null);
   };
 
   const removeTurn = (id: string) => {
     setDialogue((prevDialogue) => prevDialogue.filter((turn) => turn.id !== id));
     setResults(null);
-    setErrorMessage(null);
+    setError(null);
   };
 
   const updateTurn = (id: string, newSpeaker: string, newText: string) => {
@@ -53,12 +54,13 @@ export function DialogueAnalyzer() {
       ),
     );
     setResults(null);
-    setErrorMessage(null);
+    setError(null);
   };
 
   const [results, setResults] = useState<DialogueResult[] | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; source: EmbeddingSource } | null>(null);
   const { predict, canPredict, isPredicting } = usePredictDialogue();
+  const errorMessage = error?.source === source ? error.message : null;
 
   const validTurns = dialogue.filter(
     (turn) => turn.speaker.trim() !== "" && turn.text.trim() !== "",
@@ -75,7 +77,7 @@ export function DialogueAnalyzer() {
   async function handleAnalyze() {
     if (!canAnalyze || isPredicting) return;
     setResults(null);
-    setErrorMessage(null);
+    setError(null);
     try {
       const texts = validTurns.map((turn) => turn.text.trim());
       const speakers = validTurns.map((turn) => turn.speaker.trim());
@@ -87,9 +89,9 @@ export function DialogueAnalyzer() {
           emotions: response.units[index].emotions,
         })),
       );
-    } catch (error) {
-      console.error("分析失敗：", error);
-      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
+    } catch (err) {
+      console.error("分析失敗：", err);
+      setError({ message: err instanceof Error ? err.message : "分析失敗", source });
     }
   }
 
@@ -98,7 +100,7 @@ export function DialogueAnalyzer() {
   const handleImportTurns = (turns: { speaker: string; text: string }[]) => {
     setDialogue(turns.map((turn) => ({ id: nanoid(), ...turn })));
     setResults(null);
-    setErrorMessage(null);
+    setError(null);
   };
 
   return (
@@ -152,7 +154,7 @@ export function DialogueAnalyzer() {
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
             {errorMessage !== null ? (
-              <Banner status="error" title="分析失敗" description={errorMessage} />
+              <EmptyState title="分析失敗" description={errorMessage} />
             ) : results === null ? (
               <EmptyState title="尚未分析" description="輸入對話內容後點擊分析查看逐則結果" />
             ) : (

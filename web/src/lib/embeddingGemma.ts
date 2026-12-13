@@ -83,6 +83,21 @@ export async function isModelCached(): Promise<boolean> {
   return cached !== undefined;
 }
 
+export class LoadCancelledError extends Error {
+  constructor() {
+    super("已取消載入本機模型");
+    this.name = "LoadCancelledError";
+  }
+}
+
+export function cancelLoadEmbeddingGemma(): void {
+  const error = new LoadCancelledError();
+  pendingRequests.forEach((request) => request.reject(error));
+  pendingRequests.clear();
+  worker?.terminate();
+  worker = null;
+}
+
 export async function loadEmbeddingGemma(options?: {
   onProgress?: DownloadProgressHandler;
 }): Promise<void> {

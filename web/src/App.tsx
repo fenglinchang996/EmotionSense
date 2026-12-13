@@ -7,7 +7,8 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
 import { DialogueAnalyzer } from "./components/DialogueAnalyzer";
-import { EmbeddingSourceControl, EmbeddingStatusBar } from "./components/EmbeddingSourceControl";
+import { EmbeddingSourceControl } from "./components/EmbeddingSourceControl";
+import { EmbeddingStatusNotice } from "./components/EmbeddingStatusNotice";
 import { LongTextAnalyzer } from "./components/LongTextAnalyzer";
 import { ShortTextAnalyzer } from "./components/ShortTextAnalyzer";
 import { usePrediction } from "./hooks/usePrediction";
@@ -25,7 +26,6 @@ function App() {
           <Heading level={2}>EmotionSense</Heading>
           <EmbeddingSourceControl />
         </HStack>
-        <EmbeddingStatusBar />
       </header>
       <main className="my-[32px]">
         <VStack gap={2}>
@@ -70,6 +70,7 @@ function App() {
           </VStack>
         </section>
       </main>
+      <EmbeddingStatusNotice />
     </div>
   );
 }

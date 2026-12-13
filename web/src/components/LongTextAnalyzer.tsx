@@ -1,4 +1,3 @@
-import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
@@ -8,9 +7,10 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 
+import { useEmbedding } from "../hooks/useEmbedding";
 import { usePredictLongText } from "../hooks/usePredictLongText";
 import { useThreshold } from "../hooks/useThreshold";
-import type { EmotionPrediction } from "../types";
+import type { EmbeddingSource, EmotionPrediction } from "../types";
 import { splitArticleIntoSentence } from "../utils/splitArticle";
 import { ResultCard } from "./ResultCard";
 
@@ -21,18 +21,20 @@ type ArticleUnitResult = {
 
 export function LongTextAnalyzer() {
   const { threshold } = useThreshold();
+  const { source } = useEmbedding();
   const [text, setText] = useState("");
   const [units, setUnits] = useState<ArticleUnitResult[] | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; source: EmbeddingSource } | null>(null);
 
   const { predict, canPredict, isPredicting } = usePredictLongText();
+  const errorMessage = error?.source === source ? error.message : null;
 
   async function handleAnalyze() {
     const sentences = splitArticleIntoSentence(text);
     if (sentences.length === 0 || !canPredict || isPredicting) return;
 
     setUnits(null);
-    setErrorMessage(null);
+    setError(null);
     try {
       const result = await predict(sentences);
       setUnits(
@@ -41,9 +43,9 @@ export function LongTextAnalyzer() {
           emotions: result.units[index].emotions,
         })),
       );
-    } catch (error) {
-      console.error("分析失敗：", error);
-      setErrorMessage(error instanceof Error ? error.message : "分析失敗");
+    } catch (err) {
+      console.error("分析失敗：", err);
+      setError({ message: err instanceof Error ? err.message : "分析失敗", source });
     }
   }
 
@@ -59,7 +61,7 @@ export function LongTextAnalyzer() {
           onChange={(nextText) => {
             setText(nextText);
             setUnits(null);
-            setErrorMessage(null);
+            setError(null);
           }}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -94,7 +96,7 @@ export function LongTextAnalyzer() {
           <Heading level={2}>分析結果</Heading>
           <div aria-live="polite">
             {errorMessage !== null ? (
-              <Banner status="error" title="分析失敗" description={errorMessage} />
+              <EmptyState title="分析失敗" description={errorMessage} />
             ) : units === null ? (
               <EmptyState
                 title="尚未分析"

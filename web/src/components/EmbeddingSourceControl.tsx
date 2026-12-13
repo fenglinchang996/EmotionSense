@@ -1,18 +1,12 @@
-import { Text } from "@astryxdesign/core";
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
-import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
 import { HStack } from "@astryxdesign/core/HStack";
-import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { InfoTip } from "@astryxdesign/core/InfoTip";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Text } from "@astryxdesign/core/Text";
 import { useState } from "react";
 
 import { useEmbedding } from "../hooks/useEmbedding";
 import { usePrediction } from "../hooks/usePrediction";
-
-function formatMB(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 export function EmbeddingSourceControl() {
   const { source, setSource, modelStatus, isCached, loadLocalModel } = useEmbedding();
@@ -45,7 +39,39 @@ export function EmbeddingSourceControl() {
   return (
     <>
       <HStack gap={2} align="center">
-        <Text size="sm">推論模式</Text>
+        <InfoTip
+          label="推論模式"
+          content={
+            <div className="p-[4px]">
+              <div className="mb-[4px]">
+                <Text size="sm" weight="bold" type="inherit">
+                  推論模式
+                </Text>
+              </div>
+              <div>
+                <Text size="sm" weight="bold" type="inherit">
+                  伺服器
+                </Text>
+                <Text size="sm" type="inherit">
+                  ：免下載即可使用，原文直接送至伺服器分析。
+                </Text>
+              </div>
+              <div>
+                <Text size="sm" weight="bold" type="inherit">
+                  本機
+                </Text>
+                <Text size="sm" type="inherit">
+                  ：首次使用需下載模型，原文於瀏覽器處理，僅傳送語意特徵至伺服器推論。
+                </Text>
+              </div>
+              <div className="mt-[4px]">
+                <Text size="sm" type="inherit">
+                  註：本機採用輕量模型，預測結果可能與伺服器略有差異，屬正常現象。
+                </Text>
+              </div>
+            </div>
+          }
+        />
         <SegmentedControl
           value={source}
           onChange={handleSourceChange}
@@ -71,81 +97,4 @@ export function EmbeddingSourceControl() {
       />
     </>
   );
-}
-
-export function EmbeddingStatusBar() {
-  const { source, setSource, modelStatus, downloadProgress, error, loadLocalModel } =
-    useEmbedding();
-
-  if (source !== "local") {
-    return null;
-  }
-
-  if (modelStatus === "loading") {
-    const hasKnownTotal =
-      downloadProgress !== null &&
-      downloadProgress.total !== null &&
-      downloadProgress.total > 0 &&
-      downloadProgress.loaded < downloadProgress.total;
-
-    if (hasKnownTotal && downloadProgress.total !== null) {
-      return (
-        <div className="mt-[16px]">
-          <ProgressBar
-            value={downloadProgress.loaded}
-            max={downloadProgress.total}
-            label="正在下載本機模型…"
-            hasValueLabel
-            formatValueLabel={(value, max) =>
-              `${formatMB(value)} / ${formatMB(max)} (${Math.round((value / max) * 100)}%)`
-            }
-          />
-        </div>
-      );
-    }
-
-    const isInitializing =
-      downloadProgress !== null &&
-      downloadProgress.total !== null &&
-      downloadProgress.loaded >= downloadProgress.total;
-
-    return (
-      <div className="mt-[16px]">
-        <ProgressBar
-          isIndeterminate
-          label={isInitializing ? "正在初始化本機模型…" : "正在準備本機模型…"}
-        />
-      </div>
-    );
-  }
-
-  if (modelStatus === "error") {
-    return (
-      <div className="mt-[16px]">
-        <Banner
-          status="error"
-          title="本機模型載入失敗"
-          description={error ?? "無法在本機載入模型，請重試或切換回伺服器。"}
-          endContent={
-            <HStack gap={2}>
-              <Button
-                label="重試"
-                variant="secondary"
-                size="sm"
-                onClick={() => void loadLocalModel()}
-              />
-              <Button
-                label="改用伺服器"
-                variant="ghost"
-                size="sm"
-                onClick={() => setSource("server")}
-              />
-            </HStack>
-          }
-        />
-      </div>
-    );
-  }
-
-  return null;
 }
