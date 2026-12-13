@@ -1,10 +1,10 @@
 # EmotionSense
 
-EmotionSense 是繁體中文與英文的純文本多標籤情緒分析專案與網站（介面以繁體中文為主），支援三種文本型態：
+EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英文語料訓練，繁體中文輸入透過 EmbeddingGemma 2 進行零樣本跨語言遷移（zero-shot cross-lingual transfer），支援三種文本型態：
 
 - **短文本**：以整則短文本為單一判斷單位（即使含數句也不切分），輸出整體多標籤結果。
 - **文章**：以散文、評論、心得、日記與一般文章為主，在全文語境下逐句輸出多標籤結果。
-- **對話**：保留說話者與發話順序，在對話語境下逐發話輸出多標籤結果。
+- **對話**：保留說話者與發言順序，在對話語境下逐筆發言輸出多標籤結果。
 
 ## 模型與部署方向
 
@@ -31,12 +31,13 @@ EmotionSense 是繁體中文與英文的純文本多標籤情緒分析專案與�
 
 - **標註與訓練分開**：標註階段統一使用細分類（`fine`）並保留來源原標籤供回查；訓練時再透過版本化的分類對應檔（`go-compact`、`basic`）調整輸出粒度。
 - **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現；比較不同模型時須對齊相同的資料切分、分類對應與門檻。
+- **語言與評估範圍**：現行訓練與測試集皆為英文語料（GoEmotions、Blog-1K、DailyDialog、EmoryNLP），目前沒有繁體中文測試集，繁中推論依賴 EmbeddingGemma 2 的零樣本跨語言遷移能力。
 
 ## 文件入口
 
-| 主題 | 說明 | 文件 |
-| --- | --- | --- |
-| 情緒分類 | `fine` 定義、詞彙來源索引與訓練輸出對應 | [分類定義](taxonomy/taxonomy-fine.md)、[詞彙來源對照](taxonomy/taxonomy-survey.md)、[訓練分類對應](taxonomy/taxonomy-map.md#分類對應) |
-| 標註原則 | 共用標註原則與各結構專屬規則 | [標註原則](taxonomy/annotation-rules.md) |
+| 主題       | 說明                                        | 文件                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 情緒分類   | `fine` 定義、詞彙來源索引與訓練輸出對應     | [分類定義](taxonomy/taxonomy-fine.md)、[詞彙來源對照](taxonomy/taxonomy-survey.md)、[訓練分類對應](taxonomy/taxonomy-map.md#分類對應)                                                                                   |
+| 標註原則   | 共用標註原則與各結構專屬規則                | [標註原則](taxonomy/annotation-rules.md)                                                                                                                                                                                |
 | 語料與標註 | 語料範圍、來源總表、序列格式與 LLM 標註整合 | [語料與標註處理](data/README.md)、[文本收集範圍](data/text-collection-scope.md)、[來源總表](data/text-source-acquisition-plan.md)、[共用序列格式](data/sequence-format.md)、[標註與整合流程](data/annotation/README.md) |
-| 模型訓練 | 共用合併切分與兩套任務的訓練／評估／推論 | [任務資料處理](tasks/README.md)、[短文本任務](tasks/short_text/README.md)、[長文本任務（文章／對話）](tasks/long_text/README.md) |
+| 模型訓練   | 共用合併切分與兩套任務的訓練／評估／推論    | [任務資料處理](tasks/README.md)、[短文本任務](tasks/short_text/README.md)、[長文本任務（文章／對話）](tasks/long_text/README.md)                                                                                        |
