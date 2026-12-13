@@ -1,6 +1,7 @@
 import { predictDialogueTexts, predictDialogueVectors } from "../lib/api";
 import { embedTexts } from "../lib/embeddingGemma";
 import { encodeSpeakerIds } from "../utils/encodeSpeaker";
+import { validateDialogueInput } from "../utils/validateInput";
 import { useEmbedding } from "./useEmbedding";
 import { usePrediction } from "./usePrediction";
 
@@ -12,6 +13,13 @@ export function usePredictDialogue() {
 
   const predict = (texts: string[], speakers: string[]) =>
     runPrediction(async () => {
+      if (meta) {
+        const validationError = validateDialogueInput(texts, speakers, meta.limits);
+        if (validationError) {
+          throw new Error(validationError);
+        }
+      }
+
       if (source === "local") {
         if (modelStatus !== "ready") {
           throw new Error("本地模型尚未就緒");

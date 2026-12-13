@@ -16,6 +16,14 @@ async function parseErrorMessage(response: Response, fallback: string): Promise<
     if (typeof data?.detail === "string") {
       return `${fallback}: ${data.detail}`;
     }
+    if (Array.isArray(data?.detail)) {
+      const messages = data.detail
+        .map((item: { msg?: unknown }) => (typeof item?.msg === "string" ? item.msg : null))
+        .filter((msg: string | null): msg is string => Boolean(msg));
+      if (messages.length > 0) {
+        return `${fallback}: ${messages.join("; ")}`;
+      }
+    }
   } catch {
     // ignore non-JSON error body
   }

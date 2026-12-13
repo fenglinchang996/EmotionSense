@@ -10,6 +10,9 @@
  * via the `definition` "ArticlePredictRequest".
  */
 export interface ArticlePredictRequest {
+  /**
+   * @maxItems 200
+   */
   texts: string[];
 }
 /**
@@ -19,7 +22,7 @@ export interface ArticlePredictRequest {
 export interface ArticleVectorPredictRequest {
   embedding_model: string;
   /**
-   * @maxItems 500
+   * @maxItems 200
    */
   vectors: number[][];
 }
@@ -28,7 +31,13 @@ export interface ArticleVectorPredictRequest {
  * via the `definition` "DialoguePredictRequest".
  */
 export interface DialoguePredictRequest {
+  /**
+   * @maxItems 200
+   */
   texts: string[];
+  /**
+   * @maxItems 200
+   */
   speakers: string[];
 }
 /**
@@ -38,11 +47,11 @@ export interface DialoguePredictRequest {
 export interface DialogueVectorPredictRequest {
   embedding_model: string;
   /**
-   * @maxItems 500
+   * @maxItems 200
    */
   vectors: number[][];
   /**
-   * @maxItems 500
+   * @maxItems 200
    */
   speakers: (string | number)[];
 }
@@ -66,6 +75,15 @@ export interface EmotionResult {
 }
 /**
  * This interface was referenced by `undefined`'s JSON-Schema
+ * via the `definition` "InputLimits".
+ */
+export interface InputLimits {
+  max_units: number;
+  max_text_length: number;
+  max_speaker_length: number;
+}
+/**
+ * This interface was referenced by `undefined`'s JSON-Schema
  * via the `definition` "LongTextPredictResponse".
  */
 export interface LongTextPredictResponse {
@@ -84,6 +102,7 @@ export interface Prediction {
  */
 export interface MetaResponse {
   tasks: TasksMeta;
+  limits: InputLimits;
 }
 /**
  * This interface was referenced by `undefined`'s JSON-Schema
@@ -121,5 +140,8 @@ export interface SnippetPredictRequest {
  */
 export interface SnippetVectorPredictRequest {
   embedding_model: string;
+  /**
+   * @maxItems 768
+   */
   vector: number[];
 }

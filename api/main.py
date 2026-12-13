@@ -16,12 +16,16 @@ from utils.embeddinggemma import (
 )
 
 from .schemas import (
+    MAX_SPEAKER_LENGTH,
+    MAX_TEXT_LENGTH,
+    MAX_UNITS,
     ArticlePredictRequest,
     ArticleVectorPredictRequest,
     DialoguePredictRequest,
     DialogueVectorPredictRequest,
     EmbeddingSpec,
     EmotionResult,
+    InputLimits,
     LongTextPredictResponse,
     MetaResponse,
     Prediction,
@@ -121,7 +125,12 @@ def get_meta(request: Request) -> MetaResponse:
             snippet=_build_task_meta(request.app.state.snippet_predictor.dim),
             article=_build_task_meta(request.app.state.article_predictor.dim),
             dialogue=_build_task_meta(request.app.state.dialogue_predictor.dim),
-        )
+        ),
+        limits=InputLimits(
+            max_units=MAX_UNITS,
+            max_text_length=MAX_TEXT_LENGTH,
+            max_speaker_length=MAX_SPEAKER_LENGTH,
+        ),
     )
 
 

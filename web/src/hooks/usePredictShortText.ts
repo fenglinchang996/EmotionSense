@@ -1,5 +1,6 @@
 import { predictSnippetText, predictSnippetVector } from "../lib/api";
 import { embedText } from "../lib/embeddingGemma";
+import { validateSnippetInput } from "../utils/validateInput";
 import { useEmbedding } from "./useEmbedding";
 import { usePrediction } from "./usePrediction";
 
@@ -11,6 +12,13 @@ export function usePredictShortText() {
 
   const predict = (text: string) =>
     runPrediction(async () => {
+      if (meta) {
+        const validationError = validateSnippetInput(text, meta.limits);
+        if (validationError) {
+          throw new Error(validationError);
+        }
+      }
+
       if (source === "local") {
         if (modelStatus !== "ready") {
           throw new Error("本地模型尚未就緒");

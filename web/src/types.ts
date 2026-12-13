@@ -7,6 +7,7 @@ export type {
   DialogueVectorPredictRequest,
   EmbeddingSpec,
   EmotionResult,
+  InputLimits,
   LongTextPredictResponse,
   MetaResponse,
   Prediction,

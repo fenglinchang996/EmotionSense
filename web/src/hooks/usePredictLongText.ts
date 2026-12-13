@@ -1,5 +1,6 @@
 import { predictArticleTexts, predictArticleVectors } from "../lib/api";
 import { embedTexts } from "../lib/embeddingGemma";
+import { validateArticleInput } from "../utils/validateInput";
 import { useEmbedding } from "./useEmbedding";
 import { usePrediction } from "./usePrediction";
 
@@ -11,6 +12,13 @@ export function usePredictLongText() {
 
   const predict = (texts: string[]) =>
     runPrediction(async () => {
+      if (meta) {
+        const validationError = validateArticleInput(texts, meta.limits);
+        if (validationError) {
+          throw new Error(validationError);
+        }
+      }
+
       if (source === "local") {
         if (modelStatus !== "ready") {
           throw new Error("本地模型尚未就緒");

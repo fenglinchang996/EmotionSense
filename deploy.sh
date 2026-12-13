@@ -9,6 +9,7 @@ repository="emotionsense"
 image_name="emotionsense"
 tag="$(date +%Y%m%d-%H%M%S)"
 cloud_run_service="emotionsense"
+max_instances="2"
 
 image="${region}-docker.pkg.dev/${project}/${repository}/${image_name}:${tag}"
 echo "$image"
@@ -26,4 +27,5 @@ echo "Update Cloud Run..."
 gcloud run services update "$cloud_run_service" \
   --project "${project}" \
   --region "${region}" \
-  --image "${image}"
+  --image "${image}" \
+  --max-instances "${max_instances}"
