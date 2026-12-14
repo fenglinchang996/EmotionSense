@@ -9,9 +9,14 @@ import { useEmbedding } from "../hooks/useEmbedding";
 import { usePrediction } from "../hooks/usePrediction";
 
 export function EmbeddingSourceControl() {
-  const { source, setSource, modelStatus, isCached, loadLocalModel } = useEmbedding();
+  const { isLocalSupported, source, setSource, modelStatus, isCached, loadLocalModel } =
+    useEmbedding();
   const { isPredicting } = usePrediction();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  if (!isLocalSupported) {
+    return null;
+  }
 
   const handleSourceChange = (nextValue: string) => {
     if (nextValue !== "server" && nextValue !== "local") return;

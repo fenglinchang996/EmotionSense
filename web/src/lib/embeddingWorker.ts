@@ -70,10 +70,6 @@ async function getModelBlob(onProgress?: DownloadProgressHandler): Promise<Blob>
 async function loadEngine(onProgress?: DownloadProgressHandler): Promise<EmbeddingEngine> {
   enginePromise ??= (async () => {
     try {
-      const adapter = await navigator.gpu?.requestAdapter({
-        powerPreference: "high-performance",
-      });
-      const backend = adapter ? Backend.GPU : Backend.CPU;
       const model = await getModelBlob(onProgress);
       // Workaround: @litert-lm/core@0.20.1 does not pass locateFile to the Emscripten loader,
       // so in a Web Worker (no document.currentScript) it fails to resolve the CDN .wasm URL.
@@ -81,7 +77,7 @@ async function loadEngine(onProgress?: DownloadProgressHandler): Promise<Embeddi
       (globalThis as Record<string, unknown>).Module = {
         locateFile: (path: string) => `${wasmBasePath}/${path}`,
       };
-      return await EmbeddingEngine.create({ model, backend });
+      return await EmbeddingEngine.create({ model, backend: Backend.GPU });
     } catch (error) {
       enginePromise = undefined;
       throw error;

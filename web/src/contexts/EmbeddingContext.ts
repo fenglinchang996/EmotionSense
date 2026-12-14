@@ -10,6 +10,7 @@ export type DownloadProgress = {
 };
 
 export type EmbeddingContextValue = {
+  isLocalSupported: boolean;
   source: EmbeddingSource;
   setSource: (source: EmbeddingSource) => void;
   meta: MetaResponse | null;

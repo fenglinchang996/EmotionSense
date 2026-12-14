@@ -22,7 +22,7 @@ function App() {
   return (
     <div className="mx-auto min-h-screen max-w-3xl p-[16px]">
       <header>
-        <HStack gap={4} justify="between" align="center">
+        <HStack gap={4} justify="between" align="center" minHeight="var(--size-element-md)">
           <Heading level={2}>EmotionSense</Heading>
           <EmbeddingSourceControl />
         </HStack>

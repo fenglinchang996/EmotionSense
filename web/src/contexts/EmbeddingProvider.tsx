@@ -5,6 +5,7 @@ import {
   LOCAL_EMBEDDING_MODEL,
   LoadCancelledError,
   cancelLoadEmbeddingGemma,
+  isLocalEmbeddingSupported,
   isModelCached,
   loadEmbeddingGemma,
 } from "../lib/embeddingGemma";
@@ -12,6 +13,7 @@ import type { EmbeddingSource, EmbeddingSpec, MetaResponse, TaskName } from "../
 import { EmbeddingContext, type DownloadProgress, type LocalModelStatus } from "./EmbeddingContext";
 
 export function EmbeddingProvider({ children }: { children: ReactNode }) {
+  const [isLocalSupported, setIsLocalSupported] = useState(false);
   const [source, setSource] = useState<EmbeddingSource>("server");
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [modelStatus, setModelStatus] = useState<LocalModelStatus>("idle");
@@ -30,13 +32,13 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
         console.error("取得模型規格失敗：", err);
       });
 
-    void isModelCached()
-      .then((cached) => {
-        if (!cancelled) setIsCached(cached);
-      })
-      .catch(() => {
-        // ignore cache check failure
-      });
+    void isLocalEmbeddingSupported().then(async (supported) => {
+      if (cancelled || !supported) return;
+      const cached = await isModelCached().catch(() => false);
+      if (cancelled) return;
+      setIsCached(cached);
+      setIsLocalSupported(true);
+    });
 
     return () => {
       cancelled = true;
@@ -98,6 +100,7 @@ export function EmbeddingProvider({ children }: { children: ReactNode }) {
   return (
     <EmbeddingContext
       value={{
+        isLocalSupported,
         source,
         setSource,
         meta,
