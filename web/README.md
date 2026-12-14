@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# EmotionSense 前端
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+本目錄為 EmotionSense 網站前端，使用 React、TypeScript、Vite、Tailwind CSS 與 `@litert-lm/core`。
 
-Currently, two official plugins are available:
+## 常用指令
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+在 `web/` 目錄下執行（或於根目錄加上 `pnpm --dir web`）：
 
-## React Compiler
+| 指令                 | 說明                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm install`       | 安裝前端依賴                                                                           |
+| `pnpm dev`           | 啟動 Vite 開發伺服器（`/api` 自動代理至 `http://127.0.0.1:8000`）                      |
+| `pnpm build`         | TypeScript 型別檢查並建置至 `web/dist/`（由 FastAPI 提供靜態檔）                       |
+| `pnpm lint`          | 執行 `oxlint` 檢查                                                                     |
+| `pnpm format`        | 使用 `oxfmt` 格式化                                                                    |
+| `pnpm format:check`  | 檢查格式是否符合 `oxfmt` 規則                                                          |
+| `pnpm gen:api-types` | 由後端 [api/export_schema.py](../api/export_schema.py) 重新產生 `src/api.generated.ts` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 開發細節
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+- **API 代理與型別同步**：開發模式代理設定見 [vite.config.ts](vite.config.ts)。修改後端 [api/schemas.py](../api/schemas.py) 後，執行 `pnpm gen:api-types` 即可更新 `src/api.generated.ts`（請勿手動編輯該檔案）。
+- **輸入上限**：前端透過 `/api/v1/meta` 取得後端的 `limits`（句數、單句字數與說話者長度上限），在伺服器端與瀏覽器端編碼模式下皆於送出前驗證（見 [src/utils/validateInput.ts](src/utils/validateInput.ts)）。
+- **瀏覽器端編碼**（介面上的「本機」模式）：[src/lib/embeddingWorker.ts](src/lib/embeddingWorker.ts) 使用 `@litert-lm/core` 在 Web Worker 內執行輕量版 EmbeddingGemma 2，模型檔案設定於 [src/lib/embeddingConfig.ts](src/lib/embeddingConfig.ts) 並快取於瀏覽器 Cache Storage，切換為此模式時只傳送嵌入向量至後端分類端點。

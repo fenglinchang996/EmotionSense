@@ -57,7 +57,7 @@ uv run python -m data.annotation.integrate <dataset> --source-only
 
 ## 共用語料準備流程
 
-已接入管線的來源（如 GoEmotions、DailyDialog、Blog-1K、EmoryNLP）皆共用 [common/processing.py](common/processing.py)。新增資料集時，只需實作原始格式解析與該來源專屬的清理規則：
+已接入流程的來源（如 GoEmotions、DailyDialog、Blog-1K、EmoryNLP）皆共用 [common/processing.py](common/processing.py)。新增資料集時，只需實作原始格式解析與該來源專屬的清理規則：
 
 | 檔案           | 來源端實作重點                                      | 可直接沿用                                                         |
 | -------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
