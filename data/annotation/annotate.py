@@ -1,18 +1,18 @@
 import argparse
 import json
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import asdict
 from hashlib import sha256
 from itertools import islice
 from pathlib import Path
 
 from data.annotation.candidates import write_batch_candidates
-from data.annotation.codex_exec import read_batch_result, run_codex
 from data.annotation.labels import load_taxonomy
 from data.annotation.prompt import build_prompt
-from data.annotation.response import build_response_schema
+from data.annotation.response import build_response_schema, validate_response
+from data.annotation.runners import RUNNER_NAMES, create_runner
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNNERS = ("codex",)
 
 
 def task_directory(dataset: str) -> Path:
@@ -32,14 +32,13 @@ def create_run(
     *,
     batch_size: int = 20,
     runner: str = "codex",
-    model: str = "gpt-6.2-sol",
-    reasoning: str = "medium",
+    model: str | None = None,
+    reasoning: str | None = None,
     taxonomy_version: str = "fine",
 ) -> Path:
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
-    if runner not in RUNNERS:
-        raise ValueError(f"Unsupported runner: {runner}")
+    runner_impl = create_runner(runner, model=model, reasoning=reasoning)
 
     task_dir = task_directory(dataset)
     taxonomy_dir = ROOT / "taxonomy"
@@ -79,9 +78,7 @@ def create_run(
     write_json(
         run_dir / "run.json",
         {
-            "runner": runner,
-            "model": model,
-            "reasoning": reasoning,
+            **asdict(runner_impl.spec),
             "taxonomy_version": taxonomy_version,
             "prepared_sha256": sha256(prepared).hexdigest(),
             "batch_size": batch_size,
@@ -95,32 +92,31 @@ def run_batches(
     run_dir: Path, *, max_batches: int | None = None, workers: int = 1
 ) -> None:
     config = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
-    runner = config.get("runner", "codex")
-    if runner not in RUNNERS:
-        raise ValueError(f"Unsupported runner: {runner}")
+
+    def build_runner():
+        return create_runner(
+            config.get("runner", "codex"),
+            model=config["model"],
+            reasoning=config.get("reasoning"),
+        )
+
+    build_runner()
     taxonomy = json.loads((run_dir / "taxonomy.json").read_text(encoding="utf-8"))
     schema = build_response_schema(taxonomy)
 
     def run_one(batch_dir: Path) -> None:
+        runner_impl = build_runner()
         records = json.loads((batch_dir / "input.json").read_text(encoding="utf-8"))
         prompt = (batch_dir / "prompt.txt").read_text(encoding="utf-8")
 
         print(f"{batch_dir.name}: 標註 {len(records)} 段對話")
-        run_codex(
-            prompt,
-            schema,
-            batch_dir,
-            model=config["model"],
-            reasoning=config["reasoning"],
-        )
-        result = read_batch_result(batch_dir, records, taxonomy)
+        result = runner_impl.run_batch(prompt, schema, batch_dir)
+        validate_response(result, records, taxonomy)
         write_batch_candidates(
             batch_dir,
             records,
             result,
-            runner=runner,
-            model=config["model"],
-            reasoning=config["reasoning"],
+            labeler=runner_impl.spec.to_labeler(),
             taxonomy_version=config["taxonomy_version"],
         )
         print(f"{batch_dir.name}: 已完成", flush=True)
@@ -169,7 +165,7 @@ def main() -> None:
         )
 
     start.add_argument("--batch-size", type=int, default=argparse.SUPPRESS)
-    start.add_argument("--runner", choices=RUNNERS, default=argparse.SUPPRESS)
+    start.add_argument("--runner", choices=RUNNER_NAMES, default=argparse.SUPPRESS)
     start.add_argument("--model", default=argparse.SUPPRESS)
     start.add_argument("--reasoning", default=argparse.SUPPRESS)
     start.add_argument("--taxonomy-version", default=argparse.SUPPRESS)
