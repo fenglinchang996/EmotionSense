@@ -44,6 +44,18 @@ export function EmbeddingSourceControl() {
   return (
     <>
       <HStack gap={2} align="center">
+        <SegmentedControl
+          value={source}
+          onChange={handleSourceChange}
+          size="sm"
+          label="推論模式"
+          className="shrink-0"
+          isDisabled={isPredicting}
+          disabledMessage="分析進行中，暫時無法切換"
+        >
+          <SegmentedControlItem value="server" label="伺服器" />
+          <SegmentedControlItem value="local" label="本機" />
+        </SegmentedControl>
         <InfoTip
           label="推論模式"
           content={
@@ -77,16 +89,6 @@ export function EmbeddingSourceControl() {
             </div>
           }
         />
-        <SegmentedControl
-          value={source}
-          onChange={handleSourceChange}
-          label="推論模式"
-          isDisabled={isPredicting}
-          disabledMessage="分析進行中，暫時無法切換"
-        >
-          <SegmentedControlItem value="server" label="伺服器" />
-          <SegmentedControlItem value="local" label="本機" />
-        </SegmentedControl>
       </HStack>
 
       <AlertDialog

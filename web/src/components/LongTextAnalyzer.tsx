@@ -82,6 +82,7 @@ export function LongTextAnalyzer() {
             label="分析"
             variant="primary"
             size="lg"
+            className="shrink-0"
             isDisabled={!text.trim() || !canPredict}
             isLoading={isPredicting}
             onClick={() => void handleAnalyze()}

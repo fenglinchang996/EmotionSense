@@ -581,8 +581,9 @@
 
   .astryx-slider-thumb {
     width: 26px;
-    height: 20px;
+    height: 12px;
     border-radius: 999px;
+    top: calc(50% - 6px);
   }
 
   .astryx-slider-track {

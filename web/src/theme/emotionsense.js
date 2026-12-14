@@ -472,8 +472,9 @@ export const emotionsenseTheme = {
     "slider-thumb": {
       "base": {
         "width": "26px",
-        "height": "20px",
-        "borderRadius": "999px"
+        "height": "12px",
+        "borderRadius": "999px",
+        "top": "calc(50% - 6px)"
       }
     },
     "slider-track": {

@@ -20,7 +20,7 @@ export function EmotionBadges({ predictions, threshold }: EmotionBadgeProps) {
     .filter((item) => item !== undefined);
 
   return (
-    <div className="flex h-[32px] flex-wrap gap-[8px]">
+    <div className="flex min-h-[32px] flex-wrap items-center gap-[8px]">
       {emotions.length === 0 ? (
         <Text as="p" color="secondary">
           無法明確判斷情緒

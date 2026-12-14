@@ -2,7 +2,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Heading } from "@astryxdesign/core/Heading";
-import { HStack } from "@astryxdesign/core/HStack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -109,37 +108,52 @@ export function DialogueAnalyzer() {
         <Text as="p" type="supporting" size="base">
           依序填寫說話者與內容，同一位說話者請使用相同名稱。
         </Text>
-        <VStack gap={2}>
+        <div className="flex flex-col gap-[12px] sm:gap-[8px]">
           {dialogue.map((turn, index) => (
-            <HStack key={turn.id} gap={2}>
+            <div
+              key={turn.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-[8px] sm:grid-cols-[140px_minmax(0,1fr)_auto]"
+            >
               <TextInput
                 label={`第 ${index + 1} 則說話者`}
                 isLabelHidden
                 value={turn.speaker}
                 placeholder="說話者"
+                width="100%"
                 onChange={(newVal) => updateTurn(turn.id, newVal, turn.text)}
               />
-              <div className="flex-1">
+              <div className="col-span-2 sm:col-span-1">
                 <TextInput
                   label={`第 ${index + 1} 則說話內容`}
                   isLabelHidden
                   value={turn.text}
                   placeholder="說話內容"
+                  width="100%"
                   onChange={(newVal) => updateTurn(turn.id, turn.speaker, newVal)}
                 />
               </div>
-              <Button label="刪除" variant="ghost" onClick={() => removeTurn(turn.id)} />
-            </HStack>
+              <Button
+                label="刪除"
+                variant="ghost"
+                className="col-start-2 row-start-1 shrink-0 sm:col-start-auto sm:row-start-auto"
+                onClick={() => removeTurn(turn.id)}
+              />
+            </div>
           ))}
-        </VStack>
-        <div className="flex items-center justify-start gap-[16px]">
-          <Button label="新增" variant="secondary" onClick={() => addTurn()} />
-          <Button label="貼上對話" variant="secondary" onClick={() => setIsPasteOpen(true)} />
+        </div>
+        <div className="flex flex-wrap items-center justify-start gap-[16px]">
+          <Button label="新增" variant="secondary" className="shrink-0" onClick={() => addTurn()} />
+          <Button
+            label="貼上對話"
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => setIsPasteOpen(true)}
+          />
           <Button
             label="分析"
             variant="primary"
             size="lg"
-            className="ml-auto"
+            className="ml-auto shrink-0"
             isDisabled={!canAnalyze}
             isLoading={isPredicting}
             onClick={() => void handleAnalyze()}
