@@ -11,7 +11,7 @@
 | 模型                 | 架構                | 訓練資料                            | 任務說明                               |
 | -------------------- | ------------------- | ----------------------------------- | -------------------------------------- |
 | `short_text`（短句） | MLP 分類器          | GoEmotions                          | 單則短文本整體多標籤分類               |
-| `article`（文章）    | Transformer Encoder | Blog-1K（前 10,000 篇）、GoEmotions | 結合全文上下文逐句分類                 |
+| `article`（文章）    | Transformer Encoder | Blog-1K、GoEmotions                 | 結合全文上下文逐句分類                 |
 | `dialogue`（對話）   | Transformer Encoder | DailyDialog、GoEmotions、EmoryNLP   | 結合對話上下文與說話者關係逐筆發言分類 |
 
 瀏覽器端編碼模式由使用者瀏覽器直接自 [`litert-community/embeddinggemma-2-text-270m-litert-lm`](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm) 載入 LiteRT 模型。

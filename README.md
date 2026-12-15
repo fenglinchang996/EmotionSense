@@ -38,6 +38,25 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 - **伺服器端編碼**（介面上的「伺服器」模式）：原文直接送至後端（[api/main.py](api/main.py)），由伺服器端載入的 EmbeddingGemma 2 編碼後呼叫對應分類器分類。
 - **瀏覽器端編碼**（介面上的「本機」模式）：前端透過 [`@litert-lm/core`](https://developers.google.com/edge/litert-lm/embedding_models) 在 Web Worker 載入輕量版 EmbeddingGemma 2（`embeddinggemma-2-text-270m-litert-lm`），於瀏覽器端計算向量後，僅將向量送至後端分類端點推論，原文不離開瀏覽器。
 
+## 分類與評估原則
+
+- **標註與訓練分開**：標註階段統一使用 40 個情緒分類([完整情緒分類](taxonomy/taxonomy-fine.md))並保留來源原標籤供回查；訓練時再透過[分類對應](taxonomy/taxonomy-map.md#分類對應)對應為實際輸出類別（目前正式模型使用 27 個情緒分類訓練）。
+- **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現；比較不同模型時須對齊相同的資料切分、分類對應與門檻。
+- **語言與評估範圍**：現行訓練與測試集皆為英文語料（GoEmotions、Blog-1K、DailyDialog、EmoryNLP），目前沒有繁體中文測試集，繁中推論依賴 EmbeddingGemma 2 的零樣本跨語言遷移能力。
+
+## 模型評估結果
+
+以下為三個正式部署模型在英文測試集上的 Macro 指標：
+
+| 模型                                   | 測試集                              | 評估單位 | Threshold | Macro Precision | Macro Recall | Macro F1 |
+| -------------------------------------- | ----------------------------------- | -------: | --------: | --------------: | -----------: | -------: |
+| BERT（GoEmotions 論文參考）\*          | GoEmotions（官方測試集）            |    5,427 |         — |            0.40 |         0.63 |     0.46 |
+| **短文本**（MLP, Weighted BCE）        | GoEmotions                          |    5,385 |       0.5 |            0.42 |         0.61 |     0.49 |
+| **文章**（Transformer Encoder）        | Blog-1K + GoEmotions                |   50,067 |       0.4 |            0.63 |         0.42 |     0.49 |
+| **對話**（Transformer + Speaker Bias） | DailyDialog + GoEmotions + EmoryNLP |   13,847 |       0.4 |            0.60 |         0.46 |     0.51 |
+
+\* 來源：Demszky et al. (2020), Table 4。論文採 28 類且未註明門檻（官方程式預設 0.3）；本專案將 `grief` 合併至 `sadness`（27 類）並將部分重複資料移除。
+
 ## 本機開發與啟動
 
 本儲存庫**不含原始語料、標註資料與已訓練模型檔**（授權原因見[模型說明](MODEL_CARD.md)）。要查看展示結果，請直接造訪[EmotionSense](https://emotion-sense.feng-lin.info)；若要在開發機完整啟動服務，需先匯出嵌入模型 `embeddinggemma-2-text` 並依[語料與標註處理](data/README.md)與[任務文件](tasks/README.md)自行訓練產出三個分類器模型檔。
@@ -81,17 +100,11 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 更多前端指令與開發細節見 [web/README.md](web/README.md)。
 
-## 分類與評估原則
-
-- **標註與訓練分開**：標註階段統一使用完整分類（`fine`）並保留來源原標籤供回查；訓練時再透過版本化的分類對應檔（`go-compact`、`basic`）調整輸出。
-- **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現；比較不同模型時須對齊相同的資料切分、分類對應與門檻。
-- **語言與評估範圍**：現行訓練與測試集皆為英文語料（GoEmotions、Blog-1K、DailyDialog、EmoryNLP），目前沒有繁體中文測試集，繁中推論依賴 EmbeddingGemma 2 的零樣本跨語言遷移能力。
-
 ## 文件入口
 
 | 主題       | 說明                                        | 文件                                                                                                                                                                                                                    |
 | ---------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 情緒分類   | `fine` 定義、詞彙來源索引與訓練輸出對應     | [分類定義](taxonomy/taxonomy-fine.md)、[詞彙來源對照](taxonomy/taxonomy-survey.md)、[訓練分類對應](taxonomy/taxonomy-map.md#分類對應)                                                                                   |
+| 情緒分類   | 完整分類定義、詞彙來源索引與訓練輸出對應    | [分類定義](taxonomy/taxonomy-fine.md)、[詞彙來源對照](taxonomy/taxonomy-survey.md)、[訓練分類對應](taxonomy/taxonomy-map.md#分類對應)                                                                                   |
 | 標註原則   | 共用標註原則與各結構專屬規則                | [標註原則](taxonomy/annotation-rules.md)                                                                                                                                                                                |
 | 語料與標註 | 語料範圍、來源總表、序列格式與 LLM 標註整合 | [語料與標註處理](data/README.md)、[文本收集範圍](data/text-collection-scope.md)、[來源總表](data/text-source-acquisition-plan.md)、[共用序列格式](data/sequence-format.md)、[標註與整合流程](data/annotation/README.md) |
 | 模型訓練   | 共用合併切分與兩套任務的訓練／評估／推論    | [任務資料處理](tasks/README.md)、[短文本任務](tasks/short_text/README.md)、[長文本任務（文章／對話）](tasks/long_text/README.md)                                                                                        |

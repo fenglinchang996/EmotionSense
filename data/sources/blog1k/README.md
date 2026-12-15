@@ -29,6 +29,6 @@ uv run python -m unittest data.sources.blog1k.test_structure
 
 ## 標註進度與授權
 
-目前已以 `annotation_runs/fine-2026-11-22/`（模型 `gpt-6.2-sol`、reasoning `medium`、每批 20 篇）整合前 10,000 篇文章至 `annotations.jsonl`，其餘批次可視需要續跑。
+已完成 `annotation_runs/fine-2026-11-22/`（模型 `gpt-6.2-sol`、reasoning `medium`、每批 20 篇）全量 19,344 篇文章（473,728 句）標註並整合至 `annotations.jsonl`。
 
 資料集發布頁標示 ISC 授權，實際使用前仍需留意原始部落格文章的版權條件。

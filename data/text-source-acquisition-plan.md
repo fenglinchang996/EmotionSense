@@ -13,7 +13,7 @@
 | [GoEmotions](https://github.com/google-research/google-research/tree/master/goemotions) | 英文 Reddit | 約 54,000 則短留言 | 27 情緒＋中性（多標籤） | **已整合**（[來源說明](sources/goemotions/README.md)） | 短文本 | 沿用官方切分與原標籤映射，作為英文短文本基準。 |
 | [DailyDialog](https://aclanthology.org/I17-1099/) | 英文日常對話 | 13,118 段雙人對話，平均約 8 次發話 | 六類情緒＋no emotion（逐發話） | **已整合**（純 LLM 標註，見[來源說明](sources/dailydialog/README.md)） | 對話 | [資料卡](https://huggingface.co/datasets/li2017dailydialog/daily_dialog)標示 CC BY-NC-SA 4.0。 |
 | [EmoryNLP](https://github.com/emorynlp/emotion-detection) | 英文影集《六人行》 | 897 個場景對話（清理後 782 場） | 七類情緒（逐發話） | **已整合**（純 LLM 標註，見[來源說明](sources/emorynlp/README.md)） | 對話 | 目前已排除多 speaker 與 `#ALL#` 場景；少數混句與集體 speaker 見來源說明。 |
-| [Blog-1K](https://zenodo.org/records/7455623) | 英文部落格 | 20,166 篇文章，1,000 位作者 | 無 | **部分整合**（已標註 10,000 篇，見[來源說明](sources/blog1k/README.md)） | 文章 | 資料集頁標示 ISC 授權，原文為公開部落格貼文無個別商用授權，限研究／非商業使用；可視需要續跑剩餘批次。 |
+| [Blog-1K](https://zenodo.org/records/7455623) | 英文部落格 | 20,166 篇文章，1,000 位作者 | 無 | **已整合**（清理後全量 19,344 篇，見[來源說明](sources/blog1k/README.md)） | 文章 | 資料集頁標示 ISC 授權，原文為公開部落格貼文無個別商用授權，限研究／非商業使用。 |
 | [PTT](https://www.ptt.cc/) | 臺灣繁中論壇 | 文章與回覆串（本機已抓 3,020 篇 HTML） | 無 | **已試抓與解析**（見[來源說明](sources/ptt/README.md)） | 文章、對話 | 需規劃選板、原創篩選、去識別化與使用條件，再接入序列管線。 |
 | [CPED](https://github.com/scutcyr/CPED) | 簡中影劇 | 132,762 則對話發話 | 13 類情緒＋對話標註 | **已下載**（見[來源說明](sources/cped/README.md)） | 對話 | 中國大陸語域，不作臺灣繁中測試集；待接入序列管線。 |
 | [EmpatheticDialogues](https://github.com/facebookresearch/EmpatheticDialogues) | 英文雙人對話 | 約 99,000 則發話、約 23,000 段對話 | 32 種情境情緒 | **已下載**（見[來源說明](sources/empathetic_dialogues/README.md)） | 對話 | 原標籤為整段情境情緒，使用時需逐句重新標註；[非商業授權](https://github.com/facebookresearch/EmpatheticDialogues/blob/main/LICENSE)。 |
