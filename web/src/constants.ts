@@ -217,8 +217,8 @@ export const EMOTIONS: Emotion[] = [
     en: "Neutral",
     emoji: "😐",
     display: ["中性"],
-    definition: "依文字與可取得的語境，可判斷這段文字的說話者未表達本分類中的情緒或態度。",
+    definition: "依文字與可取得的語境，判斷這段文字的說話者未表達本分類中的情緒或態度。",
   },
 ];
 
-export const DEFAULT_EMOTION_THRESHOLD = 0.35;
+export const DEFAULT_EMOTION_THRESHOLD = 0.4;

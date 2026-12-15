@@ -9,6 +9,7 @@ repository="emotionsense"
 image_name="emotionsense"
 tag="$(date +%Y%m%d-%H%M%S)"
 cloud_run_service="emotionsense"
+min_instances="1"
 max_instances="2"
 
 image="${region}-docker.pkg.dev/${project}/${repository}/${image_name}:${tag}"
@@ -28,4 +29,5 @@ gcloud run services update "$cloud_run_service" \
   --project "${project}" \
   --region "${region}" \
   --image "${image}" \
+  --min-instances "${min_instances}" \
   --max-instances "${max_instances}"
