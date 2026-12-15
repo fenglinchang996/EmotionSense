@@ -35,7 +35,7 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 網站支援兩種推論模式：
 
-- **伺服器端編碼**（介面上的「伺服器」模式）：原文直接送至後端（[api/main.py](api/main.py)），由伺服器端載入的 EmbeddingGemma 2 編碼後呼叫對應分類器分類。
+- **伺服器端編碼**（介面上的「伺服器」模式）：原文直接送至後端，由伺服器端載入的 EmbeddingGemma 2 編碼後呼叫對應分類器分類。
 - **瀏覽器端編碼**（介面上的「本機」模式）：前端透過 [`@litert-lm/core`](https://developers.google.com/edge/litert-lm/embedding_models) 在 Web Worker 載入輕量版 EmbeddingGemma 2（`embeddinggemma-2-text-270m-litert-lm`），於瀏覽器端計算向量後，僅將向量送至後端分類端點推論，原文不離開瀏覽器。
 
 ## 分類與評估原則
@@ -48,14 +48,14 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 以下為三個正式部署模型在英文測試集上的 Macro 指標：
 
-| 模型                                   | 測試集                              | 評估單位 | Threshold | Macro Precision | Macro Recall | Macro F1 |
-| -------------------------------------- | ----------------------------------- | -------: | --------: | --------------: | -----------: | -------: |
-| BERT（GoEmotions 論文參考）\*          | GoEmotions（官方測試集）            |    5,427 |         — |            0.40 |         0.63 |     0.46 |
-| **短文本**（MLP, Weighted BCE）        | GoEmotions                          |    5,385 |       0.5 |            0.42 |         0.61 |     0.49 |
-| **文章**（Transformer Encoder）        | Blog-1K + GoEmotions                |   50,067 |       0.4 |            0.63 |         0.42 |     0.49 |
-| **對話**（Transformer + Speaker Bias） | DailyDialog + GoEmotions + EmoryNLP |   13,847 |       0.4 |            0.60 |         0.46 |     0.51 |
+| 模型                                   | 測試集                              | 單位數 | Threshold | Macro Precision | Macro Recall | Macro F1 |
+| -------------------------------------- | ----------------------------------- | -----: | --------: | --------------: | -----------: | -------: |
+| BERT（GoEmotions 論文）\*              | GoEmotions（官方測試集）            |  5,427 |         — |            0.40 |         0.63 |     0.46 |
+| **短文本**（MLP, Weighted BCE）        | GoEmotions                          |  5,385 |       0.5 |            0.42 |         0.61 |     0.49 |
+| **文章**（Transformer Encoder）        | Blog-1K + GoEmotions                | 50,067 |       0.4 |            0.63 |         0.42 |     0.49 |
+| **對話**（Transformer + Speaker Bias） | DailyDialog + GoEmotions + EmoryNLP | 13,847 |       0.4 |            0.60 |         0.46 |     0.51 |
 
-\* 來源：Demszky et al. (2020), Table 4。論文採 28 類且未註明門檻（官方程式預設 0.3）；本專案將 `grief` 合併至 `sadness`（27 類）並將部分重複資料移除。
+\* 來源：Demszky et al. (2020), Table 4。論文採 28 類情緒且未註明門檻（官方程式預設 0.3）；本專案將 `grief` 合併至 `sadness`（27 類情緒）並將部分重複資料移除。
 
 ## 本機開發與啟動
 
