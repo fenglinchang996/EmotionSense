@@ -11,6 +11,8 @@ tag="$(date +%Y%m%d-%H%M%S)"
 cloud_run_service="emotionsense"
 min_instances="1"
 max_instances="2"
+concurrency="16"
+timeout="90"
 
 image="${region}-docker.pkg.dev/${project}/${repository}/${image_name}:${tag}"
 echo "$image"
@@ -30,4 +32,6 @@ gcloud run services update "$cloud_run_service" \
   --region "${region}" \
   --image "${image}" \
   --min-instances "${min_instances}" \
-  --max-instances "${max_instances}"
+  --max-instances "${max_instances}" \
+  --concurrency "${concurrency}" \
+  --timeout "${timeout}"
