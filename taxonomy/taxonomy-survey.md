@@ -11,8 +11,8 @@
 - **S**：[SemEval-2018](https://aclanthology.org/S18-1001/)
 - **W**：[GEW](https://www.unige.ch/cisa/gew)
 - **Go**：[GoEmotions](https://aclanthology.org/2020.acl-main.372/)
-- **H**：[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)中的 *Emotional Language* 類別。依據 [Gagne 與 Dayan（2023）](../docs/references/gagne-dayan-2023-inner-sentiments-of-a-thought.pdf)，該 53 類文字模型延伸自 GoEmotions，以英文 Reddit 短留言訓練而成。
-- **ED**：[EmpatheticDialogues 論文](../docs/references/rashkin-etal-2019-empathetic-dialogues.pdf)圖 3 的 32 個情境感受詞。原標籤為說話者針對整段情境自選的詞彙且多為形容詞，下表統一改以對應名詞呈現，並以 `ED（原詞）` 註記（僅 `impressed` 無對應名詞而保留原詞）。
+- **H**：[Hume 2024 年官方文件存檔](https://web.archive.org/web/20240328121105/https://dev.hume.ai/docs/expression-measurement-api/overview)中的 *Emotional Language* 類別。依據 [Gagné 與 Dayan（2023）](https://arxiv.org/abs/2307.01784)，該 53 類文字模型延伸自 GoEmotions，以英文 Reddit 短留言訓練而成。
+- **ED**：[EmpatheticDialogues 論文](https://aclanthology.org/P19-1534/)圖 3 的 32 個情境感受詞。原標籤為說話者針對整段情境自選的詞彙且多為形容詞，下表統一改以對應名詞呈現，並以 `ED（原詞）` 註記（僅 `impressed` 無對應名詞而保留原詞）。
 
 ## 詞彙對照表
 

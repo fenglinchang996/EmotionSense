@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-project="YOUR_GCP_PROJECT"
+project="${GCP_PROJECT:?Please set GCP_PROJECT env}"
 region="asia-east1"
 repository="emotionsense"
 image_name="emotionsense"
