@@ -31,7 +31,7 @@ gcloud run services update "$cloud_run_service" \
   --project "${project}" \
   --region "${region}" \
   --image "${image}" \
-  --min-instances "${min_instances}" \
-  --max-instances "${max_instances}" \
+  --min "${min_instances}" \
+  --max "${max_instances}" \
   --concurrency "${concurrency}" \
   --timeout "${timeout}"
