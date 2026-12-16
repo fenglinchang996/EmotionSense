@@ -30,8 +30,13 @@ export function EmotionBadges({ predictions, threshold }: EmotionBadgeProps) {
           <Token
             key={item.emotion.id}
             size="lg"
-            className="p-[8px] text-base"
-            icon={<Text size="lg">{item.emotion.emoji}</Text>}
+            style={{
+              height: "auto",
+              paddingBlock: "4px",
+              paddingInline: "10px",
+              fontSize: "var(--font-size-base)",
+            }}
+            icon={<Text>{item.emotion.emoji}</Text>}
             label={item.emotion.display.join(" | ")}
             endContent={<Text hasTabularNumbers>{`${(item.score * 100).toFixed(0)}%`}</Text>}
           />
