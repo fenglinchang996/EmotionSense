@@ -40,13 +40,13 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 ## 分類與評估原則
 
-- **標註與訓練分開**：標註階段統一使用 40 個情緒分類([完整情緒分類](taxonomy/taxonomy-fine.md))並保留來源原標籤供回查；訓練時再透過[分類對應](taxonomy/taxonomy-map.md#分類對應)對應為實際輸出類別（目前正式模型使用 27 個情緒分類訓練）。
-- **評估指標**：評估報告涵蓋整體 Micro／Macro 指標、各類別樣本數與逐類表現；比較不同模型時須對齊相同的資料切分、分類對應與門檻。
-- **語言與評估範圍**：現行訓練與測試集皆為英文語料（GoEmotions、Blog-1K、DailyDialog、EmoryNLP），目前沒有繁體中文測試集，繁中推論依賴 EmbeddingGemma 2 的零樣本跨語言遷移能力。
+- **標註與訓練分開**：標註階段統一使用 40 個情緒標籤（定義見[完整情緒分類](taxonomy/taxonomy-fine.md)）並保留來源原標籤供回查；訓練時再透過[分類對應](taxonomy/taxonomy-map.md#分類對應)對應為實際輸出標籤（目前正式模型輸出 27 個情緒標籤）。
+- **評估指標**：評估各標籤結果的 Precision / Recall / F1 分數，涵蓋整體 Micro／Macro 指標。
+- **語言與評估範圍**：現行訓練與測試集皆為英文語料（GoEmotions、Blog-1K、DailyDialog、EmoryNLP），目前沒有繁體中文測試集，繁體中文推論需要依靠 EmbeddingGemma 2 的零樣本跨語言遷移能力。
 
 ## 模型評估結果
 
-以下為三個正式部署模型在英文測試集上的 Macro 指標：
+以下為三個正式部署模型在英文測試集上的 Macro 分數指標，搭配 GoEmotions 情緒分析論文結果作為比較參考：
 
 | 模型                                   | 測試集                              | 單位數 | Threshold | Macro Precision | Macro Recall | Macro F1 |
 | -------------------------------------- | ----------------------------------- | -----: | --------: | --------------: | -----------: | -------: |
@@ -61,7 +61,7 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 本儲存庫**不含原始語料、標註資料與已訓練模型檔**（授權原因見[模型說明](MODEL_CARD.md)）。要查看展示結果，請直接造訪[EmotionSense](https://emotion-sense.feng-lin.info)；若要在開發機完整啟動服務，需先匯出嵌入模型 `embeddinggemma-2-text` 並依[語料與標註處理](data/README.md)與[任務文件](tasks/README.md)自行訓練產出三個分類器模型檔。
 
-環境需求：Python 3.15、[uv](https://docs.astral.sh/uv/)、[pnpm](https://pnpm.io/)。
+環境需求：Python、Node.js、[uv](https://docs.astral.sh/uv/)、[pnpm](https://pnpm.io/)。
 
 1. 安裝套件：
 

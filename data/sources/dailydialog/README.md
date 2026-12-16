@@ -30,10 +30,10 @@ uv run python -m data.sources.dailydialog.prepare
    - `source.record_id` 採 `<切分名稱>-<6 位一基行號>`（例如 `train-000022`，保留 `validation` 名稱），`kind` 為 `dialogue`，`source_split` 將 `validation` 對應為 `dev`。
    - 發話以 `__eou__` 切分並去除首尾空白（保留內部空白、標點、拼字與大小寫）。
    - emotion 與 act 依原始代碼轉為來源英文名稱，分別存入 `original_labels`（如 `["happiness"]`、`["no emotion"]`）與額外欄位 `act`；`speaker_id` 先填 `null`。
-2. **`extract.py`（`structured/` → `extracted.jsonl`）**：依 `test → validation → train` 順序讀取，透過[共用準備流程](../../README.md#共用語料準備流程)清理與去重：
+2. **`extract.py`（`structured/` → `extracted.jsonl`）**：依 `test → validation → train` 順序讀取，透過[共用準備流程](../../README.md#共用語料準備流程)清理並移除重複：
    - 若單筆對話由至少兩句的相同區塊完整重複組成，只保留第一個區塊。
    - 依雙人輪替結構，由第一句起交替填入推導的 `speaker_id`（`"A"`、`"B"`）。
-   - 使用 `text_sequence_key` 做跨紀錄精確去重，保留較早遇到的紀錄及其完整原標籤。
+   - 使用 `text_sequence_key` 跨紀錄精確比對並移除重複，保留較早遇到的紀錄及其完整原標籤。
 3. **`prepare.py`（`extracted.jsonl` → `prepared.jsonl`）**：呼叫 `run_prepare` 選取並驗證標準欄位（不保留 `act`）。
 
 來源測試：

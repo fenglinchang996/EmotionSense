@@ -18,7 +18,7 @@
    讀取 `emotions.txt` 與 `train.tsv`、`dev.tsv`、`test.tsv`，將標籤索引轉為原始英文名稱陣列 `original_labels`，輸出 `structured/{train,dev,test}.jsonl`。採用[共用中間格式](../../sequence-format.md#structured-與-extracted)，`source.record_id` 沿用 TSV ID，`kind` 為 `short_text`，`source_split` 沿用檔案切分，每筆一個 unit、`speaker_id` 為 `null`，保留原始筆數、文字與標籤順序。
 
 2. **`extract.py`（`structured/` → `extracted.jsonl`）**：
-   依 `train → dev → test` 順序讀取。`clean_record` 去除文字首尾空白並排除空文字（保留內部空白、標點、拼字與大小寫），再以 `text_sequence_key` 跨切分去重，54,263 筆中保留 53,993 筆（重複文字保留最先出現的一筆及其原標籤）。
+   依 `train → dev → test` 順序讀取。`clean_record` 去除文字首尾空白並排除空文字（保留內部空白、標點、拼字與大小寫），再以 `text_sequence_key` 跨切分移除重複，54,263 筆中保留 53,993 筆（重複文字保留最先出現的一筆及其原標籤）。
 
 3. **`prepare.py`（`extracted.jsonl` → `prepared.jsonl`）**：
    呼叫[共用準備流程](../../README.md#共用語料準備流程)選取並驗證標準欄位，輸出 `prepared.jsonl`。
@@ -34,7 +34,7 @@
 # 1. 將原始 TSV 與標籤索引轉為 structured/{train,dev,test}.jsonl
 uv run python -m data.sources.goemotions.structure
 
-# 2. 清理空白並去重，輸出 extracted.jsonl
+# 2. 清理空白並移除重複，輸出 extracted.jsonl
 uv run python -m data.sources.goemotions.extract
 
 # 3. 轉為標準 prepared.jsonl

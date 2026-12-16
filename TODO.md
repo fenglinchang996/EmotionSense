@@ -12,26 +12,27 @@
 
 ## 應補上
 
-| ID                    | 項目                  | 完成條件                                                                                                                                            | 相關位置                                                                             |
-| --------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `tech-stack`          | 技術棧總覽            | 在 README 補上精簡的 Tech Stack 說明（模型與訓練、後端、前端、部署）。                                                                              | [README](README.md)                                                                  |
-| `ablation`            | 消融實驗               | 完成消融實驗以量化上下文（`use_context`）與 `speaker_bias` 的貢獻。                                                                                           | [長文本任務](tasks/long_text/README.md)、[短文本任務](tasks/short_text/README.md)    |
-| `results-summary`     | 評估方式與詳細實驗結果 | 參考簡報整理完整評估文件，說明評估方式（正樣本權重、門檻、Micro／Macro 指標）與三個模型的詳細實驗結果（含分資料集拆解、加權與門檻比較）。                     | [任務文件](tasks/README.md)、[長文本任務](tasks/long_text/README.md)、[短文本任務](tasks/short_text/README.md) |
-| `human-gold`          | 人工校對的標準答案    | 各來源抽樣人工校對（`verified: true`），回報 LLM 標註與人工的一致率，並以校對子集重算模型指標。                                                     | [標註與整合流程](data/annotation/README.md)                                          |
-| `artifact-provenance` | 部署模型檔可追溯      | 記錄 `final/` 各 checkpoint 對應的訓練紀錄與 SHA-256，以及產生部署用 artifacts 的步驟。                                                             | [Dockerfile](Dockerfile)、[任務文件](tasks/README.md)                                |
-| `example-inputs`      | 範例輸入              | 三個入口各提供 1–2 組可一鍵帶入的範例，讓訪客打開 Demo 即可體驗。                                                                                   | [web/](web/)                                                                         |
-| `ci`                  | CI 自動化檢查         | 建立 GitHub Actions，先執行既有 Python 單元測試、前端 lint、format 檢查與 build，後續納入完整測試。                                                 | [pyproject.toml](pyproject.toml)、[web/package.json](web/package.json)               |
-| `test-suite`          | 完整測試              | 補齊後端與核心模組單元測試（API schema／422 驗證、資料管線、工具函式）與前端／全站自動化測試，文件寫出統一的測試指令。                               | [pyproject.toml](pyproject.toml)、[api/](api/)、[web/package.json](web/package.json) |
+| ID                    | 項目                   | 完成條件                                                                                                                                  | 相關位置                                                                                                       |
+| --------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `tech-stack`          | 技術棧總覽             | 在 README 補上精簡的 Tech Stack 說明（模型與訓練、後端、前端、部署）。                                                                    | [README](README.md)                                                                                            |
+| `ablation`            | 消融實驗               | 完成消融實驗以量化上下文（`use_context`）與 `speaker_bias` 的貢獻。                                                                       | [長文本任務](tasks/long_text/README.md)、[短文本任務](tasks/short_text/README.md)                              |
+| `results-summary`     | 評估方式與詳細實驗結果 | 參考簡報整理完整評估文件，說明評估方式（正樣本權重、門檻、Micro／Macro 指標）與三個模型的詳細實驗結果（含分資料集拆解、加權與門檻比較）。 | [任務文件](tasks/README.md)、[長文本任務](tasks/long_text/README.md)、[短文本任務](tasks/short_text/README.md) |
+| `human-gold`          | 人工校對的標準答案     | 各來源抽樣人工校對（`verified: true`），回報 LLM 標註與人工的一致率，並以校對子集重算模型指標。                                           | [標註與整合流程](data/annotation/README.md)                                                                    |
+| `artifact-provenance` | 部署模型檔可追溯       | 記錄 `final/` 各 checkpoint 對應的訓練紀錄與 SHA-256，以及產生部署用 artifacts 的步驟。                                                   | [Dockerfile](Dockerfile)、[任務文件](tasks/README.md)                                                          |
+| `example-inputs`      | 範例輸入               | 三個入口各提供 1–2 組可一鍵帶入的範例，讓訪客打開 Demo 即可體驗。                                                                         | [web/](web/)                                                                                                   |
+| `ci`                  | CI 自動化檢查          | 建立 GitHub Actions，先執行既有 Python 單元測試、前端 lint、format 檢查與 build，後續納入完整測試。                                       | [pyproject.toml](pyproject.toml)、[web/package.json](web/package.json)                                         |
+| `test-suite`          | 完整測試               | 補齊後端與核心模組單元測試（API schema／422 驗證、資料管線、工具函式）與前端／全站自動化測試，文件寫出統一的測試指令。                    | [pyproject.toml](pyproject.toml)、[api/](api/)、[web/package.json](web/package.json)                           |
 
 ## 可強化
 
 ### 資料與模型
 
-| ID                    | 項目         | 說明                                                                    |
-| --------------------- | ------------ | ----------------------------------------------------------------------- |
-| `zh-train-data`       | 中文訓練資料 | 接入 PTT、CPED（簡轉繁，不作臺灣繁中測試集）、BRIGHTER `chn`。          |
-| `baselines`           | 對照基準     | 與微調 XLM-R／BERT、LLM 零樣本比較準確度、成本與速度。                  |
-| `per-class-threshold` | 逐類門檻     | 在 dev 上逐類調整門檻，改善 desire、disappointment 等少數類別的召回率。 |
+| ID                    | 項目                   | 說明                                                                                                                                                              |
+| --------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zh-train-data`       | 中文訓練資料           | 接入 PTT、CPED（簡轉繁，不作臺灣繁中測試集）、BRIGHTER `chn`。                                                                                                    |
+| `baselines`           | 對照基準               | 與微調 XLM-R／BERT、LLM 零樣本比較準確度、成本與速度。                                                                                                            |
+| `per-class-threshold` | 逐類門檻               | 在 dev 上逐類調整門檻，改善 desire、disappointment 等少數類別的召回率。                                                                                           |
+| `pipeline-audit`      | 管線檢查與標註抽查 CLI | 將 `data/annotation` 與 `tasks` 固定檢查（筆數、雜湊、對照 `final/` 評估比較表）與高階模型抽樣覆核標註偏移整合成單一指令輸出摘要報告，降低人工與 Agent 檢視成本。 |
 
 ### 網站與產品
 
@@ -53,6 +54,6 @@
 
 ### 作品集
 
-| ID             | 項目     | 說明                                                         |
-| -------------- | -------- | ------------------------------------------------------------ |
+| ID             | 項目     | 說明                                                       |
+| -------------- | -------- | ---------------------------------------------------------- |
 | `tech-article` | 技術文章 | 介紹分類設計、LLM 標註流程、說話者關係偏置與瀏覽器端編碼。 |

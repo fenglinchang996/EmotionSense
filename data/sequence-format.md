@@ -16,8 +16,8 @@
 
 ## structured 與 extracted
 
-- **`structured/`**：保存解析後的完整來源紀錄與額外欄位，維持原順序、不去重。使用[共用準備流程](README.md#共用語料準備流程)的來源可在這一步就建立核心欄位（原始標籤放 `original_labels`，尚無說話者資訊時 `speaker_id` 填 `null`）。
-- **`extracted.jsonl`**：在相同欄位結構上執行來源清理、空文字過濾、說話者推導與去重，仍可保留來源額外欄位。
+- **`structured/`**：保存解析後的完整來源紀錄與額外欄位，維持原順序、不移除重複。使用[共用準備流程](README.md#共用語料準備流程)的來源可在這一步就建立核心欄位（原始標籤放 `original_labels`，尚無說話者資訊時 `speaker_id` 填 `null`）。
+- **`extracted.jsonl`**：在相同欄位結構上執行來源清理、空文字過濾、說話者推導與移除重複，仍可保留來源額外欄位。
 - **`prepared.jsonl`**：只篩出下方定義的標準欄位並做格式驗證，內容與順序與 `extracted.jsonl` 一致。
 
 ## prepared.jsonl
@@ -35,7 +35,7 @@
 | `units[].original_labels` | 來源原始情緒標籤的字串陣列（原名保留，不先轉成專案 taxonomy）。無來源標籤時填 `[]`；來源明確標示無情緒時保留原值，例如 `["no emotion"]`。 |
 | `source_split` | 來源提供固定切分時填 `train`、`dev` 或 `test`，無則填 `null`（輸入省略時自動補 `null`）。 |
 
-不額外加 `unit_id`、`position` 或 `paragraph_id`。相同文字出現在不同上下文或同一序列的不同位置都會保留，不做 unit 層級去重。
+不額外加 `unit_id`、`position` 或 `paragraph_id`。相同文字出現在不同上下文或同一序列的不同位置都會保留，不做 unit 層級的重複過濾。
 
 ```jsonl
 {"source":{"dataset":"example","record_id":"dialogue-001"},"kind":"dialogue","source_split":"train","units":[{"text":"我終於考過了，好開心！","speaker_id":null,"original_labels":[]},{"text":"謝謝你這段時間陪我準備。","speaker_id":null,"original_labels":[]}]}
@@ -101,4 +101,4 @@
 - 訓練時依[分類對應](../taxonomy/taxonomy-map.md)轉換輸出粒度，保留完整的 `annotations.jsonl` 與候選紀錄。
 - `prepared.jsonl` 與 `annotations.jsonl` 保留完整序列；截斷、滑動視窗與 padding 由任務端處理。
 - 資料切分以完整 record 及來源關聯群組為單位（見[原文保留與切分原則](text-collection-scope.md#原文保留與切分原則)），同一篇文章或對話不會拆散到不同切分。
-- `original_labels`、`llm_evidence`、`llm_labeler` 等欄位僅供回查，不送入情緒分類模型；模型設計見[模型與部署方向](../README.md#模型與部署方向)。
+- `original_labels`、`llm_evidence`、`llm_labeler` 等欄位僅供回查，不送入情緒分類模型；模型設計見[模型架構與推論模式](../README.md#模型架構與推論模式)。

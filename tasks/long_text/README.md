@@ -6,7 +6,7 @@
 
 `來源 annotations → merge → long-text.full.jsonl → split → train／dev／test`
 
-輸入來源由 `<mode>.data.datasets` 指定，合併、去重與切分規則見[任務資料處理](../README.md)，產物寫入 `tasks/long_text/annotations/<mode>/`（不提交 Git）。訓練階段另可透過 `<mode>.data.sample_rates` 依來源調整 `train`／`dev` 的抽樣比例。
+輸入來源由 `<mode>.data.datasets` 指定，合併、移除重複與切分規則見[任務資料處理](../README.md)，產物寫入 `tasks/long_text/annotations/<mode>/`（不提交 Git）。訓練階段另可透過 `<mode>.data.sample_rates` 依來源調整 `train`／`dev` 的抽樣比例。
 
 在專案根目錄執行（文章模式將 `dialogue` 換成 `article`）：
 
@@ -21,8 +21,8 @@ uv run python -m tasks.long_text.split dialogue
 
 - **`baseline`**（`article`）：標準序列分類器，不使用說話者資訊。
 - **`speaker_bias`**（`dialogue`）：在每層、每個 attention head 額外學習同／不同說話者的關係偏置（設計見[說話者資訊的模型設計參考](speaker-modeling.md#3-t5-式可訓練關係偏置)）。
-- **說話者輸入**：`dialogue` 每個 unit 必須有非空 `speaker_id`（於每筆 record 內依首次出現順序編號）；`article` 與 `short_text` 固定為 `null`。
-- **未對應標籤**：合併與切分檔保留完整 `fine` 標籤。套用[分類對應](../../taxonomy/taxonomy-map.md)後無剩餘目標標籤的 unit 會由 `target_mask` 排除在 loss 與指標外，但其向量仍保留作為前後文上下文。
+- **說話者輸入**：`dialogue` 每個 unit 必須有非空 `speaker_id`（於每筆 record 內依首次出現順序編號）；`article` 與混入的 `short_text` 樣本固定為 `null`。
+- **未對應標籤**：套用[分類對應](../../taxonomy/taxonomy-map.md)後無剩餘目標標籤的 unit 會由 `target_mask` 排除在 loss 與指標外，但其向量仍保留作為前後文上下文。
 
 ```bash
 uv run python -m tasks.long_text.train dialogue
@@ -41,12 +41,11 @@ mkdir -p artifacts/long_text/dialogue/final
 cp artifacts/long_text/dialogue/models/<model_id>/{checkpoint.pt,metadata.json} artifacts/long_text/dialogue/final/
 ```
 
-[Dockerfile](../../Dockerfile) 會將短文本模型與兩個模式的 `final/checkpoint.pt` 打包進映像檔。替換權重後，本機 API 重啟即可生效，容器部署需重新建置映像檔。
+推論介面與部署打包規則見[任務資料處理](../README.md#推論介面與部署打包)。
 
-## 向量快取與推論介面
+## 向量快取
 
-- **向量快取**：存於 `artifacts/long_text/<mode>/vectors/`，以文本內容、順序、序列邊界與編碼器設定檢查有效性，過期時自動重建。
-- **推論介面**：互動 CLI（`tasks.long_text.predict`）與網站後端（[api/main.py](../../api/main.py)）皆透過 [predict.py](predict.py) 的 `Predictor` 載入模型並推論。
+向量快取存於 `artifacts/long_text/<mode>/vectors/`，以文本內容、順序、序列邊界與編碼器設定檢查有效性，過期時自動重建。
 
 ## 相關文件
 

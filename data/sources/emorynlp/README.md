@@ -14,7 +14,7 @@ uv run python -m data.sources.emorynlp.prepare
 ```
 
 1. **`structure.py`（`raw/` → `structured/`）**：讀取 `emotion-detection-{trn,dev,tst}.json`（共 897 個場景），攤平為場景級紀錄並保留 `season_id`、`episode_id` 與原始 `utterances`，輸出 `structured/{train,dev,test}.jsonl`（`trn` 對應 `train`，`tst` 對應 `test`）。
-2. **`extract.py`（`structured/` → `extracted.jsonl`）**：依 `test → dev → train` 順序讀取，透過[共用準備流程](../../README.md#共用語料準備流程)清理並以 `(speaker_id, text)` 序列去重，輸出 782 個場景：
+2. **`extract.py`（`structured/` → `extracted.jsonl`）**：依 `test → dev → train` 順序讀取，透過[共用準備流程](../../README.md#共用語料準備流程)清理並以 `(speaker_id, text)` 序列移除重複，輸出 782 個場景：
    - 排除包含多人同時發話（`len(speakers) > 1`）或 `#ALL#` 的整個場景。
    - `source.record_id` 使用原始 `scene_id`，`kind` 為 `dialogue`，`units[].speaker_id` 取唯一的 `speakers[0]`，`units[].original_labels` 保留原始 `emotion`，另保留 `utterance_id` 供回查。
 3. **`prepare.py`（`extracted.jsonl` → `prepared.jsonl`）**：呼叫 `run_prepare` 選取並驗證標準欄位。
