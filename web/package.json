@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "test": "vitest",
     "lint": "oxlint",
     "preview": "vite preview",
     "format": "oxfmt",
@@ -33,7 +34,8 @@
     "oxlint": "^1.89.0",
     "tailwindcss": "^4.3.4",
     "typescript": "~7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.16.1"
 }
