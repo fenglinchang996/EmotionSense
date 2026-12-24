@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test": "vitest",
+    "test:e2e": "playwright test",
     "lint": "oxlint",
     "preview": "vite preview",
     "format": "oxfmt",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@astryxdesign/cli": "^0.7.17",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.4",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
