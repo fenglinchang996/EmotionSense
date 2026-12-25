@@ -1,0 +1,4 @@
+if ! git diff --cached --quiet -- api/schemas.py; then
+  pnpm --dir web gen:api-types
+  git add web/src/api.generated.ts
+fi
