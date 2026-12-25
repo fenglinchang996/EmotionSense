@@ -32,7 +32,11 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
+      - uses: astral-sh/setup-uv@v10.4.2
+
       - run: pnpm install --frozen-lockfile
+      - run: pnpm gen:api-types
+      - run: git diff --exit-code src/api.generated.ts
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm exec playwright install --with-deps --only-shell chromium
