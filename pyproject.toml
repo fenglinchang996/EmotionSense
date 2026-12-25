@@ -26,3 +26,8 @@ torchvision = [
     { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
 ]
 
+[dependency-groups]
+dev = [
+    "black>=26.12.0",
+]
+
