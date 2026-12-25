@@ -46,7 +46,7 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 
 ## 模型評估結果
 
-以下為三個正式部署模型在英文測試集上的 Macro 分數指標，搭配 GoEmotions 情緒分析論文結果作為比較參考：
+以下為三個正式部署模型在英文測試集上的 Macro Precision / Recall / F1 指標，搭配 GoEmotions 情緒分析論文結果作為比較參考：
 
 | 模型                                   | 測試集                              | 單位數 | Threshold | Macro Precision | Macro Recall | Macro F1 |
 | -------------------------------------- | ----------------------------------- | -----: | --------: | --------------: | -----------: | -------: |
@@ -55,7 +55,7 @@ EmotionSense 是文本多標籤情緒分析專案與網站。分類模型以英�
 | **文章**（Transformer Encoder）        | Blog-1K + GoEmotions                | 50,067 |       0.4 |            0.63 |         0.42 |     0.49 |
 | **對話**（Transformer + Speaker Bias） | DailyDialog + GoEmotions + EmoryNLP | 13,847 |       0.4 |            0.60 |         0.46 |     0.51 |
 
-\* 來源：Demszky et al. (2020), Table 4。論文採 28 類情緒且未註明門檻（官方程式預設 0.3）；本專案將 `grief` 合併至 `sadness`（27 類情緒）並將部分重複資料移除。
+\* 來源：Demszky et al. (2020), Table 4。論文採取 28 類情緒標籤且未註明門檻（官方程式預設 0.3）；本專案將 `grief` 合併至 `sadness`（27 類情緒標籤）並將部分重複資料移除。
 
 ## 本機開發與啟動
 
